@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Bot,
+  Mic,
   Workflow,
   Briefcase,
   GraduationCap,
@@ -95,6 +96,13 @@ const PROFILE_DATA = {
       desc: "Placar digital interativo para jogos de mesa. Interface lúdica e dinâmica focada em proporcionar uma experiência de jogo fluida e divertida.",
       tags: ["UX/UI", "Entretenimento", "Real-time"],
       link: "https://pig-scoreboard.netlify.app/"
+    },
+    {
+      icon: <Mic size={24} />,
+      title: "Tributo",
+      desc: "Karaokê web que pontua pelas notas reais da voz: detecta o tom do microfone no navegador e compara com a melodia, com até 4 cantores, celular como microfone e tela para a TV.",
+      tags: ["Áudio", "Web Audio", "Entretenimento", "Real-time"],
+      link: "/tributo/"
     },
     {
       icon: <Globe size={24} />,

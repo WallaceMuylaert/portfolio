@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a0f14">
+<title>Tributo · karaokê</title>
+<meta name="claude:search" content="Tributo é um karaokê caseiro no navegador que pontua pelas notas reais da voz, para até quatro cantores. Você canta junto com a música, vê a faixa de notas rolando como num jogo de cantar e a letra acendendo sílaba por sílaba. Lembra SingStar e UltraStar, com placar de até 10.000 pontos por cantor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/tributo.css">
+</head>
+<body class="flex flex-col overflow-hidden idle">
+<header id="top" class="flex items-center gap-3 border-b border-white/10 bg-palco px-3 py-2 transition-opacity sm:gap-4 sm:px-4">
+  <div class="font-disp text-xl font-extrabold tracking-tight text-rosa sm:text-2xl tv:text-3xl">Tributo</div>
+  <div id="now" class="hidden min-w-0 flex-1 truncate font-semibold text-suave md:block">Escolha uma música</div>
+  <nav class="ml-auto flex gap-1.5 overflow-x-auto sm:gap-2">
+    <button class="ghost min-h-[40px] whitespace-nowrap px-2.5 text-sm sm:min-h-[44px] sm:px-4 sm:text-base" data-open="musica">Músicas</button>
+    <button class="ghost min-h-[40px] whitespace-nowrap px-2.5 text-sm sm:min-h-[44px] sm:px-4 sm:text-base" data-open="cantores" id="b-singers">Cantores</button>
+    <button class="ghost min-h-[40px] whitespace-nowrap px-2.5 text-sm sm:min-h-[44px] sm:px-4 sm:text-base" data-open="ajustes">Ajustes</button>
+    <button id="b-full" class="ghost hidden sm:inline-flex" title="Tela cheia (F)">Tela cheia</button>
+  </nav>
+</header>
+
+<main id="stage" class="relative flex-1 overflow-hidden bg-[radial-gradient(120%_90%_at_50%_0%,#3a1e2a_0%,#1a0f14_70%)]">
+  <div id="media" class="absolute inset-0"></div>
+  <div id="shade" class="pointer-events-none absolute inset-0"></div>
+  <canvas id="lane" class="pointer-events-none absolute inset-x-0 top-0 h-[46%] w-full sm:h-[40%]"></canvas>
+  <ol id="board" aria-label="Placar" class="pointer-events-none absolute right-2 top-2 m-0 flex max-w-[60%] list-none flex-col items-end gap-1.5 p-0 sm:right-3 sm:max-w-[46%] tv:right-6 tv:top-5"></ol>
+
+  <div id="lyrics" class="pointer-events-none absolute inset-x-0 bottom-[4%] px-[4%] text-center transition-opacity tv:bottom-[6%]">
+    <div id="ly-lead" class="mx-auto mb-2.5 h-1.5 w-[min(320px,50%)] rounded bg-ouro opacity-0 transition-opacity"></div>
+    <div id="ly-cur" class="min-h-[1.2em] font-disp text-[clamp(22px,4.6vw,58px)] font-extrabold leading-tight [text-shadow:0_3px_14px_rgba(0,0,0,.8)] tv:text-[clamp(40px,4.2vw,84px)]"></div>
+    <div id="ly-next" class="mt-1.5 font-disp text-[clamp(15px,2.6vw,30px)] font-semibold leading-tight text-white/55 [text-shadow:0_2px_10px_rgba(0,0,0,.8)] tv:text-[clamp(26px,2.4vw,44px)]"></div>
+  </div>
+
+  <!-- tela inicial: música, cantores e (com o servidor) o código para entrar pelo celular -->
+  <div id="center" class="absolute inset-0 grid place-items-center overflow-auto p-3 sm:p-5">
+    <div class="card grid w-full max-w-[560px] gap-5 text-center md:max-w-3xl tv:max-w-5xl tv:gap-10 tv:p-12 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:text-left">
+      <div class="grid justify-items-center gap-2.5 md:justify-items-start">
+        <p class="k">Próxima música</p>
+        <h1 id="c-title" class="m-0 font-disp text-3xl font-extrabold leading-none sm:text-4xl tv:text-6xl">Carregando…</h1>
+        <p id="c-artist" class="m-0 text-suave tv:text-xl"></p>
+        <ul id="c-players" class="chips my-1.5 md:justify-start"></ul>
+        <button id="b-bigplay" class="btn big">Cantar</button>
+        <p id="center-msg" class="m-0 text-sm text-suave tv:text-lg"></p>
+      </div>
+      <div id="tvlink" class="flex items-center gap-4 rounded-2xl bg-palco-2 p-4 text-left md:grid md:max-w-[260px] tv:max-w-[340px] tv:p-6 tv:text-lg md:justify-items-center md:text-center" hidden>
+        <div id="qr" class="w-32 flex-none rounded-xl bg-white p-1.5 leading-none empty:hidden md:w-44 tv:w-56 [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"></div>
+        <div class="min-w-0">
+          <p class="k">Cante pelo celular</p>
+          <p class="m-0 mt-1 text-sm">Todo mundo pode entrar: aponte a câmera para o código, na mesma rede Wi-Fi. Quem for cantar aperta "Quero cantar".</p>
+          <p class="m-0 mt-1 text-sm">Sala <b id="tv-room" class="font-disp text-lg tracking-widest"></b></p>
+          <p id="tv-url" class="m-0 mt-1 break-all text-xs text-suave"></p>
+          <p id="tv-peers" class="m-0 mt-1 text-sm text-suave">Nenhum celular conectado</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="results" class="absolute inset-0 grid place-items-center overflow-auto bg-palco/80 p-3 sm:p-5" hidden>
+    <div class="card w-full max-w-[640px]">
+      <p class="k">Resultado</p>
+      <h2 id="r-title" class="mb-3 mt-1 font-disp text-3xl font-extrabold leading-tight sm:text-4xl"></h2>
+      <ol id="r-rank" class="m-0 mb-3.5 grid list-none gap-2 p-0"></ol>
+      <div id="r-cal"></div>
+      <div class="flex flex-wrap gap-2">
+        <button id="b-again" class="btn big flex-1 sm:flex-none">Cantar de novo</button>
+        <button id="b-other" class="ghost flex-1 sm:flex-none">Outra música</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="unlock" class="absolute inset-0 grid place-items-center bg-palco/95 p-5" hidden>
+    <div class="card grid justify-items-center gap-3 text-center">
+      <button id="b-unlock" class="btn big">Ativar som da TV</button>
+      <p class="m-0 text-suave tv:text-xl">Aperte OK no controle uma vez. Depois, tudo pelo celular.</p>
+    </div>
+  </div>
+</main>
+
+<footer id="bar" class="grid grid-cols-[auto_auto_1fr] items-center gap-x-3 gap-y-2 border-t border-white/10 px-3 py-2 sm:flex sm:px-4">
+  <button id="b-play" class="round" title="Tocar ou pausar (espaço)" aria-label="Tocar ou pausar">▶</button>
+  <button id="b-restart" class="ghost px-3 sm:px-4" title="Recomeçar (R)">Recomeçar</button>
+  <span id="clock" class="justify-self-end text-sm tabular-nums text-suave sm:order-last">0:00</span>
+  <div id="progress" class="col-span-3 h-1.5 overflow-hidden rounded bg-palco-2 sm:min-w-[120px] sm:flex-1"><div id="progress-fill" class="h-full w-0 bg-rosa"></div></div>
+  <span class="col-span-3 flex items-center justify-center gap-1.5 text-sm text-suave sm:col-span-1">Letra <button class="mini" data-shift="-50" aria-label="Letra mais cedo">−</button><b id="shift-v" class="min-w-[64px] text-center tabular-nums text-tinta">0 ms</b><button class="mini" data-shift="50" aria-label="Letra mais tarde">+</button></span>
+</footer>
+
+<aside id="panel" class="fixed inset-y-0 right-0 z-10 w-full overflow-auto border-l border-white/10 bg-palco-3 px-4 pb-7 shadow-[-20px_0_40px_rgba(0,0,0,.4)] sm:w-[440px] sm:px-5" hidden>
+  <div class="sticky top-0 z-[1] flex gap-1 bg-palco-3 py-3">
+    <button data-tab="musica" class="tab on">Músicas</button>
+    <button data-tab="cantores" class="tab">Cantores</button>
+    <button data-tab="ajustes" class="tab">Ajustes</button>
+    <button id="b-close" class="tab ml-auto px-3.5 text-2xl leading-none" title="Fechar (Esc)" aria-label="Fechar">×</button>
+  </div>
+
+  <section data-pane="musica">
+    <p id="preview-note" class="note" hidden>Esta é a página de teste: aqui só a música demo com a faixa guia funciona. O YouTube, a busca e os celulares rodam quando você abre o Tributo pelo servidor em casa (npm start).</p>
+    <h3 class="h3">Biblioteca</h3>
+    <ul id="library" class="m-0 grid list-none gap-1.5 p-0"></ul>
+
+    <h3 class="h3">YouTube</h3>
+    <form id="yt-form" class="flex gap-2"><input id="i-ytq" class="field" type="search" placeholder="Buscar música" enterkeyhint="search" aria-label="Buscar no YouTube"><button class="btn">Buscar</button></form>
+    <label class="check"><input id="c-karaoke" type="checkbox" checked> Só versões karaokê</label>
+    <ul id="yt-results" class="m-0 my-2 grid max-h-[340px] list-none gap-1.5 overflow-auto p-0"></ul>
+    <p class="muted small">Ou cole o link:</p>
+    <div class="mt-1 flex gap-2"><input id="i-yt" class="field" type="url" placeholder="https://www.youtube.com/watch?v=..." aria-label="Link do YouTube"><button id="b-yt" class="btn">Usar</button></div>
+    <p class="muted small mt-2">Com arquivo de notas, a pontuação segue a melodia. Só com o vídeo, o app entra no modo livre e mede a afinação geral.</p>
+
+    <h3 class="h3">Arquivo de notas (UltraStar .txt)</h3>
+    <p class="muted small mb-2">É ele que diz qual nota cantar em cada sílaba.</p>
+    <label class="file">Abrir arquivo .txt<input id="f-notes" type="file" accept=".txt,text/plain"></label>
+    <details class="mt-2">
+      <summary>Colar o texto do arquivo</summary>
+      <textarea id="t-notes" class="field my-2 font-mono text-[13px]" rows="7" placeholder="#TITLE:...&#10;#BPM:...&#10;#GAP:...&#10;: 0 4 5 Can..."></textarea>
+      <button id="b-paste" class="btn">Usar este texto</button>
+    </details>
+
+    <h3 class="h3">Outras fontes</h3>
+    <label class="file">Áudio ou vídeo do computador (mp3, mp4…)<input id="f-media" type="file" accept="audio/*,video/*"></label>
+    <button id="b-synth" class="ghost mt-2 w-full">Tocar a melodia das notas (faixa guia)</button>
+  </section>
+
+  <section data-pane="cantores" hidden>
+    <h3 class="h3">Quem está cantando</h3>
+    <ul id="players" class="m-0 grid list-none gap-1.5 p-0"></ul>
+    <p id="players-empty" class="muted small">Ninguém ainda. Adicione um microfone deste aparelho ou entre pelo celular.</p>
+
+    <h3 class="h3">Microfone ligado neste aparelho</h3>
+    <p class="muted small">Sem fio com receptor USB, com fio (USB ou P2) ou a saída "line out" da caixa de som.</p>
+    <label class="label">Microfone <select id="sel-dev" class="field mt-1"><option value="">Padrão do sistema</option></select></label>
+    <label class="label">Canal
+      <select id="sel-ch" class="field mt-1">
+        <option value="mix">Normal (um microfone)</option>
+        <option value="L">Esquerdo · microfone 1 do receptor duplo</option>
+        <option value="R">Direito · microfone 2 do receptor duplo</option>
+      </select>
+    </label>
+    <div class="flex flex-wrap gap-2"><button id="b-add" class="btn">Adicionar cantor</button><button id="b-devs" class="ghost">Atualizar lista</button></div>
+    <p class="note">Ligado só na caixa ou na TV, o microfone não chega ao app. Um receptor com 2 microfones costuma mandar um em cada canal: adicione um cantor no Esquerdo e outro no Direito.</p>
+
+    <h3 class="h3">Celulares</h3>
+    <p id="remote-info" class="muted small"></p>
+    <button id="b-showqr" class="ghost mt-1 w-full">Mostrar o código na tela</button>
+
+    <h3 class="h3">Captação</h3>
+    <label class="check"><input id="c-echo" type="checkbox" checked> Cancelar eco (ajuda quando o som sai do mesmo aparelho)</label>
+    <label class="label">Sensibilidade <input id="r-gate" type="range" min="2" max="40" value="12" aria-label="Sensibilidade"></label>
+  </section>
+
+  <section data-pane="ajustes" hidden>
+    <h3 class="h3">Dificuldade</h3>
+    <select id="s-level" class="field" aria-label="Dificuldade">
+      <option value="facil">Fácil (2 semitons de folga)</option>
+      <option value="normal" selected>Normal (1 semitom)</option>
+      <option value="dificil">Difícil (nota exata)</option>
+    </select>
+
+    <h3 class="h3">Atraso da voz</h3>
+    <label class="label">Microfone deste aparelho <b id="lat-local-v" class="float-right tabular-nums"></b><input id="r-lat-local" type="range" min="0" max="900" step="10"></label>
+    <label class="label">Celular <b id="lat-phone-v" class="float-right tabular-nums"></b><input id="r-lat-phone" type="range" min="0" max="900" step="10"></label>
+    <p class="muted small">Compensa o tempo entre o som sair da TV e sua voz chegar ao app. No fim de cada música o app mede e sugere o valor certo. Com Chromecast costuma ficar entre 300 e 600 ms.</p>
+
+    <h3 class="h3">Sincronia da letra <b id="shift-v2" class="float-right tabular-nums font-sans"></b></h3>
+    <input id="r-shift" type="range" min="-5000" max="5000" step="50" value="0" aria-label="Sincronia da letra">
+    <p class="muted small">Se a letra chega antes ou depois do vídeo, ajuste aqui (ou ← e → no teclado). Fica salvo para cada música.</p>
+
+    <h3 class="h3">Volume da melodia guia</h3>
+    <input id="r-guide" type="range" min="0" max="100" value="60" aria-label="Volume da melodia guia">
+
+    <h3 class="h3 scroll-mt-20" id="yt-guide">Chave do YouTube (para buscar músicas)</h3>
+    <p class="muted small">A chave é uma senha grátis que o Google dá para o Tributo poder buscar vídeos. Só a busca precisa dela: colar o link de um vídeo funciona sem chave. Leva uns 5 minutos e não pede cartão.</p>
+    <ol class="mt-3 grid list-none gap-2.5 p-0 text-[15px] [counter-reset:passo]">
+      <li class="relative rounded-xl bg-palco-2 py-2.5 pl-11 pr-3 [counter-increment:passo] before:absolute before:left-3 before:top-2.5 before:flex before:h-6 before:w-6 before:items-center before:justify-center before:rounded-full before:bg-rosa before:text-sm before:font-bold before:text-white before:content-[counter(passo)]">Entre com a sua conta do Google e <a href="https://console.cloud.google.com/projectcreate" class="font-semibold text-rosa underline underline-offset-2" target="_blank" rel="noopener">crie um projeto</a>. Dê qualquer nome, por exemplo "Tributo", e aperte <b>Criar</b>.</li>
+      <li class="relative rounded-xl bg-palco-2 py-2.5 pl-11 pr-3 [counter-increment:passo] before:absolute before:left-3 before:top-2.5 before:flex before:h-6 before:w-6 before:items-center before:justify-center before:rounded-full before:bg-rosa before:text-sm before:font-bold before:text-white before:content-[counter(passo)]">Abra a <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" class="font-semibold text-rosa underline underline-offset-2" target="_blank" rel="noopener">YouTube Data API v3</a>, confira se o projeto "Tributo" está escolhido no topo e aperte <b>Ativar</b>.</li>
+      <li class="relative rounded-xl bg-palco-2 py-2.5 pl-11 pr-3 [counter-increment:passo] before:absolute before:left-3 before:top-2.5 before:flex before:h-6 before:w-6 before:items-center before:justify-center before:rounded-full before:bg-rosa before:text-sm before:font-bold before:text-white before:content-[counter(passo)]">Vá em <a href="https://console.cloud.google.com/apis/credentials" class="font-semibold text-rosa underline underline-offset-2" target="_blank" rel="noopener">Credenciais</a>, aperte <b>Criar credenciais</b> e escolha <b>Chave de API</b>. Aparece um código que começa com <b>AIza</b>: copie.</li>
+      <li class="relative rounded-xl bg-palco-2 py-2.5 pl-11 pr-3 [counter-increment:passo] before:absolute before:left-3 before:top-2.5 before:flex before:h-6 before:w-6 before:items-center before:justify-center before:rounded-full before:bg-rosa before:text-sm before:font-bold before:text-white before:content-[counter(passo)]">Cole o código aqui embaixo e aperte <b>Salvar</b>.</li>
+    </ol>
+    <div class="mt-3 flex gap-2"><input id="i-ytkey" class="field" type="password" autocomplete="off" placeholder="Cole aqui a chave (AIza...)" aria-label="Chave da API do YouTube"><button id="b-ytkey" class="btn">Salvar</button></div>
+    <p id="ytkey-info" class="muted small mt-2">A chave fica salva só neste navegador.</p>
+    <details class="mt-2 text-sm">
+      <summary>Dicas e dúvidas</summary>
+      <ul class="mt-2 grid list-disc gap-1.5 pl-5 text-suave">
+        <li>Dá para fazer umas 100 buscas por dia de graça. Se acabar, a busca volta no dia seguinte e colar o link continua funcionando.</li>
+        <li>Para a busca funcionar nos celulares e na TV sem colar a chave em cada um, quem roda o servidor pode salvar a chave num arquivo <b>youtube-key.txt</b> na pasta do Tributo.</li>
+        <li>Por segurança, em Credenciais você pode abrir a chave e, em <b>Restrições de API</b>, deixar só a YouTube Data API v3.</li>
+        <li>Guia oficial do Google: <a href="https://developers.google.com/youtube/registering_an_application" class="font-semibold text-rosa underline underline-offset-2" target="_blank" rel="noopener">como obter credenciais</a>.</li>
+      </ul>
+    </details>
+
+    <h3 class="h3">Voltar ao padrão</h3>
+    <p class="muted small mb-2">Atraso do microfone 150 ms, do celular 350 ms, letra sem ajuste, dificuldade Normal e melodia guia em 60%. Cantores e chave do YouTube continuam como estão.</p>
+    <button id="b-reset" class="ghost w-full">Voltar os ajustes ao padrão</button>
+
+    <h3 class="h3">Atalhos</h3>
+    <p class="muted small">Espaço toca ou pausa · R recomeça · ← → letra · ↑ ↓ atraso · F tela cheia · M músicas · Esc fecha</p>
+  </section>
+</aside>
+
+<div id="toast" role="status" class="fixed bottom-28 left-1/2 z-20 max-w-[90vw] -translate-x-1/2 rounded-xl bg-black/85 px-4 py-2.5 text-center text-white sm:bottom-20" hidden></div>
+
+<script src="js/ultrastar.js"></script>
+<script src="js/pitch.js"></script>
+<script src="js/scoring.js"></script>
+<script src="js/media.js"></script>
+<script src="js/lane.js"></script>
+<script src="js/link.js"></script>
+<script src="js/ytsearch.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="js/stage.js"></script>
+</body>
+</html>
