@@ -7,6 +7,7 @@
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   let link = null, mic = null, wake = null, myId = null, room = '';
+  let mode = 'ws'; // 'ws' = servidor de casa; 'p2p' = pela internet (Tributo publicado)
   let wantSing = false, singing = false; // na plateia até pedir para cantar
 
   function load(k) { try { return localStorage.getItem('tributo.' + k) || ''; } catch (e) { return ''; } }
@@ -35,8 +36,10 @@
     if (link) link.close();
     link = new K.Link(r, 'mic', onMsg, (st) => {
       if (st === 'ok') status('Sala ' + r, true);
+      else if (st === 'sem-tv') status('Sala ' + r + ' fechada: abra o Tributo na TV', false);
+      else if (st === 'sem-suporte') status('Este navegador não entra na sala', false);
       else status(st === 'conectando' ? 'Conectando…' : 'Sem conexão, tentando de novo…', false);
-    });
+    }, mode);
     $('join').hidden = true;
   }
 
@@ -139,7 +142,12 @@
 
   async function library() {
     try {
-      const songs = await (await fetch('api/songs', { cache: 'no-store' })).json();
+      let songs = [];
+      try {
+        const r = await fetch('api/songs', { cache: 'no-store' });
+        if (r.ok && /json/.test(r.headers.get('content-type') || '')) songs = await r.json();
+      } catch (e) { /* sem servidor: só a demo */ }
+      if (!songs.length) songs = [{ file: 'songs/demo-acende-a-luz.txt', title: 'Acende a luz (demo)', artist: 'melodia de Beethoven, domínio público' }];
       $('m-lib').innerHTML = songs.map((s, i) => '<button data-i="' + i + '"><b>' + K.esc(s.title) + '</b><span>' +
         K.esc(s.artist || '') + (s.youtube ? ' · YouTube' : '') + '</span></button>').join('');
       $('m-lib').onclick = (e) => {
@@ -184,8 +192,11 @@
   };
 
   if (!window.isSecureContext) toast('Abra esta página pelo endereço https, senão o celular não libera o microfone.');
-  const r0 = params.get('sala') || load('room');
-  $('m-room').value = r0;
-  if (/^\d{4}$/.test(r0)) join(r0);
-  library();
+  (async () => {
+    mode = await K.Link.detect();
+    const r0 = params.get('sala') || load('room');
+    $('m-room').value = r0;
+    if (/^\d{4}$/.test(r0)) join(r0);
+    library();
+  })();
 })(window.K = window.K || {});

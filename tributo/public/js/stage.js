@@ -5,6 +5,8 @@
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   const TV = params.has('tv');
+  // ?sala=1234 na página da TV: convidado que canta de casa, junto com a sala de alguém
+  const GUEST = /^\d{4}$/.test(params.get('sala') || '') ? params.get('sala') : '';
   const MAX_PLAYERS = 4;
   const DEFAULTS = { latLocal: 150, latPhone: 350, level: 'normal', guide: 60 };
   const LOCAL_KEY = TV ? 'players.local.tv' : 'players.local'; // a TV não herda os microfones do PC
@@ -28,13 +30,27 @@
     shift: 0,          // ms: positivo = letra mais tarde
     guide: store.get('guide', DEFAULTS.guide),
     server: false,
+    mode: '',          // 'ws' = servidor de casa; 'p2p' = pela internet
+    preview: false,
     link: null,
     room: '',
+    roomOn: false,
+    roomStatus: '',
     joinUrl: '',
+    inviteUrl: '',
+    songText: '',      // texto UltraStar da música atual (vai para os convidados)
+    mediaKind: '', mediaArg: '',
+    songGen: 0,        // muda a cada música escolhida
+    round: 0,          // muda a cada rodada (recomeçar)
+    guest: GUEST,      // sala de quem convidou
+    myId: '',
+    host: null,        // último estado recebido da TV de quem convidou
+    hostSongGen: -1, hostRound: -1, lastSeek: 0,
+    others: [],        // no convidado: os outros cantores da sala
     showJoin: store.get('showJoin', true), // código da sala na tela inicial
     audience: new Map(), // celulares na sala (id -> nome); só cantam os que pedirem
     ended: false,
-    unlocked: !TV
+    unlocked: !TV && !GUEST
   };
 
   // ---------- utilidades ----------
@@ -63,6 +79,9 @@
     return S.media ? S.media.time() - S.shift / 1000 : 0;
   }
   function latOf(p) { return p.kind === 'phone' ? S.lat.phone : S.lat.local; }
+  function scoreOf(p) {
+    return p.scorer ? p.scorer.total() : p.free ? p.free.percent() : p.remote ? (Number(p.remote.score) || 0) : 0;
+  }
 
   // ---------- tela inicial ----------
   function showStart(msg) {
@@ -75,9 +94,10 @@
       li.style.setProperty('--c', p.color);
       ul.appendChild(li);
     });
-    if (!S.players.length) ul.appendChild(el('li', 'empty', TV ? 'Entre pelo celular para pontuar' : 'Sem cantores: só a música'));
+    S.others.forEach((o) => { const li = el('li', '', o.name); li.style.setProperty('--c', o.color); ul.appendChild(li); });
+    if (!ul.children.length) ul.appendChild(el('li', 'empty', TV ? 'Entre pelo celular para pontuar' : 'Sem cantores: só a música'));
     if (msg !== undefined) $('center-msg').textContent = msg;
-    else $('center-msg').textContent = TV ? 'Aperte Tocar no celular.' : '';
+    else $('center-msg').textContent = TV ? 'Aperte Tocar no celular.' : S.guest ? 'A música começa aqui junto com a TV da sala.' : '';
     $('b-bigplay').hidden = !S.media;
     $('center').hidden = false;
   }
@@ -90,6 +110,7 @@
 
   function makeScoring(p) {
     p.scorer = null; p.free = null; p.raw = []; p.label = '';
+    if (p.kind === 'remote') { p.remote = { score: 0, label: '' }; return; } // pontua no aparelho do convidado
     if (S.song) {
       p.scorer = new K.Scoring.Scorer(S.song, S.level);
       p.scorer.onLine = (res) => onLineDone(p, res);
@@ -102,8 +123,9 @@
     if (S.players.length >= MAX_PLAYERS) { toast('Já tem ' + MAX_PLAYERS + ' cantores.'); return null; }
     const n = S.players.length + 1;
     const p = {
-      id: cfg.kind === 'phone' ? 'ph-' + cfg.phoneId : 'loc-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-      kind: cfg.kind, phoneId: cfg.phoneId || null,
+      id: cfg.kind === 'phone' ? 'ph-' + cfg.phoneId : cfg.kind === 'remote' ? 'gs-' + cfg.guestId + '-' + cfg.key
+        : 'loc-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      kind: cfg.kind, phoneId: cfg.phoneId || null, guestId: cfg.guestId || null, key: cfg.key || null,
       name: cfg.name || (cfg.kind === 'phone' ? 'Celular ' + n : 'Cantor ' + n),
       deviceId: cfg.deviceId || '', channel: cfg.channel || 'mix', devLabel: cfg.devLabel || '',
       color: freeColor(), online: true, mic: null, level: 0, note: null
@@ -112,6 +134,7 @@
     S.players.push(p);
     if (p.kind === 'local') { saveLocal(); if (autostart !== false) startLocal(p); }
     renderPlayers();
+    if (S.guest && p.kind === 'local') sendGuest();
     return p;
   }
 
@@ -121,6 +144,7 @@
     S.players = S.players.filter((q) => q !== p);
     if (p.kind === 'local') saveLocal();
     renderPlayers();
+    if (S.guest && p.kind === 'local') sendGuest();
     sendState(true);
   }
 
@@ -157,6 +181,7 @@
 
   function sourceText(p) {
     if (p.kind === 'phone') return p.online ? 'Celular' : 'Celular desconectado';
+    if (p.kind === 'remote') return p.online ? 'De casa, pela internet' : 'Saiu da sala';
     const ch = p.channel === 'L' ? ' · canal esquerdo' : p.channel === 'R' ? ' · canal direito' : '';
     return (p.devLabel || 'Microfone padrão') + ch + (p.mic ? '' : p.starting ? ' · ligando…' : ' · desligado');
   }
@@ -172,7 +197,12 @@
       name.value = p.name;
       name.maxLength = 16;
       name.setAttribute('aria-label', 'Nome do cantor');
-      name.onchange = () => { p.name = name.value.trim() || p.name; if (p.kind === 'local') saveLocal(); renderBoard(true); sendState(true); };
+      name.onchange = () => {
+        p.name = name.value.trim() || p.name;
+        if (p.kind === 'local') saveLocal();
+        if (S.guest && p.kind === 'local') { sendGuest(); syncGuestName(); }
+        renderBoard(true); sendState(true);
+      };
       const src = el('small', '', sourceText(p));
       const meter = el('div', 'meter'); const fill = el('div', 'fill'); meter.appendChild(fill);
       p.meterEl = fill;
@@ -209,7 +239,7 @@
   // ---------- placar na tela ----------
   let boardKey = '';
   function renderBoard(force) {
-    const key = S.players.map((p) => p.id + p.name + p.color + p.online).join('|');
+    const key = S.players.map((p) => p.id + p.name + p.color + p.online).join('|') + '#' + S.others.map((o) => o.name + o.color).join('|');
     const ol = $('board');
     if (force || key !== boardKey) {
       boardKey = key;
@@ -224,13 +254,32 @@
         li.appendChild(p.rateEl);
         ol.appendChild(li);
       });
+      // no convidado: quem canta nos outros aparelhos da sala
+      S.others.forEach((o) => {
+        const li = el('li');
+        li.style.setProperty('--c', o.color);
+        li.appendChild(el('span', 'name', o.name));
+        o.scoreEl = el('b', 'score', '0');
+        li.appendChild(o.scoreEl);
+        li.appendChild(el('span', 'rate', ''));
+        ol.appendChild(li);
+      });
     }
+    const free = !S.song;
     S.players.forEach((p) => {
-      if (p.scoreEl) p.scoreEl.textContent = p.scorer ? p.scorer.total().toLocaleString('pt-BR') : p.free ? p.free.percent() + '%' : '0';
+      if (p.scoreEl) p.scoreEl.textContent = free ? scoreOf(p) + '%' : scoreOf(p).toLocaleString('pt-BR');
+    });
+    S.others.forEach((o) => {
+      if (o.scoreEl) o.scoreEl.textContent = free ? (Number(o.score) || 0) + '%' : (Number(o.score) || 0).toLocaleString('pt-BR');
     });
   }
 
   function onLineDone(p, res) {
+    showRate(p, res);
+    if (p.kind === 'phone' && S.link) S.link.send({ type: 'line', to: p.phoneId, label: res.label });
+    if (S.guest) sendGuestScores(true);
+  }
+  function showRate(p, res) {
     p.label = res.label;
     if (p.rateEl) {
       p.rateEl.textContent = res.label;
@@ -238,7 +287,6 @@
       clearTimeout(p.rateT);
       p.rateT = setTimeout(() => { if (p.rateEl) p.rateEl.className = 'rate'; }, 1800);
     }
-    if (p.kind === 'phone' && S.link) S.link.send({ type: 'line', to: p.phoneId, label: res.label });
   }
 
   // ---------- voz ----------
@@ -273,6 +321,7 @@
     let song;
     try { song = K.UltraStar.parse(text); } catch (e) { toast(e.message, 6000); return false; }
     S.song = song;
+    S.songText = text;
     S.songKey = (song.meta.artist + '|' + song.meta.title).toLowerCase();
     S.shift = store.get('shift.' + S.songKey, 0);
     S.lane.setSong(song);
@@ -315,6 +364,7 @@
     }
     if (gen !== mediaGen) { media.destroy(); return; }
     S.media = media;
+    S.mediaKind = kind; S.mediaArg = kind === 'youtube' ? arg : '';
     S.media.onEnd = finish;
     if (!S.song) {
       // modo livre: sem melodia de referência
@@ -325,7 +375,10 @@
     }
     S.players.forEach(makeScoring);
     showStart();
+    S.songGen++;
+    sendSong();
     sendState(true);
+    if (S.guest && S.host) guestSync(S.host);
   }
 
   // escolhe a melhor fonte para a música atual
@@ -363,6 +416,7 @@
   // ---------- rodada ----------
   function resetRun() {
     S.ended = false;
+    S.round++;
     $('results').hidden = true;
     // celulares que saíram durante a música saem do placar
     S.players.filter((p) => !p.online).forEach(removePlayer);
@@ -371,6 +425,7 @@
     S.players.forEach((p) => {
       if (p.scorer) p.scorer.reset();
       if (p.free) p.free.reset();
+      if (p.remote) p.remote = { score: 0, label: '' };
       p.raw = []; p.label = '';
     });
     S.lane.clearTrail();
@@ -378,7 +433,9 @@
     updateJoin();
   }
 
-  async function play() {
+  // no convidado, os botões mandam o pedido para a TV da sala, que comanda todo mundo
+  function play() { if (S.guest) { guestAsk('play'); return; } return doPlay(); }
+  async function doPlay() {
     if (!S.media) { openPanel('musica'); return; }
     if (!S.unlocked) { $('unlock').hidden = false; return; }
     if (S.ended) { resetRun(); S.media.seek(0); }
@@ -386,12 +443,13 @@
     closePanel();
     startAllLocal();
     try { await S.media.play(); } catch (e) { toast('O navegador bloqueou o som. Toque na tela e tente de novo.'); }
-    if (!S.players.length) toast(TV ? 'Entre pelo celular para pontuar.' : 'Adicione um cantor em Cantores para pontuar.', 4500);
+    if (!S.players.length && !S.guest) toast(TV ? 'Entre pelo celular para pontuar.' : 'Adicione um cantor em Cantores para pontuar.', 4500);
     sendState(true);
   }
-  function pause() { if (S.media) S.media.pause(); sendState(true); }
-  function toggle() { if (playing()) pause(); else play(); }
+  function pause() { if (S.guest) { guestAsk('pause'); return; } if (S.media) S.media.pause(); sendState(true); }
+  function toggle() { if (S.guest) { guestAsk('toggle'); return; } if (playing()) pause(); else play(); }
   function restart() {
+    if (S.guest) { guestAsk('restart'); return; }
     if (!S.media) return;
     resetRun();
     S.media.seek(0);
@@ -402,10 +460,20 @@
     if (S.ended) return;
     S.ended = true;
     if (S.media) S.media.pause();
-    const rows = S.players.map((p) => {
-      if (p.scorer) p.scorer.closeLines(1e9);
-      return { p, score: p.scorer ? p.scorer.total() : p.free ? p.free.percent() : 0 };
-    }).sort((a, b) => b.score - a.score);
+    S.players.forEach((p) => { if (p.scorer) p.scorer.closeLines(1e9); });
+    if (S.guest) sendGuestScores(true);
+    renderResults();
+    suggestLatency();
+    $('results').hidden = false;
+    updateJoin();
+    sendState(true);
+  }
+
+  // ranking; refeito quando a nota final de quem canta de casa chega depois
+  function renderResults() {
+    const rows = S.players.map((p) => ({ p, score: scoreOf(p) }))
+      .concat(S.others.map((o) => ({ p: o, score: Number(o.score) || 0 })))
+      .sort((a, b) => b.score - a.score);
     const free = !S.song;
     $('r-title').textContent = !rows.length ? 'Ninguém pontuou nesta música'
       : rows.length === 1 ? (free ? 'Afinação geral' : K.Scoring.rate(rows[0].score / 10000))
@@ -422,10 +490,6 @@
       ol.appendChild(li);
     });
     if (free) ol.appendChild(el('li', 'muted small note-li', 'Sem arquivo de notas, o app não sabe a melodia: isso mede só se a voz ficou perto de alguma nota.'));
-    suggestLatency();
-    $('results').hidden = false;
-    updateJoin();
-    sendState(true);
   }
 
   // Depois da música, sugere o atraso que faria a voz bater melhor com as notas
@@ -457,24 +521,77 @@
     return r;
   }
 
+  function newRoomCode() {
+    const r = String(1000 + Math.floor(Math.random() * 9000));
+    store.set('room', r);
+    return r;
+  }
+
+  // Abre a sala da TV. Com o servidor de casa, pelo Wi-Fi; sem ele (Tributo publicado),
+  // pela internet: celulares pelo QR e convidados de longe pelo link "Chamar quem está longe".
   async function startRemote() {
-    if (!S.server) {
-      $('remote-info').textContent = 'Para cantar pelo celular, rode o servidor do Tributo no computador (npm start) e abra a página por ele.';
+    if (S.preview) {
+      $('remote-info').textContent = 'Na página de teste a sala não funciona. Abra o Tributo publicado (no seu portfólio) ou pelo servidor em casa.';
       $('b-showqr').hidden = true;
       return;
     }
+    S.mode = S.server ? 'ws' : 'p2p';
+    if (S.guest) { startGuest(); return; }
     S.room = roomCode();
-    S.link = new K.Link(S.room, 'tv', onRemote, () => {});
-    let info = {};
-    try { info = await (await fetch('api/info')).json(); } catch (e) { /* ok */ }
-    // se a TV abriu por http://IP:8080, esse IP é o certo; senão, o primeiro IP da rede de casa
-    const ip = /^\d+\.\d+\.\d+\.\d+$/.test(location.hostname) ? location.hostname : ((info.ips && info.ips[0]) || location.hostname);
-    S.joinUrl = info.httpsPort ? 'https://' + ip + ':' + info.httpsPort + '/mic.html?sala=' + S.room : '';
+    await openRoom();
+  }
+
+  async function openRoom() {
+    if (S.link) S.link.close();
+    S.audience.clear();
+    S.link = new K.Link(S.room, 'tv', onRemote, onRoomStatus, S.mode);
+    S.roomOn = true;
+    const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+    if (S.mode === 'ws') {
+      let info = {};
+      try { info = await (await fetch('api/info')).json(); } catch (e) { /* ok */ }
+      // se a TV abriu por http://IP:8080, esse IP é o certo; senão, o primeiro IP da rede de casa
+      const ip = /^\d+\.\d+\.\d+\.\d+$/.test(location.hostname) ? location.hostname : ((info.ips && info.ips[0]) || location.hostname);
+      const https = info.httpsPort ? 'https://' + ip + ':' + info.httpsPort + '/' : '';
+      S.joinUrl = https ? https + 'mic.html?sala=' + S.room : '';
+      S.inviteUrl = https ? https + '?sala=' + S.room : '';
+      $('tv-how').textContent = 'Todo mundo pode entrar: aponte a câmera para o código, na mesma rede Wi-Fi. Quem for cantar aperta "Quero cantar".';
+    } else {
+      S.joinUrl = base + 'mic.html?sala=' + S.room;
+      S.inviteUrl = base + '?sala=' + S.room;
+      $('tv-how').textContent = 'Todo mundo pode entrar: aponte a câmera para o código, de qualquer rede. Quem for cantar aperta "Quero cantar".';
+    }
     $('tv-room').textContent = S.room;
     $('tv-url').textContent = S.joinUrl || 'O celular precisa de https: rode "npm run cert" e reinicie o servidor.';
-    $('remote-info').textContent = S.joinUrl ? 'No celular, abra ' + S.joinUrl + ' (sala ' + S.room + '). Cada celular vira um cantor.' : $('tv-url').textContent;
+    $('remote-info').textContent = !S.joinUrl ? $('tv-url').textContent
+      : 'No celular, abra ' + S.joinUrl + ' ou leia o QR code (sala ' + S.room + '). ' +
+        (S.mode === 'p2p' ? 'Quem está longe canta de casa pelo botão abaixo: a música toca no aparelho de cada um.' : 'Quem está longe só entra pelo Tributo publicado na internet.');
+    $('b-invite').hidden = $('b-invite2').hidden = !S.inviteUrl || S.mode !== 'p2p';
     drawQr(S.joinUrl);
     updateJoin();
+  }
+
+  function onRoomStatus(st) {
+    S.roomStatus = st;
+    if (st === 'ocupada') {
+      // o código está preso (outra aba ou TV recarregada): troca por outro
+      S.room = newRoomCode();
+      toast('Abri a sala com outro número: ' + S.room + '.', 5000);
+      openRoom();
+      return;
+    }
+    if (st === 'sem-suporte') $('remote-info').textContent = 'Este navegador não consegue abrir a sala. Use o Chrome, o Edge ou o Safari atualizados.';
+    updateJoin();
+  }
+
+  async function invite() {
+    if (!S.inviteUrl) return;
+    const data = { title: 'Tributo', text: 'Entra na minha sala do Tributo para cantar comigo de casa:', url: S.inviteUrl };
+    try {
+      if (navigator.share) { await navigator.share(data); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(S.inviteUrl); toast('Link copiado. Mande para quem está longe: ' + S.inviteUrl, 7000); }
+    catch (e) { toast('Mande este link para quem está longe: ' + S.inviteUrl, 9000); }
   }
 
   // QR code gerado aqui mesmo (vendor/qrcode.js), sem depender de internet
@@ -492,11 +609,15 @@
 
   // código da sala dentro da tela inicial (só com o servidor rodando)
   function updateJoin() {
-    $('tvlink').hidden = !(S.server && S.showJoin);
+    $('tvlink').hidden = !(S.roomOn && S.showJoin && !S.guest);
+    $('guestbox').hidden = !S.guest;
     $('b-showqr').textContent = S.showJoin ? 'Esconder o código da tela inicial' : 'Mostrar o código na tela inicial';
     const total = S.audience.size;
-    const singing = S.players.filter((p) => p.kind === 'phone' && p.online).length;
-    $('tv-peers').textContent = !total ? 'Ninguém na sala ainda'
+    const singing = S.players.filter((p) => (p.kind === 'phone' || p.kind === 'remote') && p.online).length;
+    const st = S.roomStatus;
+    $('tv-peers').textContent = st === 'conectando' ? 'Abrindo a sala…'
+      : st === 'caiu' ? 'A internet caiu, tentando de novo…'
+      : !total ? 'Ninguém na sala ainda'
       : (total === 1 ? '1 pessoa na sala' : total + ' pessoas na sala') + (singing ? ' · ' + singing + ' cantando' : ' · ninguém cantando ainda');
   }
 
@@ -508,11 +629,12 @@
       const ids = msg.mics || [];
       ids.forEach((id) => { if (!S.audience.has(id)) S.audience.set(id, ''); const p = phonePlayer(id); if (p) p.online = true; });
       Array.from(S.audience.keys()).forEach((id) => { if (!ids.includes(id)) S.audience.delete(id); });
-      S.players.filter((p) => p.kind === 'phone' && !ids.includes(p.phoneId)).forEach((p) => {
+      S.players.filter((p) => (p.kind === 'phone' && !ids.includes(p.phoneId)) || (p.kind === 'remote' && !ids.includes(p.guestId))).forEach((p) => {
         if (playing()) { p.online = false; p.note = null; } else removePlayer(p);
       });
       renderPlayers();
       updateJoin();
+      sendSong(); // quem acabou de entrar de casa recebe a música atual
       sendState(true);
       return;
     }
@@ -536,6 +658,10 @@
       }
       updateJoin();
       sendState(true);
+    } else if (msg.type === 'guest') {
+      onGuestList(msg);
+    } else if (msg.type === 'gscore') {
+      onGuestScores(msg);
     } else if (msg.type === 'cmd') {
       const c = msg.cmd;
       if (c === 'play') play();
@@ -556,6 +682,7 @@
   let lastSent = 0;
   function sendState(force) {
     if (!S.link) return;
+    if (S.guest) { sendGuestScores(force); return; }
     const now = performance.now();
     if (!force && now - lastSent < 250) return;
     lastSent = now;
@@ -563,6 +690,9 @@
       type: 'state',
       title: S.song ? S.song.meta.title : (S.media ? 'Modo livre' : ''),
       playing: playing(),
+      mt: S.media ? Math.round(S.media.time() * 1000) / 1000 : 0, // relógio da música para quem canta de casa
+      round: S.round,
+      song: S.songGen,
       free: !S.song,
       ended: S.ended,
       shift: S.shift,
@@ -570,10 +700,176 @@
       audience: S.audience.size,
       full: S.players.length >= MAX_PLAYERS,
       players: S.players.map((p) => ({
-        phone: p.phoneId, name: p.name, color: p.color,
-        score: p.scorer ? p.scorer.total() : p.free ? p.free.percent() : 0
+        phone: p.phoneId, guest: p.guestId, key: p.key, name: p.name, color: p.color, score: scoreOf(p)
       }))
     });
+  }
+
+  // ---------- quem canta de casa (lado da TV da sala) ----------
+  // a música vai inteira (texto UltraStar + vídeo); cada convidado toca e pontua no aparelho dele
+  function sendSong() {
+    if (!S.link || S.guest || !S.media) return;
+    S.link.send({
+      type: 'song', gen: S.songGen, text: S.song ? S.songText : '',
+      kind: S.mediaKind, youtube: S.mediaKind === 'youtube' ? S.mediaArg : '',
+      title: S.song ? S.song.meta.title : 'Modo livre'
+    });
+  }
+
+  function onGuestList(msg) {
+    if (!msg.from || !S.audience.has(msg.from)) return;
+    const list = Array.isArray(msg.players) ? msg.players.slice(0, MAX_PLAYERS) : [];
+    const keys = [];
+    list.forEach((g) => {
+      const key = String(g && g.key || '').replace(/[^\w-]/g, '').slice(0, 24);
+      if (!key) return;
+      keys.push(key);
+      const name = String(g.name || '').trim().slice(0, 16) || 'Convidado';
+      let p = S.players.find((q) => q.guestId === msg.from && q.key === key);
+      if (p) { p.online = true; if (p.name !== name) { p.name = name; renderPlayers(); } }
+      else {
+        p = addPlayer({ kind: 'remote', guestId: msg.from, key, name });
+        if (p) toast(name + ' vai cantar de casa.');
+      }
+    });
+    S.players.filter((p) => p.guestId === msg.from && !keys.includes(p.key)).forEach((p) => {
+      if (playing()) { p.online = false; renderBoard(true); } else removePlayer(p);
+    });
+    if (list[0] && list[0].name) S.audience.set(msg.from, String(list[0].name).slice(0, 16));
+    updateJoin();
+    sendState(true);
+  }
+
+  function onGuestScores(msg) {
+    if (!Array.isArray(msg.scores) || msg.round !== S.round) return; // nota de uma rodada antiga
+    msg.scores.forEach((g) => {
+      const p = S.players.find((q) => q.guestId === msg.from && q.key === g.key);
+      if (!p || !p.remote) return;
+      p.remote.score = Math.max(0, Math.min(10000, Number(g.score) || 0));
+      const label = typeof g.label === 'string' ? g.label.slice(0, 24) : '';
+      if (label && label !== p.remote.label) showRate(p, { label, ratio: Math.max(0, Math.min(1, Number(g.ratio) || 0)) });
+      p.remote.label = label;
+    });
+    if (S.ended && !$('results').hidden) renderResults();
+  }
+
+  // ---------- quem canta de casa (lado do convidado) ----------
+  function startGuest() {
+    S.room = S.guest;
+    $('g-room').textContent = S.room;
+    syncGuestName();
+    $('unlock-msg').textContent = 'Toque uma vez para o navegador liberar o som e o microfone. Use fone de ouvido.';
+    $('b-unlock').textContent = 'Entrar na sala';
+    $('remote-info').textContent = 'Você está cantando de casa na sala ' + S.room + '. Para entrar com o celular como microfone, use o QR code da TV.';
+    $('b-showqr').hidden = true;
+    S.link = new K.Link(S.room, 'mic', onGuestMsg, (st) => {
+      $('g-status').textContent = st === 'ok' ? 'Conectado. Esperando a música…'
+        : st === 'sem-tv' ? 'A sala ' + S.room + ' não está aberta. Peça para abrirem o Tributo na TV.'
+        : st === 'sem-suporte' ? 'Este navegador não consegue entrar na sala.'
+        : st === 'conectando' ? 'Conectando à sala…' : 'A conexão caiu, tentando de novo…';
+    }, S.mode);
+    $('unlock').hidden = false;
+    showStart('Esperando a sala escolher a música…');
+    updateJoin();
+  }
+
+  function syncGuestName() {
+    const p = S.players.find((q) => q.kind === 'local');
+    $('g-name').value = p ? p.name : '';
+  }
+
+  function guestAsk(cmd) {
+    if (!S.unlocked) { $('unlock').hidden = false; return; }
+    if (S.link) S.link.send({ type: 'cmd', cmd });
+  }
+
+  function guestLoad(obj) {
+    if (!S.link) return;
+    S.link.send(Object.assign({ type: 'load' }, obj));
+    toast('Pedido enviado para a TV da sala.');
+  }
+
+  function sendGuest() {
+    if (!S.guest || !S.link || !S.myId) return;
+    S.link.send({ type: 'guest', players: S.players.filter((p) => p.kind === 'local').map((p) => ({ key: p.id, name: p.name })) });
+  }
+
+  let lastScores = 0;
+  function sendGuestScores(force) {
+    if (!S.guest || !S.link || !S.myId) return;
+    const now = performance.now();
+    if (!force && now - lastScores < 400) return;
+    lastScores = now;
+    S.link.send({
+      type: 'gscore', round: S.hostRound,
+      scores: S.players.filter((p) => p.kind === 'local').map((p) => ({ key: p.id, score: scoreOf(p), label: p.label || '' }))
+    });
+  }
+
+  async function onGuestMsg(msg) {
+    if (msg.type === 'welcome') { S.myId = msg.id; sendGuest(); return; }
+    if (msg.type === 'peers') {
+      if (!msg.tv) $('g-status').textContent = 'Esperando a TV da sala ' + S.room + ' abrir…';
+      else sendGuest();
+      return;
+    }
+    if (msg.type === 'song') {
+      if (msg.gen === S.hostSongGen) return;
+      S.hostSongGen = msg.gen;
+      S.youtube = '';
+      if (typeof msg.text === 'string' && msg.text) { if (!setSong(msg.text)) return; }
+      else S.song = null;
+      const yt = msg.kind === 'youtube' ? K.UltraStar.youtubeId(msg.youtube || '') : '';
+      if (yt) { S.youtube = yt; await pickMedia('youtube', yt); }
+      else if (S.song) {
+        await pickMedia('synth');
+        if (msg.kind === 'file') toast('A música da sala é um arquivo do computador de lá. Aqui toca a melodia das notas.', 6000);
+      } else showStart('A música da sala é um arquivo do computador de lá e não dá para tocar aqui.');
+      $('g-status').textContent = 'Conectado. Música: ' + (msg.title || '');
+      return;
+    }
+    if (msg.type === 'state') {
+      S.host = msg;
+      const players = Array.isArray(msg.players) ? msg.players : [];
+      // as cores dos meus cantores vêm da TV, para todo mundo ver igual
+      players.forEach((h) => {
+        if (h.guest !== S.myId) return;
+        const p = S.players.find((q) => q.id === h.key);
+        if (p && /^#[0-9a-f]{6}$/i.test(h.color) && p.color !== h.color) { p.color = h.color; renderPlayers(); }
+      });
+      S.others = players.filter((h) => h.guest !== S.myId).slice(0, MAX_PLAYERS).map((h) => ({
+        name: String(h.name || '').slice(0, 16), color: /^#[0-9a-f]{6}$/i.test(h.color) ? h.color : '#ffffff', score: Number(h.score) || 0
+      }));
+      renderBoard(false);
+      guestSync(msg);
+      if (S.ended && !$('results').hidden) renderResults();
+    }
+  }
+
+  // segue o play/pausa/recomeço da TV da sala, acertando o relógio quando se afasta
+  function guestSync(h) {
+    if (!S.media || h.song !== S.hostSongGen) return; // ainda carregando a música da sala
+    if (h.round !== S.hostRound) {
+      const first = S.hostRound === -1;
+      S.hostRound = h.round;
+      if (!first || h.playing) { resetRun(); if (!h.playing) S.media.seek(0); }
+    }
+    if (!S.unlocked) { if (h.playing) $('unlock').hidden = false; return; }
+    const target = (Number(h.mt) || 0) + (h.playing ? 0.15 : 0); // a mensagem leva um tempinho
+    if (h.ended) { if (!S.ended) finish(); return; }
+    if (h.playing) {
+      if (S.ended) { resetRun(); }
+      if (!playing()) {
+        if (Math.abs(S.media.time() - target) > 0.3) S.media.seek(target);
+        S.lastSeek = performance.now();
+        doPlay();
+      } else if (Math.abs(S.media.time() - target) > 0.6 && performance.now() - S.lastSeek > 3000) {
+        S.media.seek(target);
+        S.lastSeek = performance.now();
+      }
+    } else if (playing()) {
+      S.media.pause();
+    }
   }
 
   // ---------- ajustes ----------
@@ -672,26 +968,43 @@
     $('b-restart').onclick = restart;
     $('b-again').onclick = restart;
     $('b-other').onclick = () => { $('results').hidden = true; showStart(); openPanel('musica'); };
-    $('b-unlock').onclick = () => { S.unlocked = true; $('unlock').hidden = true; toast('Som ativado. Agora é pelo celular.'); };
+    $('b-unlock').onclick = () => {
+      S.unlocked = true; $('unlock').hidden = true;
+      if (S.guest) { startAllLocal(); toast('Pronto! A música começa junto com a sala.'); if (S.host) guestSync(S.host); }
+      else toast('Som ativado. Agora é pelo celular.');
+    };
+    $('b-invite').onclick = invite;
+    $('b-invite2').onclick = invite;
+    $('g-name').onchange = () => {
+      const v = $('g-name').value.trim().slice(0, 16);
+      let p = S.players.find((q) => q.kind === 'local');
+      if (!p) p = addPlayer({ kind: 'local', name: v || 'Convidado' }, S.unlocked);
+      else if (v) { p.name = v; saveLocal(); renderPlayers(); }
+      try { localStorage.setItem('tributo.name', JSON.stringify(v)); } catch (e) { /* ok */ }
+      sendGuest();
+    };
     document.querySelectorAll('[data-shift]').forEach((b) => { b.onclick = () => changeShift(parseInt(b.dataset.shift, 10)); });
 
     $('library').onclick = (e) => {
       const b = e.target.closest('button[data-i]');
       if (!b) return;
       closePanel();
+      if (S.guest) { guestLoad({ file: K.library[+b.dataset.i].file }); return; }
       loadFromUrl(K.library[+b.dataset.i].file);
     };
     $('f-notes').onchange = async (e) => {
       const f = e.target.files[0];
       if (!f) return;
+      if (S.guest) { e.target.value = ''; toast('Quem escolhe a música é a TV da sala. Use a biblioteca ou o YouTube.'); return; }
       const text = K.UltraStar.decode(await f.arrayBuffer());
       e.target.value = '';
       if (setSong(text, true)) { closePanel(); autoMedia(); }
     };
-    $('b-paste').onclick = () => { if (setSong($('t-notes').value, true)) { closePanel(); autoMedia(); } };
+    $('b-paste').onclick = () => { if (S.guest) { toast('Quem escolhe a música é a TV da sala.'); return; } if (setSong($('t-notes').value, true)) { closePanel(); autoMedia(); } };
     $('b-yt').onclick = () => {
       const id = K.UltraStar.youtubeId($('i-yt').value);
       if (!id) { toast('Não reconheci esse link do YouTube.'); return; }
+      if (S.guest) { closePanel(); guestLoad({ youtube: id, keepNotes: true }); return; }
       useYoutube(id, true);
     };
     $('yt-form').onsubmit = async (e) => {
@@ -700,7 +1013,7 @@
       ul.innerHTML = '<li class="muted">Buscando…</li>';
       try {
         const items = await K.YTSearch.search($('i-ytq').value, $('c-karaoke').checked);
-        K.YTSearch.render(ul, items, (id) => useYoutube(id, true));
+        K.YTSearch.render(ul, items, (id) => { if (S.guest) { closePanel(); guestLoad({ youtube: id, keepNotes: true }); } else useYoutube(id, true); });
       } catch (err) {
         ul.innerHTML = '';
         ul.appendChild(el('li', 'muted', err.message));
@@ -724,11 +1037,12 @@
     $('f-media').onchange = (e) => {
       const f = e.target.files[0];
       if (!f) return;
+      if (S.guest) { e.target.value = ''; toast('Quem escolhe a música é a TV da sala.'); return; }
       S.youtube = '';
       closePanel();
       pickMedia('file', URL.createObjectURL(f));
     };
-    $('b-synth').onclick = () => { S.youtube = ''; closePanel(); pickMedia('synth'); };
+    $('b-synth').onclick = () => { if (S.guest) { toast('Quem escolhe a música é a TV da sala.'); return; } S.youtube = ''; closePanel(); pickMedia('synth'); };
 
     // cantores
     $('b-add').onclick = () => {
@@ -799,6 +1113,7 @@
     if (TV) document.body.classList.add('tv');
     // página de teste publicada no Claude: lá não entra iframe do YouTube nem conexão com o celular
     if (window.claude && typeof window.claude.use === 'function') {
+      S.preview = true;
       document.body.classList.add('preview');
       $('preview-note').hidden = false;
     }
@@ -813,8 +1128,11 @@
     let granted = false;
     try { granted = (await navigator.permissions.query({ name: 'microphone' })).state === 'granted'; } catch (e) { /* ok */ }
     const saved = store.get(LOCAL_KEY, null);
-    const cfgs = Array.isArray(saved) ? saved : (TV ? [] : [{ name: 'Cantor 1', deviceId: '', channel: 'mix' }]);
+    let guestName = '';
+    try { guestName = JSON.parse(localStorage.getItem('tributo.name') || '""') || ''; } catch (e) { /* ok */ }
+    const cfgs = Array.isArray(saved) && saved.length ? saved : (TV ? [] : [{ name: S.guest ? (guestName || 'Convidado') : 'Cantor 1', deviceId: '', channel: 'mix' }]);
     cfgs.slice(0, MAX_PLAYERS).forEach((c) => addPlayer({ kind: 'local', name: c.name, deviceId: c.deviceId, channel: c.channel, devLabel: c.devLabel }, granted));
+    if (S.guest) { syncGuestName(); requestAnimationFrame(frame); return; } // a música vem da sala
     const first = params.get('musica');
     await loadFromUrl(first && /^songs\/[\w .()-]+\.txt$/.test(first) ? first : K.library[0].file);
     requestAnimationFrame(frame);
