@@ -3,7 +3,7 @@
 // - Arquivos do app: responde do cache e atualiza por trás (stale-while-revalidate).
 // - Músicas (songs/): tenta a rede primeiro e cai no cache.
 // - api/, ws, YouTube e outros sites: nunca passa pelo cache.
-const VERSION = 'tributo-v2';
+const VERSION = 'tributo-v3';
 const SHELL = [
   './', 'index.html', 'mic.html', 'css/tributo.css', 'manifest.webmanifest', 'manifest-mic.webmanifest',
   'js/ultrastar.js', 'js/pitch.js', 'js/scoring.js', 'js/media.js', 'js/lane.js', 'js/link.js', 'js/voice.js',

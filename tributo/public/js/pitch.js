@@ -88,6 +88,9 @@
     return NOTE_NAMES[((r % 12) + 12) % 12] + (Math.floor(r / 12) - 1);
   }
 
+  // nome sem a oitava (Dó, Ré, Mi...): na pontuação qualquer oitava vale
+  function noteName(m) { return NOTE_NAMES[((Math.round(m) % 12) + 12) % 12]; }
+
   // ---------- entradas de áudio ----------
   // Um mesmo aparelho pode servir dois cantores (receptor duplo: microfone 1 no
   // canal esquerdo, microfone 2 no direito). Por isso a entrada é aberta uma vez
@@ -325,5 +328,5 @@
     };
   }
 
-  K.Pitch = { makeYin, freqToMidi, midiName, startMic, listInputs, makeStabilizer };
+  K.Pitch = { makeYin, freqToMidi, midiName, noteName, startMic, listInputs, makeStabilizer };
 })(window.K = window.K || {});
