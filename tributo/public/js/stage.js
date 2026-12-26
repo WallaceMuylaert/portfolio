@@ -52,6 +52,7 @@
     voiceVol: store.get('voiceVol', 80),
     voiceEcho: store.get('voiceEcho', true),
     monLocal: store.get('monLocal', false), // voz dos microfones daqui na caixa
+    autoLat: store.get('autoLat', true),    // aprende o atraso da voz durante a música
     key: 0,            // tom em semitons (vale para a faixa guia e arquivos)
     noVocal: store.get('noVocal', false),
     applause: store.get('applause', true),
@@ -122,7 +123,9 @@
     p.scorer = null; p.free = null; p.raw = []; p.label = '';
     if (p.kind === 'remote') { p.remote = { score: 0, label: '' }; return; } // pontua no aparelho do convidado
     if (S.song) {
-      p.scorer = new K.Scoring.Scorer(S.song, S.level);
+      // o atraso aprendido na música anterior vira o ponto de partida da próxima
+      const lag = p.learnedLag !== undefined ? p.learnedLag : latOf(p) / 1000;
+      p.scorer = new K.Scoring.Scorer(S.song, S.level, { lag, auto: S.autoLat });
       p.scorer.onLine = (res) => onLineDone(p, res);
     } else if (S.media) {
       p.free = new K.Scoring.FreeMeter();
@@ -194,7 +197,9 @@
   function sourceText(p) {
     if (p.kind === 'phone') return !p.online ? 'Celular desconectado' : S.mixer && S.mixer.voices.has(p.phoneId) ? 'Celular · voz na caixa' : 'Celular';
     if (p.kind === 'remote') return p.online ? 'De casa, pela internet' : 'Saiu da sala';
-    const ch = p.channel === 'L' ? ' · canal esquerdo' : p.channel === 'R' ? ' · canal direito' : '';
+    const ch = (p.channel === 'L' ? ' · canal esquerdo' : p.channel === 'R' ? ' · canal direito' : '') +
+      (S.autoLat && p.learnedLag !== undefined ? ' · atraso ' + Math.round(p.learnedLag * 1000) + ' ms' : '') +
+      (p.mic && p.mic.engine === 'wasm-simd' ? ' · WebAssembly' : '');
     return (p.devLabel || 'Microfone padrão') + ch + (p.mic ? '' : p.starting ? ' · ligando…' : ' · desligado');
   }
 
@@ -311,8 +316,9 @@
     const t = now - latOf(p) / 1000;
     if (p.scorer) {
       if (midi !== null && p.raw.length < 40000) p.raw.push(now, midi);
-      const r = p.scorer.feed(t, midi);
-      S.lane.addSung(p.id, t, midi, r.hit, r.note ? r.note.midi : null);
+      const r = p.scorer.feed(now, midi); // o Scorer desconta o atraso que ele mesmo aprendeu
+      if (S.autoLat) p.learnedLag = p.scorer.lag;
+      S.lane.addSung(p.id, r.t, midi, r.hit, r.note ? r.note.midi : null);
     } else if (p.free) {
       p.free.feed(midi);
       S.lane.addSung(p.id, t, midi, midi !== null && Math.abs(midi - Math.round(midi)) < 0.25, null);
@@ -524,6 +530,18 @@
     const box = $('r-cal');
     box.innerHTML = '';
     if (!S.song) return;
+    if (S.autoLat) {
+      // o atraso foi aprendido durante a música: guarda como novo padrão de cada tipo
+      ['local', 'phone'].forEach((kind) => {
+        const lags = S.players.filter((p) => p.kind === kind && p.scorer && p.scorer.lagHistory.length >= 3).map((p) => p.scorer.lag * 1000).sort((a, b) => a - b);
+        if (!lags.length) return;
+        const ms = Math.round(lags[lags.length >> 1] / 10) * 10;
+        if (Math.abs(ms - S.lat[kind]) < 30) return;
+        setLatency(kind, ms);
+        box.appendChild(el('p', 'cal muted small', (kind === 'phone' ? 'Pelo celular' : 'Pelo microfone deste aparelho') + ', a voz chegou com uns ' + ms + ' ms de atraso. Já ajustei sozinho.'));
+      });
+      return;
+    }
     ['local', 'phone'].forEach((kind) => {
       const ps = S.players.filter((p) => p.kind === kind && p.scorer && p.raw.length >= 200);
       if (!ps.length) return;
@@ -1079,7 +1097,8 @@
     requestAnimationFrame(frame);
     const t = musicTime();
     // a faixa mostra o trecho que a voz está cantando agora (atraso do 1º cantor)
-    const lat = S.players.length ? latOf(S.players[0]) : S.lat.local;
+    const p0 = S.players.find((p) => p.scorer) || S.players[0];
+    const lat = !p0 ? S.lat.local : p0.scorer ? p0.scorer.lag * 1000 : latOf(p0);
     S.lane.draw(t - lat / 1000, S.players, fillOf);
     S.lyrics.update(t);
     if (ts - lastBoard > 120) { lastBoard = ts; renderBoard(false); }
@@ -1128,6 +1147,13 @@
       S.noVocal = e.target.checked; store.set('noVocal', S.noVocal);
       if (S.media && S.media.setNoVocal) S.media.setNoVocal(S.noVocal);
       else if (S.noVocal) toast('Vale para músicas abertas do computador. O YouTube não deixa mexer no som.', 5000);
+    };
+    $('c-autolat').checked = S.autoLat;
+    $('c-autolat').onchange = (e) => {
+      S.autoLat = e.target.checked; store.set('autoLat', S.autoLat);
+      if (!S.autoLat) S.players.forEach((p) => { delete p.learnedLag; });
+      if (!playing()) S.players.forEach(makeScoring);
+      else toast('Vale a partir da próxima rodada.');
     };
     $('c-applause').checked = S.applause;
     $('c-applause').onchange = (e) => { S.applause = e.target.checked; store.set('applause', S.applause); };
@@ -1240,6 +1266,7 @@
     };
     // volta atrasos, letra, dificuldade e melodia guia ao padrão
     $('b-reset').onclick = () => {
+      S.players.forEach((p) => { delete p.learnedLag; }); // esquece o atraso aprendido
       setLatency('local', DEFAULTS.latLocal);
       setLatency('phone', DEFAULTS.latPhone);
       changeShift(-S.shift);

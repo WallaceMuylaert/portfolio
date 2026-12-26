@@ -34,6 +34,47 @@ Com o servidor de casa rodando, a sala continua pelo Wi-Fi, como antes.
 - **Tirar a voz original** de arquivos do computador (cancelamento do centro do estéreo).
 - **Aplausos no fim**, sintetizados, mais fortes quanto maior a nota.
 
+## Detecção de tom fora da tela (AudioWorklet + WebAssembly SIMD)
+
+O YIN roda num AudioWorklet, no fio de áudio do navegador, compilado de
+`src/yin.ts` (AssemblyScript) para WebAssembly com SIMD (4 contas por instrução):
+
+```
+npx asc src/yin.ts -O3 --runtime stub --enable simd --noAssert -o yin.wasm
+```
+
+O `.wasm` (1,3 KB) vai embutido em `public/js/pitch.js`. Sem AudioWorklet ou sem SIMD,
+o Tributo cai no YIN em JavaScript, com o mesmo resultado.
+
+| Medida | Antes (JS no fio principal) | Agora (WASM no AudioWorklet) |
+|---|---|---|
+| Tempo por leitura (Node) | 0,715 ms | 0,113 ms (6,3x) |
+| Leituras por segundo (Chromium) | 33 | 86 |
+| Script no fio principal | 10,7 ms/s | 5,3 ms/s |
+| Diferença de tom entre os dois | | 0,000 cent |
+
+## Pontuação por decisão (atraso automático)
+
+Em vez de classificar cada leitura como certa ou errada no instante exato, o `Scorer`
+decide a que nota ela pertence:
+
+1. **Atraso aprendido:** a cada 1,5 s, correlação cruzada entre as últimas leituras e a
+   melodia, testando atrasos de 0 a 900 ms. Só muda com um pico claro (acima de 1,4× a
+   média) e anda 70% por vez, então voz aleatória não puxa o atraso.
+2. **Alinhamento monotônico** (versão online e gulosa de DTW/Viterbi): cada leitura
+   escolhe, entre as notas próximas, a de menor custo (semitons de distância + tempo fora
+   da nota dividido pela folga de ritmo) e nunca volta para uma nota que já passou.
+
+Com cantores simulados (média de 5 rodadas, `scripts` de teste fora do repositório):
+
+| Caso | Antes | Agora |
+|---|---|---|
+| Atraso certo | 9.352 | 9.352 |
+| Atraso real 350 ms, ajuste em 150 | 6.344 | 9.273 |
+| Chromecast 550 ms, ajuste em 150 | 3.711 | 8.835 |
+| Humano: ritmo ±100 ms, tom ±0,35 | 6.678 | 8.472 |
+| Voz aleatória | 1.539 | 1.980 |
+
 Você canta, o navegador detecta o tom da sua voz (algoritmo YIN) e compara com a
 nota certa de cada sílaba. A faixa de notas rola como num jogo de cantar, a letra
 acende sílaba por sílaba e o placar vai até 10.000 pontos.
