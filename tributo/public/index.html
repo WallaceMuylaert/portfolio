@@ -49,10 +49,17 @@
         <p id="c-artist" class="m-0 text-suave tv:text-xl"></p>
         <ul id="c-players" class="chips my-1.5 md:justify-start"></ul>
         <ol id="steps" class="m-0 grid list-none gap-1.5 p-0 text-left text-sm tv:text-lg">
-          <li class="step"><b>1</b> Escolha a música em <b>Músicas</b>, ou peça pelo celular.</li>
-          <li class="step"><b>2</b> Quem vai cantar lê o QR code ao lado e aperta <b>Quero cantar</b>.</li>
-          <li class="step"><b>3</b> Aperte <b>Cantar</b>. Cante seguindo as barras: quanto mais alta a barra, mais aguda a nota (o nome dela vem escrito). A sua linha colorida precisa encostar nelas.</li>
+          <li class="step"><b>1</b><span>Escolha a música em <b>Músicas</b>, ou peça pelo celular.</span></li>
+          <li class="step"><b>2</b><span>Quem vai cantar lê o QR code ao lado e aperta <b>Quero cantar</b>.</span></li>
+          <li class="step"><b>3</b><span>Aperte <b>Cantar</b>. Cante seguindo as barras: quanto mais alta a barra, mais aguda a nota (o nome dela vem escrito). A sua linha colorida precisa encostar nelas.</span></li>
         </ol>
+        <div class="grid gap-1.5" id="mode-box">
+          <p class="m-0 text-sm text-suave">Este aparelho:</p>
+          <div class="seg" role="group" aria-label="O que este aparelho faz">
+            <button data-mode="tela">📺 Só a tela</button>
+            <button data-mode="canto">🎤 Também canto aqui</button>
+          </div>
+        </div>
         <div class="flex flex-wrap justify-center gap-2 md:justify-start">
           <button id="b-bigplay" class="btn big">Cantar</button>
           <button id="b-cast" class="ghost big tv:hidden" hidden>Levar para a TV</button>
@@ -162,6 +169,7 @@
 <footer id="bar" class="grid grid-cols-[auto_auto_1fr] items-center gap-x-3 gap-y-2 border-t border-white/10 px-3 py-2 sm:flex sm:px-4">
   <button id="b-play" class="round" title="Tocar ou pausar (espaço)" aria-label="Tocar ou pausar">▶</button>
   <button id="b-restart" class="ghost px-3 sm:px-4" title="Recomeçar (R)">Recomeçar</button>
+  <button id="b-skip" class="ghost px-3 sm:px-4" title="Pular para a próxima da fila" hidden>Próxima ⏭</button>
   <button id="b-chat" class="ghost px-3 sm:px-4" title="Conversa da sala" hidden>Conversa</button>
   <span id="clock" class="justify-self-end text-sm tabular-nums text-suave sm:order-last">0:00</span>
   <div id="progress" class="col-span-3 h-1.5 overflow-hidden rounded bg-palco-2 sm:min-w-[120px] sm:flex-1"><div id="progress-fill" class="h-full w-0 bg-rosa"></div></div>
@@ -228,10 +236,10 @@
   <section data-pane="cantores" hidden>
     <h3 class="h3">Quem está cantando</h3>
     <ul id="players" class="m-0 grid list-none gap-1.5 p-0"></ul>
-    <p id="players-empty" class="muted small">Ninguém ainda. Adicione um microfone deste aparelho ou entre pelo celular.</p>
+    <p id="players-empty" class="muted small">Ninguém ainda. Quem vai cantar lê o QR code na tela inicial e aperta "Quero cantar" no celular.</p>
 
-    <h3 class="h3">Microfone ligado neste aparelho</h3>
-    <p class="muted small">Sem fio com receptor USB, com fio (USB ou P2) ou a saída "line out" da caixa de som.</p>
+    <h3 class="h3">Microfone ligado neste aparelho (opcional)</h3>
+    <p class="muted small">Este aparelho é a tela do karaokê: toca a música, mostra a letra e recebe a voz dos celulares. O microfone dele só entra se você adicionar aqui, por exemplo um sem fio com receptor USB, um com fio (USB ou P2) ou a saída "line out" da caixa de som.</p>
     <label class="label">Microfone <select id="sel-dev" class="field mt-1"><option value="">Padrão do sistema</option></select></label>
     <label class="label">Canal
       <select id="sel-ch" class="field mt-1">
@@ -240,7 +248,7 @@
         <option value="R">Direito · microfone 2 do receptor duplo</option>
       </select>
     </label>
-    <div class="flex flex-wrap gap-2"><button id="b-add" class="btn">Adicionar cantor</button><button id="b-devs" class="ghost">Atualizar lista</button></div>
+    <div class="flex flex-wrap gap-2"><button id="b-add" class="btn">Adicionar cantor com este microfone</button><button id="b-devs" class="ghost">Atualizar lista</button></div>
     <p class="note">Ligado só na caixa ou na TV, o microfone não chega ao app. Um receptor com 2 microfones costuma mandar um em cada canal: adicione um cantor no Esquerdo e outro no Direito.</p>
 
     <h3 class="h3">Celulares</h3>

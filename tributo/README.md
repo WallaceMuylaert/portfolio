@@ -30,6 +30,9 @@ Com o servidor de casa rodando, a sala continua pelo Wi-Fi, como antes.
 | **Ponteiro estável** | Filtro com histerese (entra com confiança 0,8, fica com 0,6), segura 120 ms nas consoantes, corrige erro de oitava e tira a mediana de 5 leituras. Em 6 s de canto simulado: 55 cortes viraram 0 e o tremido caiu de 1,4 para 0,07 semitom. |
 | **Conversa e reações** | Mensagens de até 140 letras e 👏❤️🔥😂. A TV confere, carimba o nome e repassa; na tela elas sobem e somem. Limite de uma por 0,6 s por pessoa. |
 | **Já cantadas e sugestões** | A TV guarda as últimas 40 músicas (vezes e recorde) e manda para os celulares. Um toque repete. As sugestões viram busca no YouTube. |
+| **Notebook só como tela** | Quem abre a sala é a tela do karaokê: toca a música, mostra letra e placar e recebe a voz. Na tela inicial, "Este aparelho" escolhe entre *Só a tela* (padrão) e *Também canto aqui*. Microfone com fio ou sem fio no PC continua em Cantores. Um "Cantor 1" automático de versões antigas sai sozinho quando um celular pede para cantar. |
+| **Letra no celular** | Quem canta vê no próprio celular a linha atual (acendendo sílaba por sílaba) e a próxima, em cima do guia de nota. |
+| **Controle da fila** | O notebook toca, pausa, pula (botão Próxima) e tira ou adianta músicas da fila; o celular também pula, na aba Controle. Os celulares buscam e pedem músicas, que entram na fila. |
 | **Uma chave só** | O celular pede a busca para a TV, que usa a chave dela. Ninguém precisa colar a chave no celular. |
 
 ## Recursos de karaokê de verdade
