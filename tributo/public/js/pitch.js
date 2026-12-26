@@ -150,6 +150,7 @@
     return {
       state,
       label: h.label,
+      stream: h.stream, // áudio do microfone (para mandar a voz para a caixa da TV)
       // pediu um canal (esquerdo/direito) mas o aparelho só tem um
       monoOnly: ch !== 'mix' && h.channels < 2,
       stop() {

@@ -19,6 +19,21 @@ o serviço público do PeerJS só apresenta um aparelho ao outro).
 
 Com o servidor de casa rodando, a sala continua pelo Wi-Fi, como antes.
 
+## Recursos de karaokê de verdade
+
+- **Voz na caixa:** quem canta pelo celular sai no alto-falante da TV ou do notebook,
+  junto com a música (WebRTC com atraso de reprodução mínimo: `playoutDelayHint = 0`).
+  Opcional também para microfones ligados no próprio aparelho (receptor sem fio, com fio).
+- **Voz de palco:** filtro de grave, compressor e reverberação de sala por convolução,
+  com a resposta da sala gerada na hora (sem arquivo de áudio).
+- **Fila de músicas:** o que for pedido durante uma música entra na fila; depois do
+  resultado, a próxima começa sozinha em 15 segundos.
+- **Tom:** sobe ou desce a música em semitons sem mudar o andamento (AudioWorklet de
+  pitch shift, no fio de áudio do navegador), e a pontuação acompanha. Vale para a faixa
+  guia e arquivos do computador; o YouTube não deixa mexer no som.
+- **Tirar a voz original** de arquivos do computador (cancelamento do centro do estéreo).
+- **Aplausos no fim**, sintetizados, mais fortes quanto maior a nota.
+
 Você canta, o navegador detecta o tom da sua voz (algoritmo YIN) e compara com a
 nota certa de cada sílaba. A faixa de notas rola como num jogo de cantar, a letra
 acende sílaba por sílaba e o placar vai até 10.000 pontos.
