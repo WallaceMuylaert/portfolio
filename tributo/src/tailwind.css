@@ -1,0 +1,109 @@
+/* Tributo · estilos (Tailwind). Compile com: npm run css */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root { color-scheme: dark; --me: #ff4f8b; }
+  html, body { @apply h-full; }
+  body { @apply bg-palco text-tinta font-sans antialiased; }
+  button, select, input, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid theme('colors.ouro'); outline-offset: 2px; }
+  input[type=range] { accent-color: theme('colors.rosa'); @apply w-full min-h-[32px]; }
+  summary { @apply cursor-pointer text-suave; }
+}
+
+@layer components {
+  /* botões */
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full bg-rosa px-5 min-h-[44px] font-semibold text-white transition active:scale-[.97] disabled:opacity-50; }
+  .ghost { @apply inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-transparent px-4 min-h-[44px] font-semibold text-tinta transition hover:border-white/40 active:scale-[.97]; }
+  .ghost.on { @apply border-white/40 bg-palco-2; }
+  .big { @apply font-disp text-xl font-extrabold px-10 min-h-[60px] shadow-[0_10px_30px_rgba(255,79,139,.35)] tv:text-2xl tv:min-h-[72px]; }
+  .mini { @apply inline-flex items-center justify-center rounded-full border border-white/15 bg-palco-2 px-3.5 min-h-[36px] text-sm font-semibold; }
+  .round { @apply h-12 w-12 shrink-0 rounded-full bg-rosa text-lg text-white; }
+
+  /* blocos */
+  .card { @apply rounded-3xl border border-white/10 bg-palco-3/95 p-5 shadow-[0_30px_80px_rgba(0,0,0,.45)] backdrop-blur sm:p-7; }
+  .k { @apply m-0 font-disp text-[13px] font-bold text-rosa; }
+  .muted { @apply text-suave; }
+  .small { @apply text-sm; }
+  .note { @apply mt-2 rounded-lg border-l-[3px] border-ouro bg-palco-2 px-3 py-2.5 text-sm; }
+  .field { @apply w-full rounded-xl border border-white/15 bg-palco px-3 py-2.5 text-base; }
+  .label { @apply my-2 block text-[15px]; }
+  .check { @apply my-2 flex items-center gap-2.5 text-[15px]; }
+  .file { @apply block cursor-pointer rounded-xl border border-dashed border-white/20 p-3 text-center font-semibold hover:border-white/40; }
+  .file input { @apply hidden; }
+  .h3 { @apply mb-2 mt-6 font-disp text-base font-bold; }
+  .meter { @apply mt-1.5 h-2 overflow-hidden rounded bg-palco; }
+  .meter .fill, #meter-fill { @apply h-full w-0 transition-[width] duration-75; background: var(--c, theme('colors.acerto')); }
+
+  /* fichas de cantores */
+  .chips { @apply m-0 flex list-none flex-wrap justify-center gap-2 p-0; }
+  .chips li { @apply rounded-full border-[1.5px] px-3.5 py-1 text-[15px] font-semibold; border-color: var(--c, rgba(255,255,255,.15)); color: var(--c, theme('colors.tinta')); }
+  .chips li.off { @apply opacity-45; }
+  .chips li.empty { @apply border-dashed text-suave; }
+  .chips li.mine { color: theme('colors.palco.DEFAULT'); background: var(--c); }
+
+  /* placar no palco */
+  #board li { @apply grid grid-cols-[auto_auto] items-baseline gap-x-2.5 rounded-l-xl rounded-r bg-palco/70 px-3 py-1 backdrop-blur-sm; border-right: 4px solid var(--c); }
+  #board li.off { @apply opacity-45; }
+  #board .name { @apply max-w-[12ch] truncate text-sm font-semibold sm:text-base tv:text-xl; color: var(--c); }
+  #board .score { @apply text-right font-disp text-xl font-extrabold tabular-nums sm:text-2xl lg:text-3xl tv:text-4xl; }
+  #board .rate { @apply col-span-2 h-0 overflow-hidden text-right font-disp text-sm font-extrabold opacity-0 transition-all tv:text-lg; }
+  #board .rate.show { @apply h-[1.4em] opacity-100; }
+  .rate.r5, .rate.r4 { @apply text-ouro; } .rate.r3 { @apply text-acerto; } .rate.r2 { @apply text-sky-300; } .rate.r1, .rate.r0 { @apply text-suave; }
+
+  /* resultado */
+  #r-rank li { @apply grid grid-cols-[3ch_minmax(0,1fr)_auto] items-center gap-x-3 rounded-xl bg-palco-2 px-3.5 py-2.5 sm:grid-cols-[3ch_minmax(0,1fr)_auto_auto]; border-left: 5px solid var(--c, rgba(255,255,255,.15)); }
+  #r-rank li.note-li { @apply block border-0 bg-transparent p-0; }
+  #r-rank .pos { @apply font-disp text-lg font-extrabold text-suave; }
+  #r-rank .name { @apply truncate font-semibold; }
+  #r-rank .score { @apply font-disp text-2xl font-extrabold tabular-nums text-ouro; }
+  #r-rank li:first-child .score { @apply text-3xl sm:text-4xl; }
+  #r-rank .lbl { @apply hidden text-sm text-suave sm:inline; }
+  .cal { @apply mb-2.5 flex flex-wrap items-center gap-2.5 text-sm text-suave; }
+  .cal p { @apply m-0 flex-[1_1_240px]; }
+
+  /* lista de cantores no painel */
+  .player { @apply flex items-center gap-2.5 rounded-2xl bg-palco-2 px-3 py-2.5; border-left: 5px solid var(--c); }
+  .player .dot { @apply hidden; }
+  .pbody { @apply grid min-w-0 flex-1 gap-0.5; }
+  .pbody input { @apply w-full min-w-0 border-0 border-b border-transparent bg-transparent py-0.5 text-base font-bold focus:border-white/20 focus:outline-none; color: var(--c); }
+  .pbody small { @apply truncate text-[12.5px] text-suave; }
+
+  /* listas de músicas e busca */
+  .song { @apply grid w-full rounded-xl bg-palco-2 px-3.5 py-2.5 text-left hover:bg-palco-4; }
+  .song span { @apply text-[13px] font-normal text-suave; }
+  #library button, #m-lib button { @apply grid w-full rounded-xl bg-palco-2 px-3.5 py-2.5 text-left hover:bg-palco-4; }
+  #library span, #m-lib span { @apply text-[13px] font-normal text-suave; }
+  .yt-item { @apply flex w-full items-center gap-2.5 rounded-xl bg-palco-2 py-1.5 pl-1.5 pr-2.5 text-left hover:bg-palco-4; }
+  .yt-item img { @apply h-[60px] w-20 flex-none rounded-lg object-cover; }
+  .yt-item span { @apply grid; } .yt-item b { @apply text-sm leading-snug; } .yt-item small { @apply font-normal text-suave; }
+
+  /* abas do painel */
+  .tab { @apply rounded-full border border-transparent px-3 py-2 text-suave; }
+  .tab.on { @apply border-white/15 bg-palco-2 text-tinta; }
+
+  /* celular */
+  .pill { @apply cursor-pointer rounded-full border border-white/15 px-3 py-1 text-sm text-suave; }
+  .pill.ok { @apply border-acerto text-acerto; }
+  #b-micon { background: var(--me); }
+  #b-micon.live { @apply bg-acerto text-[#0b2a22] shadow-[0_0_0_6px_rgba(56,227,176,.18)]; }
+  #m-line.pop { animation: pop .5s; }
+}
+
+/* ---------- partes que não são utilitários ---------- */
+#media iframe, #media video { width: 100%; height: 100%; border: 0; object-fit: contain; background: #000; display: block; }
+#shade { background: linear-gradient(to bottom, rgba(26,15,20,.85) 0%, rgba(26,15,20,.5) 36%, transparent 50%, transparent 62%, rgba(26,15,20,.92) 100%); }
+/* letra acendendo sílaba por sílaba */
+#ly-cur span { background: linear-gradient(90deg, theme('colors.rosa') var(--p, 0%), #fff var(--p, 0%)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#ly-cur span.gold { background: linear-gradient(90deg, theme('colors.ouro') var(--p, 0%), #fff7dd var(--p, 0%)); -webkit-background-clip: text; background-clip: text; }
+#ly-lead { transform-origin: left center; }
+/* enquanto a tela inicial ou o resultado estão abertos, a letra some */
+body.idle #lyrics { opacity: 0; }
+body.singing #top { opacity: .45; }
+body.singing #top:hover, body.singing #top:focus-within { opacity: 1; }
+body.tv #top, body.tv #bar { display: none; }
+[hidden] { display: none !important; }
+@keyframes pop { 0% { transform: scale(.7); opacity: 0 } 60% { transform: scale(1.12); opacity: 1 } 100% { transform: none } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

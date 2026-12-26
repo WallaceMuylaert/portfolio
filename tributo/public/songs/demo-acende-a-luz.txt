@@ -1,0 +1,72 @@
+#TITLE:Acende a luz (demo)
+#ARTIST:Tributo · melodia de Beethoven (domínio público)
+#LANGUAGE:Portuguese
+#BPM:240
+#GAP:4000
+#CHORDS:0:C 32:G 64:C 96:G 128:C 160:G 192:C 224:G 240:C 256:G 288:G 304:C 320:G 352:C 360:G 384:C 416:G 448:C 480:G 496:C
+: 0 7 4 A
+: 8 7 4 cen
+: 16 7 5 de a 
+: 24 7 7 luz 
+: 32 7 7 da 
+: 40 7 5 nos
+: 48 7 4 sa 
+: 56 7 2 sa
+: 64 7 0 la, 
+: 72 7 0 ca
+: 80 7 2 da 
+: 88 7 4 voz 
+: 96 11 4 vai 
+: 108 3 2 bri
+* 112 13 2 lhar
+- 128
+: 128 7 4 Can
+: 136 7 4 ta 
+: 144 7 5 for
+: 152 7 7 te, 
+: 160 7 7 can
+: 168 7 5 ta 
+: 176 7 4 jun
+: 184 7 2 to, 
+: 192 7 0 nin
+: 200 7 0 guém 
+: 208 7 2 fi
+: 216 7 4 ca 
+: 224 11 2 sem 
+: 236 3 0 can
+* 240 13 0 ção
+- 256
+: 256 7 2 Er
+: 264 7 2 rou 
+: 272 7 4 a 
+: 280 7 0 no
+: 288 7 2 ta? 
+: 296 3 4 Tu
+: 300 3 5 do 
+: 304 7 4 bem, 
+: 312 7 0 a 
+: 320 7 2 gen
+: 328 3 4 te 
+: 332 3 5 ri e 
+: 336 7 4 can
+: 344 7 2 ta ou
+: 352 7 0 tra 
+: 360 7 2 vez, 
+* 368 13 -5 sim
+- 384
+: 384 7 4 Can
+: 392 7 4 ta 
+: 400 7 5 co
+: 408 7 7 mi
+: 416 7 7 go 
+: 424 7 5 ou
+: 432 7 4 tra 
+: 440 7 2 vez, 
+: 448 7 0 a 
+: 456 7 0 noi
+: 464 7 2 te é 
+: 472 7 4 nos
+: 480 11 2 sa 
+: 492 3 0 can
+* 496 13 0 ção
+E

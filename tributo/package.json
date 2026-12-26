@@ -1,0 +1,18 @@
+{
+  "name": "tributo-karaoke",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Karaokê caseiro com pontuação pelas notas reais (UltraStar + detecção de tom no navegador)",
+  "scripts": {
+    "start": "node server.js",
+    "cert": "node scripts/cert.js",
+    "css": "tailwindcss -c tailwind.config.js -i src/tailwind.css -o public/css/tributo.css --minify"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

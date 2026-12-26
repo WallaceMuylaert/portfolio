@@ -1,0 +1,144 @@
+# Tributo · karaokê caseiro com pontuação pelas notas reais
+
+> No portfólio: o build do site copia `tributo/public` para `/tributo/` (script `postbuild`).
+> Lá rodam a música, o microfone deste aparelho, o YouTube e o placar. A sala com
+> celulares precisa do servidor local (`npm start` dentro desta pasta).
+
+Você canta, o navegador detecta o tom da sua voz (algoritmo YIN) e compara com a
+nota certa de cada sílaba. A faixa de notas rola como num jogo de cantar, a letra
+acende sílaba por sílaba e o placar vai até 10.000 pontos.
+
+Sem dependências: só Node 18 ou mais novo.
+
+## Rodar
+
+```bash
+cd karaoke
+npm start            # http://localhost:8080
+```
+
+Abra `http://localhost:8080`, ligue o microfone e aperte **Cantar** na música demo.
+
+## De onde vêm as notas
+
+A pontuação "de verdade" precisa saber a melodia. Ela vem de um arquivo
+**UltraStar `.txt`** (o formato do UltraStar Deluxe / Vocaluxe): cada linha diz
+quando começa a sílaba, quanto dura e qual é a nota.
+
+- Coloque os `.txt` em `public/songs/`; eles aparecem na biblioteca.
+- Para tocar com um vídeo do YouTube, acrescente no arquivo a linha
+  `#YOUTUBE:https://www.youtube.com/watch?v=...` (tag própria do Tributo), ou
+  escolha o vídeo pela busca ou pelo link depois de abrir as notas.
+- Se o `.txt` tiver `#MP3:arquivo.mp3` e o arquivo estiver na mesma pasta, ele toca o áudio.
+- Sem vídeo nem áudio, o app toca a própria melodia como **faixa guia**.
+- `#CHORDS:0:C 32:G ...` (tag própria) acrescenta acordes à faixa guia.
+
+**Sem arquivo de notas** (só o vídeo), o app entra no **modo livre**: mostra o
+traço da sua voz e mede só a afinação geral (se você fica perto de alguma nota
+da escala). Ele não sabe a melodia, então não diz se você cantou a nota certa.
+
+O vídeo do YouTube toca pelo player oficial incorporado; nada é baixado. Por isso
+o app também não consegue ler o áudio do vídeo para criar as notas sozinho.
+
+Um vídeo e um arquivo de notas raramente começam no mesmo ponto: use **← / →**
+(ou "Letra − / +") até a letra bater com o vídeo. O ajuste fica salvo por música.
+
+## Buscar no YouTube (opcional)
+
+A busca usa a YouTube Data API v3 com uma chave sua (grátis, com cota diária):
+
+1. No Google Cloud Console, crie um projeto, ative a **YouTube Data API v3** e
+   crie uma **chave de API** (dá para restringir a chave a essa API).
+2. Ponha a chave **no servidor**, e todos os aparelhos buscam sem guardar nada:
+   - `YT_API_KEY=suachave npm start`, ou
+   - salve a chave num arquivo `youtube-key.txt` na pasta `karaoke/`.
+   Ou cole a chave em **Ajustes** (fica só naquele navegador).
+
+Colar o link continua funcionando sem chave.
+
+## Na TV
+
+O microfone precisa estar no aparelho que roda a detecção de tom. Duas formas:
+
+### 1. Tudo no computador + Chromecast/HDMI (mais simples)
+Abra `http://localhost:8080` no Chrome do PC/notebook, ligue o microfone e use
+**Transmitir › Transmitir guia** (Chromecast) ou um cabo HDMI. A transmissão tem
+atraso: depois da primeira música o app mostra o atraso que mediu e oferece
+ajustar com um toque (ou use **↑ / ↓**). Com Chromecast costuma ficar entre 300 e 600 ms.
+
+### 2. TV mostra, celular é o microfone e o controle
+1. Uma vez: `npm run cert` (precisa do `openssl`; no Windows vem com o Git for Windows).
+   O celular só libera o microfone em página **https**, por isso o certificado.
+2. `npm start`. O terminal mostra os endereços.
+3. Na TV (navegador da Smart TV): `http://IP-DO-PC:8080/?tv`. Aperte OK uma vez
+   para liberar o som. A TV mostra a sala e um QR code.
+4. No celular: abra o endereço `https://IP-DO-PC:8443/mic.html?sala=XXXX`
+   (aceite o aviso do certificado, que é seu), ligue o microfone e escolha a
+   música pela lista, pela busca ou colando o link.
+
+O celular manda só o **tom** detectado (poucos bytes, ~30 vezes por segundo), não o
+áudio. A TV pontua pelo relógio do próprio vídeo, então o Wi-Fi quase não atrapalha.
+Deixe a tela do celular ligada (o app pede para ela não apagar).
+
+Se o navegador da TV for antigo e o YouTube não tocar, use a forma 1.
+
+**Por que não um app de Chromecast "de verdade"?** O receptor próprio do Google
+Cast exige cadastro pago de desenvolvedor e registrar o aparelho, e o player do
+YouTube dentro de um receptor próprio tem limitações. Transmitir a guia do
+Chrome dá o mesmo resultado sem nada disso.
+
+## Vários cantores (até 4)
+
+Cada cantor tem cor, traço da voz e placar próprios, e no fim sai o ranking.
+
+- **Celulares:** todo mundo pode entrar na sala pelo QR code da tela inicial e fica
+  na plateia (escolhe música, toca, pausa). Quem quiser cantar aperta **Quero cantar**
+  e entra no placar; **Sair do palco** volta para a plateia.
+- **Microfones ligados no PC:** em **Cantores › Adicionar cantor**, escolha o microfone.
+  Dá para ter mais de um (por exemplo dois microfones USB).
+- **Receptor sem fio com 2 microfones:** a maioria manda o microfone 1 no canal
+  esquerdo e o 2 no direito. Adicione um cantor no canal **Esquerdo** e outro no
+  **Direito** do mesmo receptor.
+
+### Onde o microfone precisa estar ligado
+O app só ouve microfones ligados no aparelho que roda a página (PC ou celular).
+Um microfone ligado **só na caixa de som ou na TV** não chega ao app, porque a
+caixa toca a voz mas não manda o áudio de volta. Saídas:
+- microfone sem fio com receptor USB no PC;
+- cabo da saída "line out"/"rec out" da caixa até a entrada de microfone/linha do PC
+  (nesse caso todas as vozes chegam misturadas: vale para um cantor por vez);
+- celulares como microfone.
+
+## Pontuação
+
+- Tolerante a oitava: homem e mulher cantam a mesma música.
+- Dificuldade: Fácil aceita 2 semitons de diferença, Normal 1, Difícil só a nota exata.
+- 9.000 pontos pelas notas (as douradas valem o dobro) + 1.000 de bônus pelas linhas.
+- Notas "F" (livres) não contam; notas de rap contam se houver voz.
+
+## Visual (Tailwind)
+
+O visual usa Tailwind CSS. O CSS já vem compilado em `public/css/tributo.css`,
+então o app roda sem internet e sem instalar nada. Para mudar o visual:
+
+```bash
+npm i -D tailwindcss@3
+npm run css      # lê src/tailwind.css e tailwind.config.js
+```
+
+Testado de 360 px (celular pequeno) até 1920 px (TV), sem nada vazando da tela.
+O ponto de quebra `tv:` (1600 px ou mais) aumenta letra, placar e tela inicial.
+
+## Atalhos
+Espaço toca/pausa · R recomeça · ← → letra · ↑ ↓ atraso da voz · F tela cheia · M painel
+
+## Arquivos
+- `src/tailwind.css` + `tailwind.config.js`: fonte do visual (gera `public/css/tributo.css`)
+- `server.js`: servidor local (arquivos, lista de músicas, busca do YouTube, WebSocket TV↔celular)
+- `public/index.html` + `js/stage.js`: palco (PC ou TV)
+- `public/mic.html` + `js/micpage.js`: celular como microfone e controle (cada celular é um cantor)
+- `js/pitch.js` (YIN), `js/scoring.js`, `js/ultrastar.js`, `js/lane.js`, `js/media.js`, `js/ytsearch.js`
+- `public/songs/demo-acende-a-luz.txt`: demo com a melodia da "Ode à Alegria"
+  (Beethoven, domínio público) e letra original
+
+Uso pessoal, em casa.
