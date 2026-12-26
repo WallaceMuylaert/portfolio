@@ -198,7 +198,8 @@
     if (p.kind === 'phone') return !p.online ? 'Celular desconectado' : S.mixer && S.mixer.voices.has(p.phoneId) ? 'Celular · voz na caixa' : 'Celular';
     if (p.kind === 'remote') return p.online ? 'De casa, pela internet' : 'Saiu da sala';
     const ch = (p.channel === 'L' ? ' · canal esquerdo' : p.channel === 'R' ? ' · canal direito' : '') +
-      (S.autoLat && p.learnedLag !== undefined ? ' · atraso ' + Math.round(p.learnedLag * 1000) + ' ms' : '');
+      (S.autoLat && p.learnedLag !== undefined ? ' · atraso ' + Math.round(p.learnedLag * 1000) + ' ms' : '') +
+      (p.mic && p.mic.engine === 'wasm-simd' ? ' · WebAssembly' : '');
     return (p.devLabel || 'Microfone padrão') + ch + (p.mic ? '' : p.starting ? ' · ligando…' : ' · desligado');
   }
 

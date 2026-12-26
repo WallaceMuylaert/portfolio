@@ -115,12 +115,140 @@
     return inputs.filter((d) => d.deviceId !== 'communications').map((d, i) => ({ id: d.deviceId, label: d.label || 'Microfone ' + (i + 1) }));
   }
 
-  // Abre um microfone (ou um canal dele) e chama onPitch({midi, freq, clarity, rms})
-  // umas 33 vezes por segundo. opts: deviceId, channel ('mix' | 'L' | 'R'), echo, gate.
+  // ---------- detecção fora da tela: AudioWorklet + WebAssembly com SIMD ----------
+  // O YIN roda no fio de áudio do navegador (não disputa com a tela, a letra e o
+  // vídeo) e em WebAssembly com SIMD, que faz 4 contas por instrução: ~6x mais rápido
+  // que o mesmo YIN em JavaScript, com o mesmo resultado. Por ser mais leve, lê a voz
+  // a cada 512 amostras (~11 ms) em vez de a cada 30 ms.
+  // Fonte do WebAssembly: src/yin.ts (AssemblyScript). Gerado com
+  //   npx asc src/yin.ts -O3 --runtime stub --enable simd --noAssert -o yin.wasm
+  const YIN_WASM = 'AGFzbQEAAAABHwZgBH9/f38AYAF/AX9gAn1/AX9gAAF9YAF9AX1gAAACDQEDZW52BWFib3J0AAADBgUBAgMEBQUDAQABBi8IfwFBAAt/AUEAC38BQQALfwFBAAt/AUEAC38BQQALfQFDAIA7Rwt9AUMAAAAACwckBARpbml0AAIHY2xhcml0eQADBmRldGVjdAAEBm1lbW9yeQIACAEFDAEICpYHBfMBAQZ/IABB/////wBLBEBBoAhB0AhBM0E8EAAACyAAQQJ0IgJB7P///wNLBEBBkAlB0AlB1gBBHhAAAAsgAkEQaiIBQfz///8DSwRAQZAJQdAJQSFBHRAAAAsjACEAIwBBBGoiBCABQRNqQXBxQQRrIgFqIgM/ACIFQRB0QQ9qQXBxIgZLBEAgBSADIAZrQf//A2pBgIB8cUEQdiIGIAUgBkobQABBAEgEQCAGQABBAEgEQAALCwsgAyQAIAAgATYCACAEQQRrIgBBADYCBCAAQQA2AgggAEEENgIMIAAgAjYCECAEQRBqIgBBACAC/AsAIAALSQEBfyAAJAYgAUEBdSQDIAFBCGoQASQBIwMQASQCIABDAICJRJWO/AAkBCMDQQFrIgEgAEMAAIJClY38ACICIAEgAkgbJAUjAQsEACMHC7sEAwd/A30BeyMBIQUjAiEDIwNBfHEhAkEBIQQDQCAEIwVMBED9DAAAAAAAAAAAAAAAAAAAAAAhCyAEQQJ0IQZBACEBA0AgASACSARAIAsgBSABQQJ0aiIH/QAEACAGIAdq/QAEAP3lASILIAv95gH95AEhCyABQQRqIQEMAQsLIAv9HwAgC/0fAZIgC/0fApIgC/0fA5IhCCACIQEDQCABIwNIBEAgCCAFIAFBAnRqKgIAIAUgASAEakECdGoqAgCTIgggCJSSIQggAUEBaiEBDAELCyADIARBAnRqIAg4AgAgBEEBaiEEDAELCyADQwAAgD84AgBBASEBA0AgASMFTARAIAkgAyABQQJ0aiICKgIAIgiSIQkgAiAJQwAAAABcBH0gCCABspQgCZUFQwAAgD8LOAIAIAFBAWohAQwBCwtBfyEBIwQhAgNAIAIjBUwEQAJAIAMgAkECdGoqAgAgAF0EQANAIAJBAWoiASMFTAR/IAMgAUECdGoqAgAgAyACQQJ0aioCAF0FQQALBEAgAkEBaiECDAELCyACIQEMAQsgAkEBaiECDAILCwsgAUEASARAQwAAAAAkB0MAAAAADwsgAbIhACABIwVIIAFBAUpxBEAgAyABQQFrQQJ0aioCACIJIAMgAUEBakECdGoqAgAiCpIgAyABQQJ0aioCAEMAAABAlJMiCEMAAAAAXARAIAAgCSAKkyAIIAiSlZIhAAsLQwAAgD8gAyABQQJ0aioCAJMkByMGIACVCxMAQfwJJABBABABJAFBABABJAILC9kBCABBjAgLASwAQZgICyMCAAAAHAAAAEkAbgB2AGEAbABpAGQAIABsAGUAbgBnAHQAaABBvAgLATwAQcgICy0CAAAAJgAAAH4AbABpAGIALwBzAHQAYQB0AGkAYwBhAHIAcgBhAHkALgB0AHMAQfwICwE8AEGICQsvAgAAACgAAABBAGwAbABvAGMAYQB0AGkAbwBuACAAdABvAG8AIABsAGEAcgBnAGUAQbwJCwE8AEHICQslAgAAAB4AAAB+AGwAaQBiAC8AcgB0AC8AcwB0AHUAYgAuAHQAcw==';
+  const HOP = 512;
+  const WORKLET = `
+  ${makeYin.toString()}
+  class TributoYin extends AudioWorkletProcessor {
+    constructor(opt) {
+      super();
+      const o = opt.processorOptions || {};
+      this.size = 2048; this.ring = new Float32Array(this.size); this.pos = 0; this.count = 0;
+      this.channel = o.channel; this.gate = o.gate || 0.012; this.hop = o.hop || 512;
+      this.engine = 'js-worklet';
+      try {
+        if (o.wasm && WebAssembly.validate(o.wasm)) {
+          const inst = new WebAssembly.Instance(new WebAssembly.Module(o.wasm), { env: { abort() {} } });
+          this.ex = inst.exports;
+          const ptr = this.ex.init(sampleRate, this.size);
+          this.wbuf = new Float32Array(this.ex.memory.buffer, ptr, this.size);
+          this.engine = 'wasm-simd';
+        }
+      } catch (e) { this.ex = null; }
+      if (!this.ex) { this.yin = makeYin(sampleRate, this.size); this.lin = new Float32Array(this.size); }
+      this.port.onmessage = (e) => { if (e.data && typeof e.data.gate === 'number') this.gate = e.data.gate; };
+      this.port.postMessage({ engine: this.engine });
+    }
+    process(inputs) {
+      const inp = inputs[0];
+      if (!inp || !inp.length) return true;
+      const a = inp[this.channel === 1 && inp.length > 1 ? 1 : 0];
+      const b = this.channel === -1 && inp.length > 1 ? inp[1] : null;
+      for (let i = 0; i < a.length; i++) {
+        this.ring[this.pos] = b ? (a[i] + b[i]) * 0.5 : a[i];
+        this.pos = (this.pos + 1) % this.size;
+      }
+      this.count += a.length;
+      if (this.count < this.hop) return true;
+      this.count = 0;
+      const t0 = currentTime;
+      // janela em ordem (mais antiga primeiro)
+      const lin = this.ex ? this.wbuf : this.lin;
+      const tail = this.size - this.pos;
+      lin.set(this.ring.subarray(this.pos), 0);
+      lin.set(this.ring.subarray(0, this.pos), tail);
+      let sum = 0;
+      for (let i = 0; i < this.size; i++) sum += lin[i] * lin[i];
+      const rms = Math.sqrt(sum / this.size);
+      let freq = 0, clarity = 0;
+      if (rms > this.gate) {
+        if (this.ex) { freq = this.ex.detect(0.15); clarity = this.ex.clarity(); }
+        else { const r = this.yin(lin, 0.15); freq = r.freq; clarity = r.clarity; }
+      }
+      this.port.postMessage({ freq, clarity, rms, t: t0 });
+      return true;
+    }
+  }
+  registerProcessor('tributo-yin', TributoYin);`;
+  let wasmBytes = null;
+  function yinWasm() {
+    if (!wasmBytes) {
+      const bin = atob(YIN_WASM);
+      wasmBytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) wasmBytes[i] = bin.charCodeAt(i);
+    }
+    return wasmBytes;
+  }
+  const workletReady = new WeakMap();
+  function addYinWorklet(ctx) {
+    if (!ctx.audioWorklet || typeof AudioWorkletNode !== 'function') return Promise.resolve(false);
+    if (!workletReady.has(ctx)) {
+      const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
+      workletReady.set(ctx, ctx.audioWorklet.addModule(url).then(() => true, () => false));
+    }
+    return workletReady.get(ctx);
+  }
+
+  // Abre um microfone (ou um canal dele) e chama onPitch({midi, freq, clarity, rms}).
+  // Com AudioWorklet: ~94 vezes por segundo, fora da tela. Sem: 33 vezes, pelo jeito antigo.
+  // opts: deviceId, channel ('mix' | 'L' | 'R'), echo, gate, engine ('auto' | 'js').
   async function startMic(opts) {
     opts = opts || {};
     const ch = opts.channel === 'L' || opts.channel === 'R' ? opts.channel : 'mix';
     const h = await openInput(opts.deviceId, ch !== 'mix', opts.echo !== false);
+    if (opts.engine !== 'js' && await addYinWorklet(h.ctx)) {
+      try { return startWorkletMic(h, ch, opts); } catch (e) { /* cai no jeito antigo */ }
+    }
+    return startMainMic(h, ch, opts);
+  }
+
+  function startWorkletMic(h, ch, opts) {
+    let gate = opts.gate || 0.012;
+    const node = new AudioWorkletNode(h.ctx, 'tributo-yin', {
+      numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1],
+      channelCount: 1, channelCountMode: 'explicit',
+      processorOptions: { channel: ch === 'R' ? 1 : ch === 'L' ? 0 : -1, gate, hop: HOP, wasm: yinWasm().slice().buffer }
+    });
+    // saída muda, só para o navegador manter o nó rodando
+    const mute = h.ctx.createGain(); mute.gain.value = 0;
+    node.connect(mute); mute.connect(h.ctx.destination);
+    if (h.split) h.split.connect(node, ch === 'R' ? 1 : 0);
+    else h.hp.connect(node);
+    const mic = {
+      engine: 'iniciando',
+      readings: 0,
+      label: h.label,
+      stream: h.stream,
+      monoOnly: ch !== 'mix' && h.channels < 2,
+      state: {
+        get gate() { return gate; },
+        set gate(v) { gate = v; node.port.postMessage({ gate: v }); }
+      },
+      stop() {
+        node.port.onmessage = null;
+        try { (h.split || h.hp).disconnect(node); node.disconnect(); mute.disconnect(); } catch (e) { /* ok */ }
+        release(h);
+      }
+    };
+    node.port.onmessage = (e) => {
+      const d = e.data;
+      if (d.engine) { mic.engine = d.engine; return; }
+      mic.readings++;
+      const midi = d.freq > 65 && d.freq < 1100 && d.clarity > 0.8 ? freqToMidi(d.freq) : null;
+      if (opts.onPitch) opts.onPitch({ midi, freq: d.freq, clarity: d.clarity, rms: d.rms });
+    };
+    return mic;
+  }
+
+  // jeito antigo: lê o analisador a cada 30 ms no fio principal
+  function startMainMic(h, ch, opts) {
     const an = h.ctx.createAnalyser();
     const size = 2048;
     an.fftSize = size;
@@ -148,6 +276,7 @@
     const timer = setInterval(tick, 30);
 
     return {
+      engine: 'js-main',
       state,
       label: h.label,
       stream: h.stream, // áudio do microfone (para mandar a voz para a caixa da TV)

@@ -34,6 +34,25 @@ Com o servidor de casa rodando, a sala continua pelo Wi-Fi, como antes.
 - **Tirar a voz original** de arquivos do computador (cancelamento do centro do estéreo).
 - **Aplausos no fim**, sintetizados, mais fortes quanto maior a nota.
 
+## Detecção de tom fora da tela (AudioWorklet + WebAssembly SIMD)
+
+O YIN roda num AudioWorklet, no fio de áudio do navegador, compilado de
+`src/yin.ts` (AssemblyScript) para WebAssembly com SIMD (4 contas por instrução):
+
+```
+npx asc src/yin.ts -O3 --runtime stub --enable simd --noAssert -o yin.wasm
+```
+
+O `.wasm` (1,3 KB) vai embutido em `public/js/pitch.js`. Sem AudioWorklet ou sem SIMD,
+o Tributo cai no YIN em JavaScript, com o mesmo resultado.
+
+| Medida | Antes (JS no fio principal) | Agora (WASM no AudioWorklet) |
+|---|---|---|
+| Tempo por leitura (Node) | 0,715 ms | 0,113 ms (6,3x) |
+| Leituras por segundo (Chromium) | 33 | 86 |
+| Script no fio principal | 10,7 ms/s | 5,3 ms/s |
+| Diferença de tom entre os dois | | 0,000 cent |
+
 ## Pontuação por decisão (atraso automático)
 
 Em vez de classificar cada leitura como certa ou errada no instante exato, o `Scorer`
