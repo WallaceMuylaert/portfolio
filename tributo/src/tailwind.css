@@ -22,6 +22,32 @@
   .mini { @apply inline-flex items-center justify-center rounded-full border border-white/15 bg-palco-2 px-3.5 min-h-[36px] text-sm font-semibold; }
   .round { @apply h-12 w-12 shrink-0 rounded-full bg-rosa text-lg text-white; }
 
+  /* boas-vindas */
+  .logo, .hl { background-image: linear-gradient(90deg, #ff4f8b, #ff8a5b 55%, #ffc83c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .logo { @apply inline-block; }
+  body.welcoming #bar { display: none; }
+  body.welcoming #top nav, body.welcoming #now { visibility: hidden; }
+  .glow { @apply pointer-events-none absolute inset-0; background:
+    radial-gradient(40% 35% at 20% 10%, rgba(255,79,139,.28), transparent 70%),
+    radial-gradient(35% 30% at 85% 20%, rgba(255,200,60,.16), transparent 70%),
+    radial-gradient(50% 40% at 50% 100%, rgba(56,227,176,.10), transparent 70%); }
+  .choice { @apply relative flex min-h-[190px] flex-col gap-2 rounded-3xl border border-white/10 bg-palco-3/80 p-5 text-left shadow-[0_20px_50px_rgba(0,0,0,.35)] backdrop-blur transition duration-200 sm:min-h-[260px] tv:min-h-[320px] tv:p-8; }
+  button.choice { @apply hover:-translate-y-1 hover:border-white/30 active:scale-[.98]; }
+  .choice.hot { @apply border-rosa/60 bg-gradient-to-b from-[#3d1a2a] to-palco-3/90 shadow-[0_20px_60px_rgba(255,79,139,.25)]; }
+  .choice .ico { @apply text-3xl tv:text-5xl; }
+  .choice b { @apply font-disp text-2xl font-extrabold tv:text-4xl; }
+  .choice > span:not(.ico) { @apply text-[15px] text-suave tv:text-xl; }
+  .choice i { @apply mt-auto self-start rounded-full bg-white/10 px-4 py-2 text-sm font-semibold not-italic; }
+  .choice.hot i { @apply bg-rosa text-white; }
+
+  /* abas do celular, como num app */
+  .tabbar { @apply fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-white/10 bg-palco/95 px-1 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur; }
+  .tabbar button { @apply relative grid justify-items-center gap-0.5 rounded-xl py-1.5 text-xs font-semibold text-suave transition; }
+  .tabbar button span { @apply text-xl leading-none grayscale; }
+  .tabbar button.on { @apply bg-palco-2 text-tinta; }
+  .tabbar button.on span { @apply grayscale-0; }
+  .tabbar i { @apply absolute right-[26%] top-1 h-2.5 w-2.5 rounded-full bg-rosa; }
+
   /* blocos */
   .card { @apply rounded-3xl border border-white/10 bg-palco-3/95 p-5 shadow-[0_30px_80px_rgba(0,0,0,.45)] backdrop-blur sm:p-7; }
   .k { @apply m-0 font-disp text-[13px] font-bold text-rosa; }
@@ -58,6 +84,13 @@
   #r-rank li.note-li { @apply block border-0 bg-transparent p-0; }
   #r-rank .pos { @apply font-disp text-lg font-extrabold text-suave; }
   #r-rank .name { @apply truncate font-semibold; }
+  .step { @apply flex items-start gap-2 text-suave; }
+  .step > b:first-child { @apply grid h-6 w-6 flex-none place-items-center rounded-full bg-rosa text-xs text-white; }
+  #chat-feed li { @apply rounded-2xl bg-black/60 px-3 py-2 text-sm text-white shadow-lg backdrop-blur transition-opacity duration-700 tv:text-lg; border-left: 4px solid var(--c, #ff4f8b); }
+  #chat-feed li b { color: var(--c, #ff4f8b); }
+  #chat-feed li.fade { opacity: 0; }
+  .react-fly { position: absolute; bottom: 10%; font-size: 3rem; animation: react-up 2.6s ease-out forwards; }
+  @keyframes react-up { 0% { transform: translateY(0) scale(.6); opacity: 0; } 15% { opacity: 1; transform: translateY(-10vh) scale(1.1); } 100% { transform: translateY(-70vh) scale(1); opacity: 0; } }
   #r-rank .hist { @apply col-span-full mt-0.5 text-sm font-semibold text-ouro; }
   #r-rank .score { @apply font-disp text-2xl font-extrabold tabular-nums text-ouro; }
   #r-rank li:first-child .score { @apply text-3xl sm:text-4xl; }
@@ -75,8 +108,8 @@
   /* listas de músicas e busca */
   .song { @apply grid w-full rounded-xl bg-palco-2 px-3.5 py-2.5 text-left hover:bg-palco-4; }
   .song span { @apply text-[13px] font-normal text-suave; }
-  #library button, #m-lib button { @apply grid w-full rounded-xl bg-palco-2 px-3.5 py-2.5 text-left hover:bg-palco-4; }
-  #library span, #m-lib span { @apply text-[13px] font-normal text-suave; }
+  #library button, #m-lib button, #m-played button { @apply grid w-full rounded-xl bg-palco-2 px-3.5 py-2.5 text-left hover:bg-palco-4; }
+  #library span, #m-lib span, #m-played span { @apply text-[13px] font-normal text-suave; }
   .yt-item { @apply flex w-full items-center gap-2.5 rounded-xl bg-palco-2 py-1.5 pl-1.5 pr-2.5 text-left hover:bg-palco-4; }
   .yt-item img { @apply h-[60px] w-20 flex-none rounded-lg object-cover; }
   .yt-item span { @apply grid; } .yt-item b { @apply text-sm leading-snug; } .yt-item small { @apply font-normal text-suave; }

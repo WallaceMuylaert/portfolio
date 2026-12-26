@@ -49,6 +49,39 @@
 
   function freqToMidi(f) { return 69 + 12 * Math.log2(f / 440); }
 
+  // Estabilizador: o YIN sozinho dá leituras soltas (um buraco aqui, um salto de
+  // oitava ali), e o ponteiro da voz tremia. Esta camada DECIDE qual é a nota:
+  // - histerese: entra em "cantando" com clareza 0,8, mas fica com 0,6 se a nota
+  //   continuar perto da anterior (vogais mais soltas não cortam a voz);
+  // - segura a última nota por até 120 ms em buracos curtos (consoantes, respiro);
+  // - corrige saltos de exatamente uma oitava (erro clássico de detecção);
+  // - mediana das últimas 5 leituras (~55 ms): tira o tremido sem atrasar muito.
+  function median(a) { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; }
+  function makeStabilizer() {
+    const hist = [];
+    let last = null, lastAt = -1e9;
+    return function stabilize(r, now) {
+      let m = r.freq > 65 && r.freq < 1100 && r.clarity > 0.8 ? freqToMidi(r.freq) : null;
+      if (m === null && last !== null && r.freq > 65 && r.freq < 1100 && r.clarity > 0.6) {
+        const raw = freqToMidi(r.freq);
+        if (Math.abs(raw - last) < 1.5) m = raw;
+      }
+      if (m !== null) {
+        if (hist.length >= 3) {
+          const d = m - median(hist);
+          if (Math.abs(Math.abs(d) - 12) < 1) m -= 12 * Math.sign(d);
+        }
+        hist.push(m);
+        if (hist.length > 5) hist.shift();
+        last = median(hist); lastAt = now;
+        return last;
+      }
+      if (last !== null && now - lastAt < 120) return last;
+      hist.length = 0; last = null;
+      return null;
+    };
+  }
+
   const NOTE_NAMES = ['Dó', 'Dó#', 'Ré', 'Ré#', 'Mi', 'Fá', 'Fá#', 'Sol', 'Sol#', 'Lá', 'Lá#', 'Si'];
   function midiName(m) {
     const r = Math.round(m);
@@ -237,11 +270,12 @@
         release(h);
       }
     };
+    const stab = makeStabilizer();
     node.port.onmessage = (e) => {
       const d = e.data;
       if (d.engine) { mic.engine = d.engine; return; }
       mic.readings++;
-      const midi = d.freq > 65 && d.freq < 1100 && d.clarity > 0.8 ? freqToMidi(d.freq) : null;
+      const midi = stab(d, d.t * 1000);
       if (opts.onPitch) opts.onPitch({ midi, freq: d.freq, clarity: d.clarity, rms: d.rms });
     };
     return mic;
@@ -260,6 +294,7 @@
 
     // setInterval (e não requestAnimationFrame): continua lendo mesmo se a aba
     // perder o foco, por exemplo ao transmitir a guia para o Chromecast.
+    const stab = makeStabilizer();
     function tick() {
       an.getFloatTimeDomainData(buf);
       let sum = 0;
@@ -269,8 +304,8 @@
       if (rms > state.gate) {
         const r = yin(buf, 0.15);
         freq = r.freq; clarity = r.clarity;
-        if (freq > 65 && freq < 1100 && clarity > 0.8) midi = freqToMidi(freq);
       }
+      midi = stab({ freq, clarity }, performance.now());
       if (opts.onPitch) opts.onPitch({ midi, freq, clarity, rms });
     }
     const timer = setInterval(tick, 30);
@@ -290,5 +325,5 @@
     };
   }
 
-  K.Pitch = { makeYin, freqToMidi, midiName, startMic, listInputs };
+  K.Pitch = { makeYin, freqToMidi, midiName, startMic, listInputs, makeStabilizer };
 })(window.K = window.K || {});

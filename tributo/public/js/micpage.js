@@ -10,6 +10,7 @@
   let mode = 'ws'; // 'ws' = servidor de casa; 'p2p' = pela internet (Tributo publicado)
   let wantSing = false, singing = false; // na plateia até pedir para cantar
   let voice = null, tvVoice = false;     // voz na caixa da TV
+  let song = null, songGen = -1, tv = { playing: false, mt: 0, at: 0, shift: 0, key: 0 }, myMidi = null; // guia de nota
 
   function load(k) { try { return localStorage.getItem('tributo.' + k) || ''; } catch (e) { return ''; } }
   function save(k, v) { try { localStorage.setItem('tributo.' + k, v); } catch (e) { /* ok */ } }
@@ -49,8 +50,17 @@
     else if (msg.type === 'peers') {
       if (!msg.tv) status('Esperando a TV abrir a sala ' + room, false);
       else { status('Sala ' + room, true); hello(); askSing(); }
+    } else if (msg.type === 'song') {
+      // a TV manda a música inteira: com ela o celular mostra qual nota cantar agora
+      if (msg.gen !== songGen) {
+        songGen = msg.gen;
+        try { song = msg.text ? K.UltraStar.parse(msg.text) : null; } catch (e) { song = null; }
+      }
+    } else if (msg.type === 'chat' || msg.type === 'react') {
+      addChat(msg);
     } else if (msg.type === 'state') {
       tvVoice = !!msg.voice;
+      tv = { playing: !!msg.playing, mt: Number(msg.mt) || 0, at: performance.now(), shift: Number(msg.shift) || 0, key: Number(msg.key) || 0 };
       $('b-toggle').textContent = msg.playing ? 'Pausar' : 'Tocar';
       $('m-title').textContent = msg.title ? (msg.playing ? 'Tocando: ' : 'Música: ') + msg.title : '';
       $('v-shift').textContent = (msg.shift > 0 ? '+' : '') + msg.shift + ' ms';
@@ -87,6 +97,10 @@
       });
       if (msg.ended) $('m-line').textContent = 'Fim da música!';
       updateVoice();
+    } else if (msg.type === 'lib') {
+      renderLib(msg);
+    } else if (msg.type === 'results' && msg.to === myId) {
+      if (pendingSearch) { pendingSearch(msg); pendingSearch = null; }
     } else if (msg.type === 'line' && msg.to === myId) {
       const el = $('m-line');
       el.textContent = msg.label;
@@ -117,6 +131,7 @@
       mic = await K.Pitch.startMic({
         echo: $('c-echo').checked,
         onPitch: (p) => {
+          myMidi = p.midi;
           $('meter-fill').style.width = Math.min(100, p.rms * 400) + '%';
           $('m-note').textContent = p.midi === null ? '—' : K.Pitch.midiName(p.midi);
           if (link && singing) link.send({ type: 'p', m: p.midi === null ? null : Math.round(p.midi * 100) / 100, r: Math.round(p.rms * 1000) / 1000 });
@@ -146,6 +161,71 @@
       el.hidden = true;
     }
   }
+
+  // ---------- guia: qual nota cantar agora ----------
+  const RE = /^#[0-9a-f]{6}$/i;
+  function noteNow() {
+    if (!song || !tv.playing) return null;
+    const t = tv.mt - tv.shift / 1000 + (performance.now() - tv.at) / 1000;
+    const notes = song.notes;
+    let lo = 0, hi = notes.length - 1;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (notes[m].t1 <= t) lo = m + 1; else if (notes[m].t0 > t) hi = m - 1; else return notes[m].type === 'free' ? null : notes[m]; }
+    return null;
+  }
+  function guide() {
+    requestAnimationFrame(guide);
+    const box = $('m-guide');
+    const show = singing && !!song && tv.playing;
+    if (box.hidden === show) box.hidden = !show;
+    if (!show) return;
+    const n = noteNow();
+    const target = n ? n.midi + tv.key : null;
+    $('m-target').textContent = target === null ? 'pausa' : K.Pitch.midiName(target);
+    $('m-now').textContent = myMidi === null ? '—' : K.Pitch.midiName(myMidi);
+    const arrow = $('m-arrow');
+    if (target === null || myMidi === null || (n && n.type === 'rap')) { arrow.textContent = '·'; arrow.className = 'font-disp text-4xl font-extrabold text-suave'; return; }
+    // qualquer oitava vale: compara dentro da mesma oitava
+    let d = myMidi - target; d -= 12 * Math.round(d / 12);
+    const ok = Math.abs(d) <= 0.5;
+    arrow.textContent = ok ? '✓' : d < 0 ? '▲' : '▼';
+    arrow.className = 'font-disp text-4xl font-extrabold ' + (ok ? 'text-acerto' : 'text-rosa');
+  }
+  requestAnimationFrame(guide);
+
+  // ---------- conversa ----------
+  function addChat(m) {
+    const ul = $('m-chat');
+    const li = document.createElement('li');
+    const b = document.createElement('b');
+    b.textContent = String(m.name || '').slice(0, 16) + ': ';
+    if (RE.test(m.color || '')) b.style.color = m.color;
+    li.appendChild(b);
+    const REACTS = { palmas: '👏', amei: '❤️', fogo: '🔥', risos: '😂' };
+    li.appendChild(document.createTextNode(m.type === 'react' ? (REACTS[m.r] || '') : String(m.text || '').slice(0, 140)));
+    ul.appendChild(li);
+    while (ul.children.length > 30) ul.firstChild.remove();
+    ul.scrollTop = ul.scrollHeight;
+    if (tab !== 'conversa') $('chat-dot').hidden = false;
+  }
+  // ---------- abas ----------
+  let tab = 'cantar';
+  function go(t) {
+    tab = t;
+    document.querySelectorAll('[data-tab]').forEach((s) => { s.hidden = s.dataset.tab !== t; });
+    document.querySelectorAll('[data-go]').forEach((b) => b.classList.toggle('on', b.dataset.go === t));
+    if (t === 'conversa') { $('chat-dot').hidden = true; const ul = $('m-chat'); ul.scrollTop = ul.scrollHeight; }
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
+
+  $('m-chatform').onsubmit = (e) => {
+    e.preventDefault();
+    const text = $('m-chatin').value.trim().slice(0, 140);
+    if (!text) return;
+    $('m-chatin').value = '';
+    send({ type: 'chat', text });
+  };
+  document.querySelectorAll('#chat [data-react]').forEach((b) => { b.onclick = () => send({ type: 'react', r: b.dataset.react }); });
 
   // pede (ou desiste de) cantar; a TV confirma pelo placar
   function askSing() { if (link && myId) link.send({ type: 'sing', on: wantSing }); }
@@ -207,12 +287,48 @@
     const v = $('m-yt').value.trim();
     if (v) send({ type: 'load', youtube: v, keepNotes: $('c-keep').checked }, 'Pedido enviado para a TV.');
   };
+  // a busca vai para a TV, que usa a chave dela: só a TV precisa da chave
+  let pendingSearch = null;
+  function tvSearch(q, karaoke) {
+    return new Promise((resolve, reject) => {
+      if (!link) { reject(new Error('Entre na sala da TV primeiro.')); return; }
+      const t = setTimeout(() => { pendingSearch = null; reject(new Error('A TV não respondeu a busca. Ela está com o Tributo aberto?')); }, 9000);
+      pendingSearch = (m) => { clearTimeout(t); m.error ? reject(new Error(m.error)) : resolve(Array.isArray(m.items) ? m.items : []); };
+      link.send({ type: 'search', q: String(q || '').slice(0, 80), karaoke: !!karaoke });
+    });
+  }
+  // já cantadas e sugestões, que a TV manda
+  function renderLib(m) {
+    const sg = $('m-sugg');
+    sg.innerHTML = '';
+    (Array.isArray(m.sugg) ? m.sugg : []).slice(0, 16).forEach((q) => {
+      const b = document.createElement('button');
+      b.className = 'mini';
+      b.textContent = String(q).slice(0, 40);
+      b.onclick = () => { $('m-ytq').value = b.textContent; $('c-karaoke').checked = true; $('m-ytform').requestSubmit(); $('m-ytq').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+      sg.appendChild(b);
+    });
+    const pl = $('m-played');
+    pl.innerHTML = '';
+    const list = Array.isArray(m.played) ? m.played : [];
+    list.slice(0, 12).forEach((x) => {
+      const b = document.createElement('button');
+      const t = document.createElement('b'); t.textContent = String(x.title || '').slice(0, 80);
+      const s = document.createElement('span');
+      s.textContent = (x.count === 1 ? '1 vez' : (Number(x.count) || 0) + ' vezes') + (x.best ? ' · recorde ' + Number(x.best).toLocaleString('pt-BR') : '');
+      b.appendChild(t); b.appendChild(s);
+      b.onclick = () => send({ type: 'replay', k: String(x.k || '') }, 'Pedido enviado para a TV.');
+      pl.appendChild(b);
+    });
+    $('m-played-empty').hidden = list.length > 0;
+  }
+
   $('m-ytform').onsubmit = async (e) => {
     e.preventDefault();
     const ul = $('m-results');
     ul.innerHTML = '<li class="muted">Buscando…</li>';
     try {
-      const items = await K.YTSearch.search($('m-ytq').value, $('c-karaoke').checked);
+      const items = await tvSearch($('m-ytq').value, $('c-karaoke').checked);
       K.YTSearch.render(ul, items, (id, title) => send({ type: 'load', youtube: id, keepNotes: $('c-keep').checked, title }, 'Pedido enviado para a TV.'));
     } catch (err) {
       ul.innerHTML = '';
