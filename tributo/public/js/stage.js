@@ -57,6 +57,7 @@
     noVocal: store.get('noVocal', false),
     applause: store.get('applause', true),
     queue: [],         // fila de músicas pedidas
+    hist: new Map(),   // nome -> comparação com o histórico, depois de cada música
     autoPlay: false, nextT: null,
     showJoin: store.get('showJoin', true), // código da sala na tela inicial
     audience: new Map(), // celulares na sala (id -> nome); só cantam os que pedirem
@@ -492,6 +493,9 @@
     renderResults();
     suggestLatency();
     $('results').hidden = false;
+    S.hist = new Map();
+    clearTimeout(S.histT);
+    S.histT = setTimeout(recordHistory, 2000); // espera as notas finais de quem canta de casa
     if (S.applause && K.Voice) {
       const best = Math.max(0, ...S.players.map(scoreOf), ...S.others.map((o) => Number(o.score) || 0));
       if (best > 0) K.Voice.applause(S.song ? best / 10000 : best / 100);
@@ -519,9 +523,48 @@
       li.appendChild(el('span', 'name', r.p.name));
       li.appendChild(el('b', 'score', free ? r.score + '%' : r.score.toLocaleString('pt-BR')));
       li.appendChild(el('span', 'lbl', free ? 'afinação' : K.Scoring.rate(r.score / 10000)));
+      const h = S.hist.get(r.p.name);
+      if (h) li.appendChild(el('span', 'hist', h));
       ol.appendChild(li);
     });
     if (free) ol.appendChild(el('li', 'muted small note-li', 'Sem arquivo de notas, o app não sabe a melodia: isso mede só se a voz ficou perto de alguma nota.'));
+  }
+
+  // ---------- histórico ----------
+  // Grava a rodada de cada cantor deste aparelho (a TV guarda a sala toda) e compara
+  // com o recorde e com a última vez na mesma música.
+  async function recordHistory() {
+    if (!K.History || !S.song || !S.ended) return;
+    const musica = S.song.meta.title + (S.song.meta.artist ? ' · ' + S.song.meta.artist : '');
+    const ps = S.players.filter((p) => p.kind !== 'remote' || !S.guest);
+    for (const p of ps) {
+      const pontos = scoreOf(p);
+      if (!pontos) continue;
+      const prev = await K.History.lookup(p.name, musica);
+      S.hist.set(p.name, !prev ? 'Primeira vez nesta música'
+        : pontos > prev.best ? 'Recorde! Antes era ' + prev.best.toLocaleString('pt-BR')
+        : (pontos >= prev.last ? '+' : '−') + Math.abs(pontos - prev.last).toLocaleString('pt-BR') + ' desde a última vez');
+      await K.History.add({ nome: p.name, musica, pontos, nivel: S.level, livre: false });
+    }
+    if (S.ended && !$('results').hidden) renderResults();
+    renderHistory();
+  }
+  async function renderHistory() {
+    if (!K.History) return;
+    const list = await K.History.summary();
+    const ul = $('hist');
+    ul.innerHTML = '';
+    list.slice(0, 12).forEach((h) => {
+      const li = el('li', 'player');
+      const body = el('div', 'pbody');
+      body.appendChild(el('b', '', h.nome + ' · recorde ' + h.best.toLocaleString('pt-BR')));
+      const tr = h.trend === null ? '' : h.trend > 150 ? ' · subindo +' + h.trend.toLocaleString('pt-BR') : h.trend < -150 ? ' · caindo ' + h.trend.toLocaleString('pt-BR') : ' · estável';
+      body.appendChild(el('small', '', h.rodadas + (h.rodadas === 1 ? ' música' : ' músicas') + ' · média recente ' + h.media.toLocaleString('pt-BR') + tr + (h.bestMusica ? ' · recorde em ' + h.bestMusica : '')));
+      li.appendChild(body);
+      ul.appendChild(li);
+    });
+    $('hist-empty').hidden = list.length > 0;
+    $('b-histclear').hidden = !list.length;
   }
 
   // Depois da música, sugere o atraso que faria a voz bater melhor com as notas
@@ -707,8 +750,8 @@
     $('tv-url').textContent = S.joinUrl || 'O celular precisa de https: rode "npm run cert" e reinicie o servidor.';
     $('remote-info').textContent = !S.joinUrl ? $('tv-url').textContent
       : 'No celular, abra ' + S.joinUrl + ' ou leia o QR code (sala ' + S.room + '). ' +
-        (S.mode === 'p2p' ? 'Quem está longe canta de casa pelo botão abaixo: a música toca no aparelho de cada um.' : 'Quem está longe só entra pelo Tributo publicado na internet.');
-    $('b-invite').hidden = $('b-invite2').hidden = !S.inviteUrl || S.mode !== 'p2p';
+        (S.mode !== 'ws' ? 'Quem está longe canta de casa pelo botão abaixo: a música toca no aparelho de cada um.' : 'Quem está longe só entra pelo Tributo publicado na internet.');
+    $('b-invite').hidden = $('b-invite2').hidden = !S.inviteUrl || S.mode === 'ws';
     drawQr(S.joinUrl);
     updateJoin();
   }
@@ -1077,6 +1120,7 @@
     document.querySelectorAll('[data-open]').forEach((b) => b.classList.toggle('on', b.dataset.open === tab));
     document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== tab; });
     if (tab === 'cantores' && $('sel-dev').options.length <= 1) fillDevices();
+    if (tab === 'cantores') renderHistory();
   }
 
   async function fillLibrary() {
@@ -1139,6 +1183,15 @@
     $('b-again').onclick = () => { stopNextCountdown(); restart(); };
     $('b-other').onclick = () => { stopNextCountdown(); $('results').hidden = true; showStart(); openPanel('musica'); };
     $('b-next').onclick = playNext;
+    $('b-histclear').onclick = async () => {
+      if (!confirm('Apagar o histórico de todos os cantores neste aparelho?')) return;
+      await K.History.clear(); renderHistory(); toast('Histórico apagado.');
+    };
+    // instalar como app (Chrome, Edge e Android mostram o convite)
+    let installEvt = null;
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('b-install').hidden = false; $('install-info').hidden = true; });
+    window.addEventListener('appinstalled', () => { $('b-install').hidden = true; toast('Tributo instalado!'); });
+    $('b-install').onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('b-install').hidden = true; };
     document.querySelectorAll('[data-key]').forEach((b) => {
       b.onclick = () => { if (S.guest) { S.link && S.link.send({ type: 'cmd', cmd: 'key', v: parseInt(b.dataset.key, 10) }); return; } setKey(S.key + parseInt(b.dataset.key, 10)); };
     });
@@ -1320,6 +1373,8 @@
       $('preview-note').hidden = false;
     }
     bind();
+    // app instalável: guarda o Tributo no aparelho (só em página segura e fora da página de teste)
+    if ('serviceWorker' in navigator && window.isSecureContext && !S.preview) navigator.serviceWorker.register('sw.js').catch(() => {});
     makeMixer();
     renderQueue();
     setLatency('local', S.lat.local);

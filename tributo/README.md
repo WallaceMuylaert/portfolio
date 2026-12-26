@@ -34,6 +34,16 @@ Com o servidor de casa rodando, a sala continua pelo Wi-Fi, como antes.
 - **Tirar a voz original** de arquivos do computador (cancelamento do centro do estéreo).
 - **Aplausos no fim**, sintetizados, mais fortes quanto maior a nota.
 
+## App instalável e histórico
+
+- **PWA:** `manifest.webmanifest` (TV e PC) e `manifest-mic.webmanifest` (celular, abre
+  direto no microfone), ícones em `public/icons` e `sw.js`. O service worker guarda o app
+  no aparelho (stale-while-revalidate), busca as músicas na rede primeiro e nunca guarda
+  `api/`, a sala nem o YouTube. Para soltar uma versão nova do cache, mude `VERSION`.
+- **Histórico:** `js/history.js` grava cada rodada no IndexedDB do aparelho (a TV guarda a
+  sala toda). O resultado mostra recorde ou evolução desde a última vez, e em Cantores
+  aparece o recorde, a média recente e se cada um está subindo.
+
 ## Detecção de tom fora da tela (AudioWorklet + WebAssembly SIMD)
 
 O YIN roda num AudioWorklet, no fio de áudio do navegador, compilado de

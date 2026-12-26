@@ -58,6 +58,7 @@
   #r-rank li.note-li { @apply block border-0 bg-transparent p-0; }
   #r-rank .pos { @apply font-disp text-lg font-extrabold text-suave; }
   #r-rank .name { @apply truncate font-semibold; }
+  #r-rank .hist { @apply col-span-full mt-0.5 text-sm font-semibold text-ouro; }
   #r-rank .score { @apply font-disp text-2xl font-extrabold tabular-nums text-ouro; }
   #r-rank li:first-child .score { @apply text-3xl sm:text-4xl; }
   #r-rank .lbl { @apply hidden text-sm text-suave sm:inline; }

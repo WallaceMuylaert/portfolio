@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1a0f14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Tributo · karaokê</title>
 <meta name="claude:search" content="Tributo é um karaokê caseiro no navegador que pontua pelas notas reais da voz, para até quatro cantores. Você canta junto com a música, vê a faixa de notas rolando como num jogo de cantar e a letra acendendo sílaba por sílaba. Lembra SingStar e UltraStar, com placar de até 10.000 pontos por cantor.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -171,6 +175,11 @@
     <h3 class="h3">Captação</h3>
     <label class="check"><input id="c-echo" type="checkbox" checked> Cancelar eco (ajuda quando o som sai do mesmo aparelho)</label>
     <label class="label">Sensibilidade <input id="r-gate" type="range" min="2" max="40" value="12" aria-label="Sensibilidade"></label>
+
+    <h3 class="h3">Histórico</h3>
+    <ul id="hist" class="m-0 grid list-none gap-1.5 p-0"></ul>
+    <p id="hist-empty" class="muted small">Depois de cada música, a nota de cada cantor fica guardada aqui, só neste aparelho.</p>
+    <button id="b-histclear" class="ghost mt-2 w-full text-sm" hidden>Apagar o histórico deste aparelho</button>
   </section>
 
   <section data-pane="ajustes" hidden>
@@ -224,6 +233,11 @@
       </ul>
     </details>
 
+    <h3 class="h3">Instalar</h3>
+    <p class="muted small mb-2">Instalado, o Tributo ganha um ícone, abre em tela cheia e carrega mesmo com internet ruim.</p>
+    <button id="b-install" class="btn w-full" hidden>Instalar o Tributo neste aparelho</button>
+    <p id="install-info" class="muted small">No celular, use o menu do navegador e "Adicionar à tela inicial". No computador, o ícone de instalar aparece na barra de endereço.</p>
+
     <h3 class="h3">Voltar ao padrão</h3>
     <p class="muted small mb-2">Atraso do microfone 150 ms, do celular 350 ms, letra sem ajuste, dificuldade Normal e melodia guia em 60%. Cantores e chave do YouTube continuam como estão.</p>
     <button id="b-reset" class="ghost w-full">Voltar os ajustes ao padrão</button>
@@ -240,6 +254,7 @@
 <script src="js/scoring.js"></script>
 <script src="js/media.js"></script>
 <script src="js/lane.js"></script>
+<script src="js/history.js"></script>
 <script src="vendor/peerjs.min.js"></script>
 <script src="js/link.js"></script>
 <script src="js/voice.js"></script>

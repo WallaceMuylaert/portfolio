@@ -226,6 +226,7 @@
   };
 
   if (!window.isSecureContext) toast('Abra esta página pelo endereço https, senão o celular não libera o microfone.');
+  if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
   (async () => {
     mode = await K.Link.detect();
     const r0 = params.get('sala') || load('room');
