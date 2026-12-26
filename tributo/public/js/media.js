@@ -70,7 +70,59 @@
     return src;
   }
 
+  // ---------- mudar o tom sem mudar o andamento ----------
+  // AudioWorklet roda no fio de áudio do navegador (não trava a tela). Técnica de
+  // "cabeças de leitura" que andam numa linha de atraso circular em outra velocidade,
+  // com duas cabeças defasadas e cruzamento suave: é o pitch shifter clássico de
+  // pedal de guitarra, leve e com atraso de só uns 40 ms.
+  const PITCH_WORKLET = `
+  class TributoPitch extends AudioWorkletProcessor {
+    static get parameterDescriptors() { return [{ name: 'ratio', defaultValue: 1, minValue: 0.5, maxValue: 2 }]; }
+    constructor() {
+      super();
+      this.size = Math.round(sampleRate * 0.045);
+      this.buf = [new Float32Array(this.size * 2), new Float32Array(this.size * 2)];
+      this.w = 0; this.phase = 0;
+    }
+    process(inputs, outputs, params) {
+      const input = inputs[0], output = outputs[0];
+      const ratio = params.ratio[0], n = output[0].length, size = this.size, len = size * 2;
+      for (let c = 0; c < output.length; c++) {
+        const inp = input[c] || input[0], out = output[c], buf = this.buf[c & 1];
+        let w = this.w, ph = this.phase;
+        for (let i = 0; i < n; i++) {
+          buf[w] = inp ? inp[i] : 0;
+          if (ratio === 1) { out[i] = buf[w]; w = (w + 1) % len; continue; }
+          ph += (1 - ratio) / size; ph -= Math.floor(ph);
+          let s = 0;
+          for (let h = 0; h < 2; h++) {
+            const p = (ph + h * 0.5) % 1;
+            const d = p * size + 2;
+            let r = w - d; if (r < 0) r += len;
+            const i0 = Math.floor(r), f = r - i0, a = buf[i0], b = buf[(i0 + 1) % len];
+            s += (a + (b - a) * f) * Math.sin(Math.PI * p);
+          }
+          out[i] = s * 0.7071;
+          w = (w + 1) % len;
+        }
+        if (c === output.length - 1) { this.w = w; this.phase = ph; }
+      }
+      return true;
+    }
+  }
+  registerProcessor('tributo-pitch', TributoPitch);`;
+  const workletReady = new WeakMap();
+  function addPitchWorklet(ctx) {
+    if (!ctx.audioWorklet) return Promise.resolve(false);
+    if (!workletReady.has(ctx)) {
+      const url = URL.createObjectURL(new Blob([PITCH_WORKLET], { type: 'text/javascript' }));
+      workletReady.set(ctx, ctx.audioWorklet.addModule(url).then(() => true, () => false));
+    }
+    return workletReady.get(ctx);
+  }
+
   // ---------- Arquivo do próprio computador (mp3, mp4, webm...) ----------
+  // O som passa pelo Web Audio: dá para tirar a voz original e mudar o tom.
   function FileSource(container, url) {
     container.innerHTML = '';
     const el = document.createElement('video');
@@ -87,8 +139,52 @@
     src.isPlaying = () => !el.paused && !el.ended;
     src.duration = () => el.duration || 0;
     src.setVolume = (v) => { el.volume = v; };
+
+    // cadeia de áudio montada só quando precisa (tirar voz ou mudar o tom)
+    let ctx = null, chain = null, noVocal = false, semis = 0;
+    async function build() {
+      if (chain || (!noVocal && !semis)) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      ctx = new AC({ latencyHint: 'playback' });
+      const media = ctx.createMediaElementSource(el);
+      // tirar a voz: esquerdo menos direito apaga o que está no centro (a voz);
+      // o grave (bumbo e baixo, também no centro) volta por um filtro separado
+      const split = ctx.createChannelSplitter(2);
+      const inv = ctx.createGain(); inv.gain.value = -1;
+      const side = ctx.createGain();
+      const low = ctx.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 160;
+      const lowGain = ctx.createGain(); lowGain.gain.value = 0.5;
+      const sideHp = ctx.createBiquadFilter(); sideHp.type = 'highpass'; sideHp.frequency.value = 160;
+      media.connect(split);
+      split.connect(side, 0); split.connect(inv, 1); inv.connect(side);
+      side.connect(sideHp);
+      media.connect(low); low.connect(lowGain);
+      const vocalMix = ctx.createGain(); sideHp.connect(vocalMix); lowGain.connect(vocalMix);
+      const plain = ctx.createGain();
+      media.connect(plain);
+      const bus = ctx.createGain();
+      let pitch = null;
+      if (await addPitchWorklet(ctx)) {
+        pitch = new AudioWorkletNode(ctx, 'tributo-pitch', { outputChannelCount: [2] });
+        bus.connect(pitch); pitch.connect(ctx.destination);
+      } else bus.connect(ctx.destination);
+      chain = { vocalMix, plain, bus, pitch };
+      apply();
+    }
+    function apply() {
+      if (!chain) return;
+      try { chain.vocalMix.disconnect(); chain.plain.disconnect(); } catch (e) { /* ok */ }
+      (noVocal ? chain.vocalMix : chain.plain).connect(chain.bus);
+      if (chain.pitch) chain.pitch.parameters.get('ratio').value = Math.pow(2, semis / 12);
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    }
+    src.setNoVocal = async (on) => { noVocal = !!on; await build(); apply(); };
+    src.setKey = async (k) => { semis = k; await build(); apply(); return !chain || !!chain.pitch; };
+    const basePlay = src.play;
+    src.play = () => { if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); return basePlay(); };
     src.destroy = () => {
       el.pause(); el.removeAttribute('src'); el.load(); container.innerHTML = '';
+      if (ctx) ctx.close().catch(() => {});
       if (url.startsWith('blob:')) URL.revokeObjectURL(url);
     };
     return new Promise((resolve, reject) => {
@@ -122,7 +218,7 @@
     leadBus.gain.value = opts.guide !== undefined ? opts.guide : 0.6;
     leadBus.connect(master);
     const src = { kind: 'synth', onEnd: null };
-    let startCtx = 0, pos = 0, playing = false, nodes = [], endTimer = null;
+    let startCtx = 0, pos = 0, playing = false, nodes = [], endTimer = null, key = 0;
     const spb = song.secPerBeat, gap = song.meta.gap / 1000;
     const total = song.duration + 1.5;
 
@@ -155,11 +251,11 @@
     function schedule() {
       for (const n of song.notes) {
         if (n.t1 <= pos || n.type === 'free') continue;
-        tone(mtof(n.midi), Math.max(n.t0, pos), n.t1 - 0.01, 'triangle', 0.35, leadBus);
+        tone(mtof(n.midi + key), Math.max(n.t0, pos), n.t1 - 0.01, 'triangle', 0.35, leadBus);
       }
       for (const c of chords) {
         if (c.end <= pos) continue;
-        c.notes.forEach((m, i) => tone(mtof(m), Math.max(c.t, pos), c.end, i === 0 ? 'sine' : 'sine', i === 0 ? 0.22 : 0.06, master));
+        c.notes.forEach((m, i) => tone(mtof(m + key), Math.max(c.t, pos), c.end, i === 0 ? 'sine' : 'sine', i === 0 ? 0.22 : 0.06, master));
       }
       // contagem antes da primeira nota
       const beat = spb * 8;
@@ -196,10 +292,11 @@
     src.isPlaying = () => playing;
     src.duration = () => total;
     src.setGuide = (v) => { leadBus.gain.value = v; };
+    src.setKey = (k) => { key = k; if (playing) src.seek(src.time()); return true; };
     src.setVolume = (v) => { master.gain.value = v; };
     src.destroy = () => { src.pause(); ctx.close(); container.innerHTML = ''; };
     return Promise.resolve(src);
   }
 
-  K.Media = { YouTubeSource, FileSource, SynthSource, loadYouTubeApi };
+  K.Media = { YouTubeSource, FileSource, SynthSource, loadYouTubeApi, addPitchWorklet };
 })(window.K = window.K || {});

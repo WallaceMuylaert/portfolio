@@ -72,6 +72,10 @@
       <h2 id="r-title" class="mb-3 mt-1 font-disp text-3xl font-extrabold leading-tight sm:text-4xl"></h2>
       <ol id="r-rank" class="m-0 mb-3.5 grid list-none gap-2 p-0"></ol>
       <div id="r-cal"></div>
+      <div id="r-next" class="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-palco-2 p-3" hidden>
+        <p class="m-0 flex-1 text-sm"><span class="text-suave">Próxima da fila:</span> <b id="r-next-title"></b> <span id="r-next-count" class="text-suave"></span></p>
+        <button id="b-next" class="btn">Tocar agora</button>
+      </div>
       <div class="flex flex-wrap gap-2">
         <button id="b-again" class="btn big flex-1 sm:flex-none">Cantar de novo</button>
         <button id="b-other" class="ghost flex-1 sm:flex-none">Outra música</button>
@@ -105,6 +109,10 @@
 
   <section data-pane="musica">
     <p id="preview-note" class="note" hidden>Esta é a página de teste: aqui só a música demo com a faixa guia funciona. O YouTube, a busca e a sala com celulares rodam no Tributo publicado (no seu portfólio) ou pelo servidor em casa (npm start).</p>
+    <h3 class="h3">Fila de músicas</h3>
+    <ul id="queue" class="m-0 grid list-none gap-1.5 p-0"></ul>
+    <p id="queue-empty" class="muted small">Ninguém pediu música ainda. Enquanto uma toca, o que for escolhido aqui ou pelo celular entra na fila e começa sozinho depois do resultado.</p>
+
     <h3 class="h3">Biblioteca</h3>
     <ul id="library" class="m-0 grid list-none gap-1.5 p-0"></ul>
 
@@ -152,6 +160,13 @@
     <p id="remote-info" class="muted small"></p>
     <button id="b-invite2" class="btn mt-1 w-full" hidden>Chamar quem está longe</button>
     <button id="b-showqr" class="ghost mt-1 w-full">Mostrar o código na tela</button>
+    <div id="voice-box" class="mt-3 grid gap-1.5 rounded-xl bg-palco-2 p-3">
+      <label class="check m-0"><input id="c-voice" type="checkbox" checked> Voz de quem canta pelo celular na caixa deste aparelho</label>
+      <label class="label m-0">Volume da voz <input id="r-voice" type="range" min="0" max="150" value="80" aria-label="Volume da voz"></label>
+      <label class="check m-0"><input id="c-voiceecho" type="checkbox" checked> Reverberação (eco de karaokê) na voz</label>
+      <label class="check m-0"><input id="c-monlocal" type="checkbox"> Também a voz dos microfones ligados neste aparelho (sem fio ou com fio)</label>
+      <p class="muted small m-0">Não use com o microfone embutido do notebook, que fica colado na caixa. Se começar a apitar (microfonia), abaixe o volume ou afaste o microfone da caixa. A voz chega com um pequeno atraso, então fica mais natural com a música um pouco mais alta.</p>
+    </div>
 
     <h3 class="h3">Captação</h3>
     <label class="check"><input id="c-echo" type="checkbox" checked> Cancelar eco (ajuda quando o som sai do mesmo aparelho)</label>
@@ -177,6 +192,15 @@
 
     <h3 class="h3">Volume da melodia guia</h3>
     <input id="r-guide" type="range" min="0" max="100" value="60" aria-label="Volume da melodia guia">
+
+    <h3 class="h3">Tom</h3>
+    <div class="flex items-center gap-2"><button class="mini" data-key="-1" aria-label="Tom mais grave">−</button><b id="key-v" class="min-w-[110px] text-center tabular-nums">Original</b><button class="mini" data-key="1" aria-label="Tom mais agudo">+</button></div>
+    <p class="muted small">Sobe ou desce a música em semitons, e a pontuação acompanha. Funciona com a faixa guia e com arquivos do computador. O vídeo do YouTube toca sempre no tom original, mas lá quem canta uma oitava abaixo ou acima também pontua.</p>
+
+    <h3 class="h3">Som</h3>
+    <label class="check"><input id="c-novocal" type="checkbox"> Tirar a voz original de arquivos do computador</label>
+    <p class="muted small">Cancela o que está no centro do estéreo, onde quase sempre fica a voz. Funciona melhor em gravações de estúdio. Não vale para o YouTube, que não deixa mexer no som.</p>
+    <label class="check"><input id="c-applause" type="checkbox" checked> Aplausos no fim, mais fortes quanto maior a nota</label>
 
     <h3 class="h3 scroll-mt-20" id="yt-guide">Chave do YouTube (para buscar músicas)</h3>
     <p class="muted small">A chave é uma senha grátis que o Google dá para o Tributo poder buscar vídeos. Só a busca precisa dela: colar o link de um vídeo funciona sem chave. Leva uns 5 minutos e não pede cartão.</p>
@@ -216,6 +240,7 @@
 <script src="js/lane.js"></script>
 <script src="vendor/peerjs.min.js"></script>
 <script src="js/link.js"></script>
+<script src="js/voice.js"></script>
 <script src="js/ytsearch.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="js/stage.js"></script>
