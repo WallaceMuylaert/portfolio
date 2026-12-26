@@ -1,8 +1,23 @@
 # Tributo · karaokê caseiro com pontuação pelas notas reais
 
 > No portfólio: o build do site copia `tributo/public` para `/tributo/` (script `postbuild`).
-> Lá rodam a música, o microfone deste aparelho, o YouTube e o placar. A sala com
-> celulares precisa do servidor local (`npm start` dentro desta pasta).
+> Publicado assim, tudo funciona sem servidor: música, YouTube, placar e a sala.
+
+## Sala pela internet (sem servidor)
+
+Quando o Tributo abre sem o servidor de casa (por exemplo, publicado no Netlify), a sala
+liga os aparelhos direto pela internet (WebRTC, com a biblioteca PeerJS em `public/vendor`;
+o serviço público do PeerJS só apresenta um aparelho ao outro).
+
+- **Todo mundo numa TV:** a TV mostra o QR code; os celulares entram de qualquer rede e
+  quem aperta "Quero cantar" vira microfone, como no servidor de casa.
+- **Cada um na sua casa:** na TV (ou no PC), aperte "Chamar quem está longe" e mande o
+  link (`…/tributo/?sala=1234`). O convidado abre, põe o nome e toca em "Entrar na sala":
+  a música toca no aparelho dele junto com a sala, ele pontua com o microfone dele e os
+  pontos entram no placar de todo mundo. Quem escolhe a música e dá play é a sala (o
+  convidado pode pedir pelo próprio aparelho). Fone de ouvido ajuda muito.
+
+Com o servidor de casa rodando, a sala continua pelo Wi-Fi, como antes.
 
 Você canta, o navegador detecta o tom da sua voz (algoritmo YIN) e compara com a
 nota certa de cada sílaba. A faixa de notas rola como num jogo de cantar, a letra

@@ -49,11 +49,19 @@
         <div id="qr" class="w-32 flex-none rounded-xl bg-white p-1.5 leading-none empty:hidden md:w-44 tv:w-56 [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"></div>
         <div class="min-w-0">
           <p class="k">Cante pelo celular</p>
-          <p class="m-0 mt-1 text-sm">Todo mundo pode entrar: aponte a câmera para o código, na mesma rede Wi-Fi. Quem for cantar aperta "Quero cantar".</p>
+          <p id="tv-how" class="m-0 mt-1 text-sm">Todo mundo pode entrar: aponte a câmera para o código, na mesma rede Wi-Fi. Quem for cantar aperta "Quero cantar".</p>
           <p class="m-0 mt-1 text-sm">Sala <b id="tv-room" class="font-disp text-lg tracking-widest"></b></p>
           <p id="tv-url" class="m-0 mt-1 break-all text-xs text-suave"></p>
           <p id="tv-peers" class="m-0 mt-1 text-sm text-suave">Nenhum celular conectado</p>
+          <button id="b-invite" class="ghost mt-2 min-h-[40px] w-full text-sm tv:hidden" hidden>Chamar quem está longe</button>
         </div>
+      </div>
+      <div id="guestbox" class="grid gap-2 rounded-2xl bg-palco-2 p-4 text-left md:max-w-[300px] tv:max-w-[340px] tv:p-6 tv:text-lg" hidden>
+        <p class="k">Cantando de casa</p>
+        <p class="m-0 text-sm">Você está na sala <b id="g-room" class="font-disp tracking-widest"></b>. A música toca aqui e na TV ao mesmo tempo, e seus pontos entram no placar de todo mundo.</p>
+        <label class="label">Seu nome <input id="g-name" class="field mt-1 font-bold" maxlength="16" placeholder="Seu nome" aria-label="Seu nome"></label>
+        <p id="g-status" class="m-0 text-sm text-suave">Conectando à sala…</p>
+        <p class="m-0 text-xs text-suave">Use fone de ouvido: assim o microfone escuta só a sua voz.</p>
       </div>
     </div>
   </div>
@@ -74,7 +82,7 @@
   <div id="unlock" class="absolute inset-0 grid place-items-center bg-palco/95 p-5" hidden>
     <div class="card grid justify-items-center gap-3 text-center">
       <button id="b-unlock" class="btn big">Ativar som da TV</button>
-      <p class="m-0 text-suave tv:text-xl">Aperte OK no controle uma vez. Depois, tudo pelo celular.</p>
+      <p id="unlock-msg" class="m-0 text-suave tv:text-xl">Aperte OK no controle uma vez. Depois, tudo pelo celular.</p>
     </div>
   </div>
 </main>
@@ -96,7 +104,7 @@
   </div>
 
   <section data-pane="musica">
-    <p id="preview-note" class="note" hidden>Esta é a página de teste: aqui só a música demo com a faixa guia funciona. O YouTube, a busca e os celulares rodam quando você abre o Tributo pelo servidor em casa (npm start).</p>
+    <p id="preview-note" class="note" hidden>Esta é a página de teste: aqui só a música demo com a faixa guia funciona. O YouTube, a busca e a sala com celulares rodam no Tributo publicado (no seu portfólio) ou pelo servidor em casa (npm start).</p>
     <h3 class="h3">Biblioteca</h3>
     <ul id="library" class="m-0 grid list-none gap-1.5 p-0"></ul>
 
@@ -142,6 +150,7 @@
 
     <h3 class="h3">Celulares</h3>
     <p id="remote-info" class="muted small"></p>
+    <button id="b-invite2" class="btn mt-1 w-full" hidden>Chamar quem está longe</button>
     <button id="b-showqr" class="ghost mt-1 w-full">Mostrar o código na tela</button>
 
     <h3 class="h3">Captação</h3>
@@ -205,6 +214,7 @@
 <script src="js/scoring.js"></script>
 <script src="js/media.js"></script>
 <script src="js/lane.js"></script>
+<script src="vendor/peerjs.min.js"></script>
 <script src="js/link.js"></script>
 <script src="js/ytsearch.js"></script>
 <script src="vendor/qrcode.js"></script>
