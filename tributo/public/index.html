@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1a0f14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Tributo · karaokê</title>
 <meta name="claude:search" content="Tributo é um karaokê caseiro no navegador que pontua pelas notas reais da voz, para até quatro cantores. Você canta junto com a música, vê a faixa de notas rolando como num jogo de cantar e a letra acendendo sílaba por sílaba. Lembra SingStar e UltraStar, com placar de até 10.000 pontos por cantor.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,7 +16,7 @@
 </head>
 <body class="flex flex-col overflow-hidden idle">
 <header id="top" class="flex items-center gap-3 border-b border-white/10 bg-palco px-3 py-2 transition-opacity sm:gap-4 sm:px-4">
-  <div class="font-disp text-xl font-extrabold tracking-tight text-rosa sm:text-2xl tv:text-3xl">Tributo</div>
+  <button id="b-home" class="logo font-disp text-xl font-extrabold tracking-tight sm:text-2xl tv:text-3xl" title="Início" aria-label="Tributo, voltar ao início">Tributo</button>
   <div id="now" class="hidden min-w-0 flex-1 truncate font-semibold text-suave md:block">Escolha uma música</div>
   <nav class="ml-auto flex gap-1.5 overflow-x-auto sm:gap-2">
     <button class="ghost min-h-[40px] whitespace-nowrap px-2.5 text-sm sm:min-h-[44px] sm:px-4 sm:text-base" data-open="musica">Músicas</button>
@@ -28,6 +32,8 @@
   <canvas id="lane" class="pointer-events-none absolute inset-x-0 top-0 h-[46%] w-full sm:h-[40%]"></canvas>
   <ol id="board" aria-label="Placar" class="pointer-events-none absolute right-2 top-2 m-0 flex max-w-[60%] list-none flex-col items-end gap-1.5 p-0 sm:right-3 sm:max-w-[46%] tv:right-6 tv:top-5"></ol>
 
+  <ul id="chat-feed" class="pointer-events-none absolute bottom-[34%] left-3 z-[5] m-0 grid max-w-[min(420px,70vw)] list-none gap-1.5 p-0 tv:left-6 tv:max-w-[520px]" aria-live="polite"></ul>
+  <div id="react-layer" class="pointer-events-none absolute inset-0 z-[6] overflow-hidden"></div>
   <div id="lyrics" class="pointer-events-none absolute inset-x-0 bottom-[4%] px-[4%] text-center transition-opacity tv:bottom-[6%]">
     <div id="ly-lead" class="mx-auto mb-2.5 h-1.5 w-[min(320px,50%)] rounded bg-ouro opacity-0 transition-opacity"></div>
     <div id="ly-cur" class="min-h-[1.2em] font-disp text-[clamp(22px,4.6vw,58px)] font-extrabold leading-tight [text-shadow:0_3px_14px_rgba(0,0,0,.8)] tv:text-[clamp(40px,4.2vw,84px)]"></div>
@@ -42,7 +48,15 @@
         <h1 id="c-title" class="m-0 font-disp text-3xl font-extrabold leading-none sm:text-4xl tv:text-6xl">Carregando…</h1>
         <p id="c-artist" class="m-0 text-suave tv:text-xl"></p>
         <ul id="c-players" class="chips my-1.5 md:justify-start"></ul>
-        <button id="b-bigplay" class="btn big">Cantar</button>
+        <ol id="steps" class="m-0 grid list-none gap-1.5 p-0 text-left text-sm tv:text-lg">
+          <li class="step"><b>1</b> Escolha a música em <b>Músicas</b>, ou peça pelo celular.</li>
+          <li class="step"><b>2</b> Quem vai cantar lê o QR code ao lado e aperta <b>Quero cantar</b>.</li>
+          <li class="step"><b>3</b> Aperte <b>Cantar</b>. Cante seguindo as barras: a sua linha colorida precisa encostar nelas.</li>
+        </ol>
+        <div class="flex flex-wrap justify-center gap-2 md:justify-start">
+          <button id="b-bigplay" class="btn big">Cantar</button>
+          <button id="b-cast" class="ghost big tv:hidden" hidden>Levar para a TV</button>
+        </div>
         <p id="center-msg" class="m-0 text-sm text-suave tv:text-lg"></p>
       </div>
       <div id="tvlink" class="flex items-center gap-4 rounded-2xl bg-palco-2 p-4 text-left md:grid md:max-w-[260px] tv:max-w-[340px] tv:p-6 tv:text-lg md:justify-items-center md:text-center" hidden>
@@ -83,6 +97,60 @@
     </div>
   </div>
 
+  <!-- boas-vindas: três caminhos, sem jargão -->
+  <section id="welcome" class="absolute inset-0 z-[9] overflow-auto bg-palco" hidden>
+    <div class="glow" aria-hidden="true"></div>
+    <div class="relative mx-auto grid min-h-full w-full max-w-5xl content-center gap-7 px-4 py-8 sm:px-8 tv:max-w-7xl">
+      <div class="grid gap-3 text-center">
+        <p class="k">Karaokê em casa</p>
+        <h1 class="m-0 font-disp text-[clamp(40px,8vw,88px)] font-extrabold leading-[.95] tracking-tight">Cante. A nota é <span class="hl">de verdade</span>.</h1>
+        <p class="mx-auto m-0 max-w-2xl text-base text-suave sm:text-lg">O Tributo escuta a sua voz e compara com a melodia, nota por nota. Use o celular como microfone, junte a família na TV ou chame os amigos que estão longe.</p>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-3 sm:gap-4">
+        <button id="w-here" class="choice">
+          <span class="ico" aria-hidden="true">🎤</span>
+          <b>Cantar agora</b>
+          <span>Neste aparelho, com o microfone dele ou um fone com microfone.</span>
+          <i>Começar</i>
+        </button>
+        <button id="w-party" class="choice hot">
+          <span class="ico" aria-hidden="true">📺</span>
+          <b>Festa na TV</b>
+          <span>A música passa na TV. Cada um lê o QR code e canta pelo próprio celular.</span>
+          <i>Abrir a sala</i>
+        </button>
+        <div class="choice">
+          <span class="ico" aria-hidden="true">🔢</span>
+          <b>Entrar numa sala</b>
+          <span>Alguém já abriu? Digite os 4 números que aparecem na TV.</span>
+          <form id="w-join" class="mt-auto grid gap-2">
+            <input id="w-room" class="field text-center font-disp text-2xl font-extrabold tracking-[.4em]" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="0000" aria-label="Código da sala">
+            <div class="grid grid-cols-2 gap-2">
+              <button class="btn px-2 text-sm" data-as="mic">Estou junto</button>
+              <button class="ghost px-2 text-sm" data-as="guest">Estou longe</button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <p class="m-0 text-center text-sm text-suave">Grátis, sem cadastro e sem instalar. Funciona no navegador do celular, do computador e da Smart TV.</p>
+    </div>
+  </section>
+
+  <div id="cast" class="absolute inset-0 z-[8] grid place-items-center overflow-auto bg-palco/95 p-3 sm:p-5" hidden>
+    <div class="card grid w-full max-w-[620px] gap-3">
+      <p class="k">Levar para a TV</p>
+      <h2 class="m-0 font-disp text-2xl font-extrabold">A TV mostra, o celular controla</h2>
+      <p id="cast-msg" class="m-0 text-sm text-suave"></p>
+      <ol class="m-0 grid list-none gap-2 p-0 text-[15px]">
+        <li class="step"><b>1</b><span><b>TV com navegador</b> (Smart TV, Fire TV, Android TV): abra o navegador da TV neste endereço e leia com o celular o QR code que aparecer.<br><span id="cast-url" class="mt-1 inline-block break-all rounded-lg bg-palco-2 px-2 py-1 font-semibold text-tinta"></span></span></li>
+        <li class="step"><b>2</b><span><b>Chromecast pelo computador:</b> no Chrome, menu ⋮ › Transmitir › escolha a TV. A aba aparece na TV e os celulares entram pelo QR.</span></li>
+        <li class="step"><b>3</b><span><b>Chromecast pelo Android:</b> abra as configurações rápidas › Transmitir tela, e abra o Tributo. Ou ligue o computador na TV com um cabo HDMI.</span></li>
+      </ol>
+      <div class="flex flex-wrap gap-2"><button id="b-castclose" class="btn flex-1">Entendi</button></div>
+      <p class="m-0 text-xs text-suave">Se este aparelho já está ligado na TV (cabo HDMI ou espelhando a tela), é só tocar em Entendi: o QR code já está na tela.</p>
+    </div>
+  </div>
+
   <div id="unlock" class="absolute inset-0 grid place-items-center bg-palco/95 p-5" hidden>
     <div class="card grid justify-items-center gap-3 text-center">
       <button id="b-unlock" class="btn big">Ativar som da TV</button>
@@ -94,10 +162,21 @@
 <footer id="bar" class="grid grid-cols-[auto_auto_1fr] items-center gap-x-3 gap-y-2 border-t border-white/10 px-3 py-2 sm:flex sm:px-4">
   <button id="b-play" class="round" title="Tocar ou pausar (espaço)" aria-label="Tocar ou pausar">▶</button>
   <button id="b-restart" class="ghost px-3 sm:px-4" title="Recomeçar (R)">Recomeçar</button>
+  <button id="b-chat" class="ghost px-3 sm:px-4" title="Conversa da sala" hidden>Conversa</button>
   <span id="clock" class="justify-self-end text-sm tabular-nums text-suave sm:order-last">0:00</span>
   <div id="progress" class="col-span-3 h-1.5 overflow-hidden rounded bg-palco-2 sm:min-w-[120px] sm:flex-1"><div id="progress-fill" class="h-full w-0 bg-rosa"></div></div>
   <span class="col-span-3 flex items-center justify-center gap-1.5 text-sm text-suave sm:col-span-1">Letra <button class="mini" data-shift="-50" aria-label="Letra mais cedo">−</button><b id="shift-v" class="min-w-[64px] text-center tabular-nums text-tinta">0 ms</b><button class="mini" data-shift="50" aria-label="Letra mais tarde">+</button></span>
 </footer>
+<form id="chat-bar" class="flex flex-wrap items-center gap-2 border-t border-white/10 bg-palco-2 px-3 py-2 sm:px-4" hidden>
+  <input id="chat-in" class="field min-w-0 flex-1" maxlength="140" placeholder="Mande uma mensagem para a sala" enterkeyhint="send" aria-label="Mensagem para a sala">
+  <button class="btn">Enviar</button>
+  <span class="flex gap-1">
+    <button type="button" class="mini text-lg" data-react="palmas" aria-label="Aplausos">👏</button>
+    <button type="button" class="mini text-lg" data-react="amei" aria-label="Amei">❤️</button>
+    <button type="button" class="mini text-lg" data-react="fogo" aria-label="Arrasou">🔥</button>
+    <button type="button" class="mini text-lg" data-react="risos" aria-label="Risos">😂</button>
+  </span>
+</form>
 
 <aside id="panel" class="fixed inset-y-0 right-0 z-10 w-full overflow-auto border-l border-white/10 bg-palco-3 px-4 pb-7 shadow-[-20px_0_40px_rgba(0,0,0,.4)] sm:w-[440px] sm:px-5" hidden>
   <div class="sticky top-0 z-[1] flex gap-1 bg-palco-3 py-3">
@@ -112,6 +191,14 @@
     <h3 class="h3">Fila de músicas</h3>
     <ul id="queue" class="m-0 grid list-none gap-1.5 p-0"></ul>
     <p id="queue-empty" class="muted small">Ninguém pediu música ainda. Enquanto uma toca, o que for escolhido aqui ou pelo celular entra na fila e começa sozinho depois do resultado.</p>
+
+    <h3 class="h3">Sugestões</h3>
+    <div id="sugg" class="flex flex-wrap gap-1.5"></div>
+    <p class="muted small mt-1">Toque para buscar a versão karaokê no YouTube.</p>
+
+    <h3 class="h3">Já cantadas aqui</h3>
+    <ul id="played" class="m-0 grid list-none gap-1.5 p-0"></ul>
+    <p id="played-empty" class="muted small">As músicas que vocês cantarem ficam aqui, com quantas vezes e o recorde, para repetir com um toque.</p>
 
     <h3 class="h3">Biblioteca</h3>
     <ul id="library" class="m-0 grid list-none gap-1.5 p-0"></ul>
@@ -171,6 +258,11 @@
     <h3 class="h3">Captação</h3>
     <label class="check"><input id="c-echo" type="checkbox" checked> Cancelar eco (ajuda quando o som sai do mesmo aparelho)</label>
     <label class="label">Sensibilidade <input id="r-gate" type="range" min="2" max="40" value="12" aria-label="Sensibilidade"></label>
+
+    <h3 class="h3">Histórico</h3>
+    <ul id="hist" class="m-0 grid list-none gap-1.5 p-0"></ul>
+    <p id="hist-empty" class="muted small">Depois de cada música, a nota de cada cantor fica guardada aqui, só neste aparelho.</p>
+    <button id="b-histclear" class="ghost mt-2 w-full text-sm" hidden>Apagar o histórico deste aparelho</button>
   </section>
 
   <section data-pane="ajustes" hidden>
@@ -224,6 +316,11 @@
       </ul>
     </details>
 
+    <h3 class="h3">Instalar</h3>
+    <p class="muted small mb-2">Instalado, o Tributo ganha um ícone, abre em tela cheia e carrega mesmo com internet ruim.</p>
+    <button id="b-install" class="btn w-full" hidden>Instalar o Tributo neste aparelho</button>
+    <p id="install-info" class="muted small">No celular, use o menu do navegador e "Adicionar à tela inicial". No computador, o ícone de instalar aparece na barra de endereço.</p>
+
     <h3 class="h3">Voltar ao padrão</h3>
     <p class="muted small mb-2">Atraso do microfone 150 ms, do celular 350 ms, letra sem ajuste, dificuldade Normal e melodia guia em 60%. Cantores e chave do YouTube continuam como estão.</p>
     <button id="b-reset" class="ghost w-full">Voltar os ajustes ao padrão</button>
@@ -240,6 +337,7 @@
 <script src="js/scoring.js"></script>
 <script src="js/media.js"></script>
 <script src="js/lane.js"></script>
+<script src="js/history.js"></script>
 <script src="vendor/peerjs.min.js"></script>
 <script src="js/link.js"></script>
 <script src="js/voice.js"></script>

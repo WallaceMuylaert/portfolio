@@ -19,6 +19,19 @@ o serviço público do PeerJS só apresenta um aparelho ao outro).
 
 Com o servidor de casa rodando, a sala continua pelo Wi-Fi, como antes.
 
+## Do jeito que a sala usa (testado em casa)
+
+| O que | Como funciona |
+|---|---|
+| **Tela de entrada** | Três caminhos: *Cantar agora*, *Festa na TV* e *Entrar numa sala* (com "Estou junto" ou "Estou longe"). O logo volta para ela. |
+| **Levar para a TV** | Com Chromecast, o Chrome abre o Tributo direto na TV (Presentation API) e o celular vira controle e microfone, no estilo Just Dance. Sem Chromecast, mostra o passo a passo (navegador da Smart TV, transmitir aba ou HDMI). |
+| **Celular em abas** | Cantar, Músicas, Conversa e Controle, como num app. O ajuste de atraso fica escondido em "Ajuste fino". |
+| **Guia de nota** | No celular de quem canta: a nota que é para cantar agora, a nota em que você está e uma seta (▲ suba, ▼ desça, ✓ certo). Vale qualquer oitava. |
+| **Ponteiro estável** | Filtro com histerese (entra com confiança 0,8, fica com 0,6), segura 120 ms nas consoantes, corrige erro de oitava e tira a mediana de 5 leituras. Em 6 s de canto simulado: 55 cortes viraram 0 e o tremido caiu de 1,4 para 0,07 semitom. |
+| **Conversa e reações** | Mensagens de até 140 letras e 👏❤️🔥😂. A TV confere, carimba o nome e repassa; na tela elas sobem e somem. Limite de uma por 0,6 s por pessoa. |
+| **Já cantadas e sugestões** | A TV guarda as últimas 40 músicas (vezes e recorde) e manda para os celulares. Um toque repete. As sugestões viram busca no YouTube. |
+| **Uma chave só** | O celular pede a busca para a TV, que usa a chave dela. Ninguém precisa colar a chave no celular. |
+
 ## Recursos de karaokê de verdade
 
 - **Voz na caixa:** quem canta pelo celular sai no alto-falante da TV ou do notebook,
@@ -33,6 +46,16 @@ Com o servidor de casa rodando, a sala continua pelo Wi-Fi, como antes.
   guia e arquivos do computador; o YouTube não deixa mexer no som.
 - **Tirar a voz original** de arquivos do computador (cancelamento do centro do estéreo).
 - **Aplausos no fim**, sintetizados, mais fortes quanto maior a nota.
+
+## App instalável e histórico
+
+- **PWA:** `manifest.webmanifest` (TV e PC) e `manifest-mic.webmanifest` (celular, abre
+  direto no microfone), ícones em `public/icons` e `sw.js`. O service worker guarda o app
+  no aparelho (stale-while-revalidate), busca as músicas na rede primeiro e nunca guarda
+  `api/`, a sala nem o YouTube. Para soltar uma versão nova do cache, mude `VERSION`.
+- **Histórico:** `js/history.js` grava cada rodada no IndexedDB do aparelho (a TV guarda a
+  sala toda). O resultado mostra recorde ou evolução desde a última vez, e em Cantores
+  aparece o recorde, a média recente e se cada um está subindo.
 
 ## Detecção de tom fora da tela (AudioWorklet + WebAssembly SIMD)
 
