@@ -133,7 +133,7 @@
         onPitch: (p) => {
           myMidi = p.midi;
           $('meter-fill').style.width = Math.min(100, p.rms * 400) + '%';
-          $('m-note').textContent = p.midi === null ? '—' : K.Pitch.midiName(p.midi);
+          $('m-note').textContent = p.midi === null ? '—' : K.Pitch.noteName(p.midi);
           if (link && singing) link.send({ type: 'p', m: p.midi === null ? null : Math.round(p.midi * 100) / 100, r: Math.round(p.rms * 1000) / 1000 });
         }
       });
@@ -180,8 +180,8 @@
     if (!show) return;
     const n = noteNow();
     const target = n ? n.midi + tv.key : null;
-    $('m-target').textContent = target === null ? 'pausa' : K.Pitch.midiName(target);
-    $('m-now').textContent = myMidi === null ? '—' : K.Pitch.midiName(myMidi);
+    $('m-target').textContent = target === null ? 'pausa' : K.Pitch.noteName(target);
+    $('m-now').textContent = myMidi === null ? '—' : K.Pitch.noteName(myMidi);
     const arrow = $('m-arrow');
     if (target === null || myMidi === null || (n && n.type === 'rap')) { arrow.textContent = '·'; arrow.className = 'font-disp text-4xl font-extrabold text-suave'; return; }
     // qualquer oitava vale: compara dentro da mesma oitava

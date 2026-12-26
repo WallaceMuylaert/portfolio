@@ -29,7 +29,7 @@
     if (midi === null) { tr.push({ t, y: null }); return; }
     if (target !== undefined && target !== null) this.last.set(pid, target);
     const ref = this.last.has(pid) ? this.last.get(pid) : (this.lo + this.hi) / 2;
-    tr.push({ t, y: K.Scoring.foldTo(midi, ref), hit });
+    tr.push({ t, y: K.Scoring.foldTo(midi, ref), hit, midi });
     if (tr.length > 600) tr.splice(0, 200);
   };
 
@@ -62,6 +62,25 @@
       g.beginPath(); g.moveTo(0, Y(m)); g.lineTo(w, Y(m)); g.stroke();
     }
 
+    // régua à esquerda: nome das notas (Dó, Ré, Mi...). Em cima é agudo, embaixo é grave.
+    const fs = Math.max(10, Math.min(15, row * 0.9));
+    g.font = '600 ' + fs + 'px Inter, system-ui, sans-serif';
+    g.textBaseline = 'middle';
+    g.textAlign = 'left';
+    // com pouco espaço, pula o nome que ficaria colado no anterior (Mi/Fá e Si/Dó ficam a meio tom)
+    const step = row >= fs * 1.5 ? [0, 2, 4, 5, 7, 9, 11] : row * 2 >= fs ? [0, 2, 4, 7, 9] : [0, 4, 7];
+    for (let m = Math.ceil(lo); m <= Math.floor(hi); m++) {
+      const pc = (((m + (this.key || 0)) % 12) + 12) % 12;
+      if (!step.includes(pc)) continue;
+      g.fillStyle = pc === 0 ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.30)';
+      g.fillText(K.Pitch.noteName(m + (this.key || 0)), 6, Y(m));
+    }
+    g.font = '700 11px Inter, system-ui, sans-serif';
+    g.fillStyle = 'rgba(255,255,255,0.4)';
+    g.textAlign = 'right';
+    g.textBaseline = 'top'; g.fillText('▲ agudo', cx - 8, 4);
+    g.textBaseline = 'bottom'; g.fillText('▼ grave', cx - 8, h - 2);
+
     // notas alvo
     const barH = Math.max(8, Math.min(22, row * 0.9));
     for (const n of this.song.notes) {
@@ -84,6 +103,20 @@
         g.fillStyle = golden ? '#ffc83c' : f.color;
         g.fillRect(x0, y, bw * f.ratio, barH);
         g.restore();
+      }
+      // nome da nota dentro da barra, quando cabe
+      if (bw > 30) {
+        const nm = K.Pitch.noteName(n.midi + (this.key || 0));
+        g.textAlign = 'left';
+        if (barH >= 14) { // dentro da barra
+          g.font = '700 ' + Math.min(13, barH - 3) + 'px Inter, system-ui, sans-serif';
+          g.textBaseline = 'middle'; g.fillStyle = 'rgba(0,0,0,0.75)';
+          g.fillText(nm, x0 + 8, y + barH / 2 + 0.5);
+        } else { // barra fina: em cima dela
+          g.font = '700 11px Inter, system-ui, sans-serif';
+          g.textBaseline = 'bottom'; g.fillStyle = golden ? 'rgba(255,200,60,0.9)' : 'rgba(255,255,255,0.7)';
+          g.fillText(nm, x0 + 4, y - 1);
+        }
       }
     }
 
@@ -111,6 +144,13 @@
         g.fillStyle = p.color;
         g.beginPath(); g.arc(cx, y, last.hit ? 8 : 6, 0, Math.PI * 2); g.fill();
         if (last.hit) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
+        // a nota que a pessoa está cantando, ao lado da bolinha
+        if (last.midi !== undefined && last.midi !== null) {
+          g.font = '700 13px Inter, system-ui, sans-serif';
+          g.textAlign = 'left'; g.textBaseline = 'middle';
+          g.fillStyle = p.color;
+          g.fillText(K.Pitch.noteName(last.midi + (this.key || 0)), cx + 12, y);
+        }
       }
     }
 

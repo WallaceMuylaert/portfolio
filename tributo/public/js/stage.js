@@ -1313,6 +1313,7 @@
     // a faixa mostra o trecho que a voz está cantando agora (atraso do 1º cantor)
     const p0 = S.players.find((p) => p.scorer) || S.players[0];
     const lat = !p0 ? S.lat.local : p0.scorer ? p0.scorer.lag * 1000 : latOf(p0);
+    S.lane.key = S.key && S.media && S.media.setKey ? S.key : 0; // nomes das notas no tom em que toca
     S.lane.draw(t - lat / 1000, S.players, fillOf);
     S.lyrics.update(t);
     if (ts - lastBoard > 120) { lastBoard = ts; renderBoard(false); }
