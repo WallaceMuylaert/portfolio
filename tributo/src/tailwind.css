@@ -223,3 +223,4 @@ body.tv #top, body.tv #bar { display: none; }
 #library details.cred a { color: rgb(var(--rosa2)); }
 /* música do acervo sem vídeo: a capa pequena no centro, sobre o fundo do tema */
 #media video.audio-only { object-fit: scale-down; opacity: .35; }
+.sugg-g { flex-basis: 100%; margin: 6px 0 0; font-size: .75rem; font-weight: 700; color: rgb(var(--suave)); text-transform: uppercase; letter-spacing: .06em; }

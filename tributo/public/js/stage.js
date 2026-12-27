@@ -652,8 +652,22 @@
   // ---------- já cantadas e sugestões ----------
   // A TV lembra o que a sala cantou (quantas vezes e o recorde), e os celulares
   // veem a mesma lista. As sugestões são clássicos de karaokê que viram busca no YouTube.
-  const SUGGESTIONS = ['Evidências', 'Garçom', 'Fio de Cabelo', 'Pais e Filhos', 'Exagerado', 'Sozinho', 'Mulher de Fases',
-    'Ainda Gosto Dela', 'Bohemian Rhapsody', 'Shallow', 'I Will Survive', 'Dancing Queen'];
+  // "Título|Artista": o botão mostra o título e a busca leva os dois, para achar a música certa
+  const SUGGESTIONS = [
+    { g: 'Brasil', q: ['Evidências|Chitãozinho e Xororó', 'Garçom|Reginaldo Rossi', 'Fio de Cabelo|Chitãozinho e Xororó', 'Pais e Filhos|Legião Urbana',
+      'Tempo Perdido|Legião Urbana', 'Eduardo e Mônica|Legião Urbana', 'Exagerado|Cazuza', 'Sozinho|Caetano Veloso', 'Mulher de Fases|Raimundos',
+      'Ainda Gosto Dela|Skank', 'Anunciação|Alceu Valença', 'Sina|Djavan', 'Oceano|Djavan', 'Trem-Bala|Ana Vilela', 'Deixa a Vida Me Levar|Zeca Pagodinho',
+      'Ainda Bem|Marisa Monte', 'Velha Infância|Tribalistas', 'É o Amor|Zezé Di Camargo e Luciano', 'Meteoro|Luan Santana', 'Leilão|César Menotti e Fabiano',
+      'Cuida Bem Dela|Henrique e Juliano', 'Medo Bobo|Maiara e Maraisa', 'Asa Branca|Luiz Gonzaga', 'Aquarela|Toquinho', 'Chão de Giz|Zé Ramalho',
+      'Como Uma Onda|Lulu Santos', 'Lanterna dos Afogados|Os Paralamas do Sucesso', 'Primeiros Erros|Capital Inicial', 'Malandragem|Cássia Eller',
+      'Fico Assim Sem Você|Adriana Calcanhotto'] },
+    { g: 'Internacional', q: ['Bohemian Rhapsody|Queen', 'Shallow|Lady Gaga', 'I Will Survive|Gloria Gaynor', 'Dancing Queen|ABBA',
+      "Don't Stop Believin'|Journey", "Livin' on a Prayer|Bon Jovi", 'Sweet Caroline|Neil Diamond', 'I Want It That Way|Backstreet Boys', 'Wonderwall|Oasis',
+      'Billie Jean|Michael Jackson', 'Someone Like You|Adele', 'Rolling in the Deep|Adele', 'Perfect|Ed Sheeran', 'Shape of You|Ed Sheeran',
+      'My Heart Will Go On|Celine Dion', 'I Will Always Love You|Whitney Houston', 'Total Eclipse of the Heart|Bonnie Tyler', 'Hotel California|Eagles',
+      'Let It Be|The Beatles', 'Hey Jude|The Beatles', 'Imagine|John Lennon', 'Believer|Imagine Dragons', 'Shake It Off|Taylor Swift',
+      'Uptown Funk|Bruno Mars', 'Careless Whisper|George Michael', 'Girls Just Want to Have Fun|Cyndi Lauper'] }
+  ];
   function playedList() { const l = store.get('played', []); return Array.isArray(l) ? l : []; }
   function savePlayed() {
     const c = S.current;
@@ -690,10 +704,15 @@
   function renderSugg() {
     const box = $('sugg');
     box.innerHTML = '';
-    SUGGESTIONS.forEach((q) => {
-      const b = el('button', 'mini', q);
-      b.onclick = () => { $('i-ytq').value = q; $('c-karaoke').checked = true; $('yt-form').requestSubmit(); };
-      box.appendChild(b);
+    SUGGESTIONS.forEach((grp) => {
+      box.appendChild(el('p', 'sugg-g', grp.g));
+      grp.q.forEach((q) => {
+        const [title, artist] = q.split('|');
+        const b = el('button', 'mini', title);
+        b.title = title + ' · ' + artist;
+        b.onclick = () => { $('i-ytq').value = title + ' ' + artist; $('c-karaoke').checked = true; $('yt-form').requestSubmit(); $('i-ytq').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+        box.appendChild(b);
+      });
     });
   }
   // lista para os celulares (já cantadas + sugestões)
