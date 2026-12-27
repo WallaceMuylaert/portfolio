@@ -414,6 +414,13 @@
       }
     } catch (e) {
       if (gen !== mediaGen) return;
+      const alt = kind === 'youtube' && ALT_VIDEO[arg];
+      if (alt) {
+        toast('Esse vídeo não abriu. Tentando outra versão…', 4000);
+        if (S.current && S.current.youtube === arg) S.current.youtube = alt;
+        S.youtube = alt;
+        return pickMedia('youtube', alt);
+      }
       showStart(e.message);
       if (kind === 'youtube' && S.song) toast('Dá para cantar com a faixa guia: Músicas › Outras fontes.', 6000);
       return;
@@ -654,6 +661,9 @@
   // A TV lembra o que a sala cantou (quantas vezes e o recorde), e os celulares
   // veem a mesma lista. As sugestões são clássicos de karaokê que viram busca no YouTube.
   const SUGGESTIONS = K.Sugestoes || []; // dados em js/sugestoes.js
+  // vídeo reserva de cada "Toque e cante", se o primeiro não deixar tocar incorporado
+  const ALT_VIDEO = {};
+  SUGGESTIONS.forEach((g) => (g.p || []).forEach((v) => { if (v.ids && v.ids[1]) ALT_VIDEO[v.ids[0]] = v.ids[1]; }));
   function playedList() { const l = store.get('played', []); return Array.isArray(l) ? l : []; }
   function savePlayed() {
     const c = S.current;
@@ -669,6 +679,10 @@
     renderPlayed();
     renderSugg();
     sendLib();
+    // lista compartilhada: só vídeos do YouTube, só a TV da sala, e se estiver ligado em Ajustes
+    if (c.youtube && !S.guest && store.get('nuvem.on', true) && K.Nuvem) {
+      K.Nuvem.registrar(c.youtube, best).then(() => loadShared(true)).catch(() => {});
+    }
   }
   function itemOf(x) { return x.file ? { file: x.file, youtube: x.youtube, title: x.title } : { youtube: x.youtube, keepNotes: x.keepNotes, title: x.title }; }
   function renderPlayed() {
@@ -707,10 +721,26 @@
       const extra = playedArtists().filter((n) => { const k = n.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
       art.a = extra.concat(art.a).slice(0, 80);
     }
-    return trendGroups.concat(base);
+    const first = base.filter((g) => g.p), rest = base.filter((g) => !g.p);
+    return first.concat(trendGroups, sharedGroup ? [sharedGroup] : [], rest);
+  }
+  // músicas mais cantadas em qualquer Tributo (lista compartilhada no Cloudflare)
+  let sharedGroup = null;
+  async function loadShared(force) {
+    if (!K.Nuvem) return;
+    try {
+      const l = await K.Nuvem.lista(force);
+      sharedGroup = l && l.length ? { g: 'Mais cantadas no Tributo', v: l.slice(0, 80).map((m) => ({ id: m.id, t: m.titulo || 'Vídeo do YouTube', c: m.canal, n: m.vezes, r: m.recorde })) } : null;
+      const info = $('nuvem-info');
+      if (info) info.textContent = l ? 'Ligada: ' + (l.total || l.length) + (l.total === 1 ? ' música' : ' músicas') + ' na lista.' : 'Ainda sem servidor: a lista aparece quando o endereço estiver salvo.';
+      renderSugg(); sendLib();
+    } catch (e) {
+      const info = $('nuvem-info');
+      if (info) info.textContent = e.message;
+    }
   }
   async function loadTrending() {
-    if (!K.YTSearch.getKey()) return;
+    if (!K.YTSearch.getKey() && !(await K.YTSearch.serverKey())) return;
     try {
       const [br, us] = await Promise.all([K.YTSearch.trending('BR'), K.YTSearch.trending('US')]);
       trendGroups = [];
@@ -725,9 +755,9 @@
     box.innerHTML = '';
     suggGroups().forEach((grp) => {
       // cada grupo abre e fecha; lembra quais ficaram abertos
-      const n = (grp.a || grp.q || []).length;
+      const n = (grp.a || grp.q || grp.v || grp.p || []).length;
       const d = el('details', 'sugg-grp');
-      d.open = suggOpen.has(grp.g) || (!suggTouched.has(grp.g) && /^(Em alta|Artistas)/.test(grp.g));
+      d.open = suggOpen.has(grp.g) || (!suggTouched.has(grp.g) && /^(Toque e cante|Em alta|Artistas|Mais cantadas)/.test(grp.g));
       d.ontoggle = () => { suggTouched.add(grp.g); if (d.open) suggOpen.add(grp.g); else suggOpen.delete(grp.g); };
       const sum = el('summary', 'sugg-g', grp.g);
       sum.appendChild(el('small', '', ' ' + n));
@@ -741,6 +771,18 @@
         b.onclick = () => { $('i-ytq').value = name; $('c-karaoke').checked = true; $('yt-form').requestSubmit(); $('i-ytq').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
         items.appendChild(b);
       });
+      (grp.p || []).forEach((v) => {
+        const b = el('button', 'mini play', v.t);
+        b.title = v.t + ' · ' + v.a + ' (toca direto)';
+        b.onclick = () => { const title = v.t + ' · ' + v.a; if (S.guest) { closePanel(); guestLoad({ youtube: v.ids[0], keepNotes: true, title }); } else request({ youtube: v.ids[0], keepNotes: true, title }); };
+        items.appendChild(b);
+      });
+      (grp.v || []).forEach((v) => {
+        const b = el('button', 'mini shared', v.t);
+        b.title = (v.c ? v.c + ' · ' : '') + 'cantada ' + v.n + (v.n === 1 ? ' vez' : ' vezes') + (v.r ? ' · recorde ' + v.r : '');
+        b.onclick = () => { if (S.guest) { closePanel(); guestLoad({ youtube: v.id, keepNotes: true, title: v.t }); } else request({ youtube: v.id, keepNotes: true, title: v.t }); };
+        items.appendChild(b);
+      });
       (grp.q || []).forEach((q) => {
         const [title, artist] = q.split('|');
         const b = el('button', 'mini', title);
@@ -751,10 +793,19 @@
     });
   }
   // lista para os celulares (já cantadas + sugestões)
+  // o canal P2P recusa mensagens acima de ~16 KB, então a lista vai em partes:
+  // 'lib' (já cantadas + começo do acervo), 'libmore' (resto do acervo) e um 'sugg' por grupo
+  let libGen = 0;
   function sendLib() {
     if (!S.link || S.guest) return;
-    S.link.send({ type: 'lib', sugg: suggGroups(), played: playedList().slice(0, 12).map((x) => ({ k: x.k, title: x.title, count: x.count, best: x.best })),
-      acervo: (K.meu || []).slice(0, 300).concat((K.library || []).slice(0, 60)).map((s) => ({ file: s.file, title: s.title, artist: s.artist || '', license: s.license || '', karaoke: !!s.karaoke })) });
+    const gen = ++libGen;
+    const acervo = (K.meu || []).slice(0, 300).concat((K.library || []).slice(0, 60))
+      .map((s) => ({ file: s.file, title: String(s.title || '').slice(0, 80), artist: String(s.artist || '').slice(0, 60), license: String(s.license || '').slice(0, 30), karaoke: !!s.karaoke }));
+    const groups = suggGroups().map((g) => g.v ? Object.assign({}, g, { v: g.v.slice(0, 60).map((v) => Object.assign({}, v, { t: String(v.t).slice(0, 90), c: String(v.c || '').slice(0, 40) })) }) : g);
+    const CH = 40;
+    S.link.send({ type: 'lib', gen, groups: groups.length, played: playedList().slice(0, 12).map((x) => ({ k: x.k, title: x.title, count: x.count, best: x.best })), acervo: acervo.slice(0, CH) });
+    for (let i = CH; i < acervo.length; i += CH) S.link.send({ type: 'libmore', gen, acervo: acervo.slice(i, i + CH) });
+    groups.forEach((grp, i) => S.link.send({ type: 'sugg', gen, i, grp }));
   }
   // o celular pede uma busca e a TV faz com a chave dela (só a TV precisa da chave)
   async function remoteSearch(msg) {
@@ -1900,6 +1951,18 @@
     renderPlayed();
     renderSugg();
     loadTrending();
+    loadShared();
+    setInterval(() => loadShared(true), 10 * 60e3);
+    K.Nuvem && K.Nuvem.api().then((u) => { $('i-nuvem').value = u || ''; });
+    $('c-nuvem').checked = store.get('nuvem.on', true);
+    $('c-nuvem').onchange = (e) => store.set('nuvem.on', e.target.checked);
+    $('b-nuvem').onclick = () => {
+      const raw = $('i-nuvem').value.trim();
+      const v = K.Nuvem.setApi(raw);
+      if (raw && !v) { $('nuvem-info').textContent = 'Esse endereço não parece certo. Ele começa com https://'; return; }
+      $('nuvem-info').textContent = v ? 'Endereço salvo neste navegador. Conferindo…' : 'Voltou para o endereço padrão.';
+      loadShared(true);
+    };
     $('b-cast').hidden = TV || !!S.guest || S.preview;
     setLatency('local', S.lat.local);
     updateShiftUi();

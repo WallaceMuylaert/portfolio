@@ -120,7 +120,14 @@
       if (msg.ended) $('m-line').textContent = 'Fim da música!';
       updateVoice();
     } else if (msg.type === 'lib') {
-      renderLib(msg);
+      lib = { gen: msg.gen, acervo: Array.isArray(msg.acervo) ? msg.acervo : [], played: msg.played, groups: [] };
+      renderLib({ acervo: lib.acervo, played: lib.played, sugg: [] });
+    } else if (msg.type === 'libmore' && lib && msg.gen === lib.gen && Array.isArray(msg.acervo)) {
+      lib.acervo = lib.acervo.concat(msg.acervo).slice(0, 600);
+      library(lib.acervo);
+    } else if (msg.type === 'sugg' && lib && msg.gen === lib.gen && msg.i >= 0 && msg.i < 20) {
+      lib.groups[msg.i] = msg.grp;
+      renderLib({ acervo: null, played: lib.played, sugg: lib.groups.filter(Boolean) });
     } else if (msg.type === 'results' && msg.to === myId) {
       if (pendingSearch) { pendingSearch(msg); pendingSearch = null; }
     } else if (msg.type === 'line' && msg.to === myId) {
@@ -328,21 +335,22 @@
   }
   // já cantadas e sugestões, que a TV manda
   const suggOpen = new Set(), suggTouched = new Set();
+  let lib = null;
   function renderLib(m) {
     if (Array.isArray(m.acervo)) library(m.acervo);
     const sg = $('m-sugg');
     sg.innerHTML = '';
     (Array.isArray(m.sugg) ? m.sugg : []).slice(0, 14).forEach((grp) => {
-      if (!grp || !(Array.isArray(grp.q) || Array.isArray(grp.a))) return;
+      if (!grp || !(Array.isArray(grp.q) || Array.isArray(grp.a) || Array.isArray(grp.v) || Array.isArray(grp.p))) return;
       const name = String(grp.g || '').slice(0, 30);
       const d = document.createElement('details');
       d.className = 'sugg-grp';
-      d.open = suggOpen.has(name) || (!suggTouched.has(name) && /^(Em alta|Artistas)/.test(name));
+      d.open = suggOpen.has(name) || (!suggTouched.has(name) && /^(Toque e cante|Em alta|Artistas|Mais cantadas)/.test(name));
       d.ontoggle = () => { suggTouched.add(name); if (d.open) suggOpen.add(name); else suggOpen.delete(name); };
       const h = document.createElement('summary');
       h.className = 'sugg-g';
       h.textContent = name;
-      const c = document.createElement('small'); c.textContent = ' ' + (grp.a || grp.q).length;
+      const c = document.createElement('small'); c.textContent = ' ' + (grp.a || grp.q || grp.v || grp.p).length;
       h.appendChild(c);
       d.appendChild(h);
       const items = document.createElement('div');
@@ -354,6 +362,24 @@
         b.className = 'mini artist';
         b.textContent = String(name).slice(0, 40);
         b.onclick = () => { $('m-ytq').value = b.textContent; $('c-karaoke').checked = true; $('m-ytform').requestSubmit(); $('m-ytq').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+        items.appendChild(b);
+      });
+      (Array.isArray(grp.p) ? grp.p : []).slice(0, 80).forEach((v) => {
+        const id = v && Array.isArray(v.ids) ? String(v.ids[0] || '') : '';
+        if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return;
+        const b = document.createElement('button');
+        b.className = 'mini play';
+        b.textContent = String(v.t || '').slice(0, 60);
+        const title = b.textContent + ' · ' + String(v.a || '').slice(0, 60);
+        b.onclick = () => send({ type: 'load', youtube: id, keepNotes: true, title }, 'Pedido enviado para a TV.');
+        items.appendChild(b);
+      });
+      (Array.isArray(grp.v) ? grp.v : []).slice(0, 80).forEach((v) => {
+        if (!v || !/^[A-Za-z0-9_-]{11}$/.test(v.id)) return;
+        const b = document.createElement('button');
+        b.className = 'mini shared';
+        b.textContent = String(v.t || '').slice(0, 60);
+        b.onclick = () => send({ type: 'load', youtube: v.id, keepNotes: true, title: b.textContent }, 'Pedido enviado para a TV.');
         items.appendChild(b);
       });
       (Array.isArray(grp.q) ? grp.q : []).slice(0, 60).forEach((q) => {
