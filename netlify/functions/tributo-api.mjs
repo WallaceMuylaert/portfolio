@@ -62,7 +62,17 @@ export default async (req) => {
   if (rota === "yt-search" && req.method === "GET") {
     const q = String(url.searchParams.get("q") || "").trim().slice(0, 100);
     if (!q) return json({ items: [] });
-    return youtube("search", { part: "snippet", type: "video", videoEmbeddable: "true", maxResults: "12", q });
+    // cada busca gasta 100 das 10 mil unidades diárias da chave; a mesma busca fica guardada 7 dias
+    const chave = "busca/" + (await hash(q.toLowerCase().replace(/\s+/g, " ")));
+    const cache = getStore({ name: "tributo-busca" });
+    const salvo = await cache.get(chave, { type: "json" }).catch(() => null);
+    if (salvo && Date.now() - salvo.t < 7 * 864e5) return json({ items: salvo.items, cache: true }, 200, { "cache-control": "public, max-age=600" });
+    const r = await youtube("search", { part: "snippet", type: "video", videoEmbeddable: "true", maxResults: "20", q });
+    if (r.status === 200) {
+      const d = await r.clone().json();
+      await cache.setJSON(chave, { t: Date.now(), items: d.items }).catch(() => {});
+    }
+    return r;
   }
 
   if (rota === "yt-trending" && req.method === "GET") {
