@@ -1,0 +1,63 @@
+#TITLE:Capelinha de melão
+#ARTIST:Cantiga popular brasileira
+#LANGUAGE:Portuguese
+#GENRE:Cantiga de roda
+#BPM:104
+#GAP:2000
+: 0 2 7 Ca
+: 2 2 7 pe
+: 4 2 7 li
+: 6 2 9 nha 
+: 8 2 7 de 
+: 10 2 5 me
+: 12 3 4 lão 
+- 17
+: 20 2 7 É 
+: 22 2 7 de 
+: 24 2 9 São 
+: 26 2 7 Jo
+: 28 3 5 ão 
+- 33
+: 36 2 11 É 
+: 38 2 11 de 
+: 40 2 11 cra
+: 42 2 11 vo, 
+: 44 2 11 é 
+: 46 2 9 de 
+: 48 2 7 ro
+: 50 2 7 sa é 
+: 52 2 7 de 
+: 54 2 9 man
+: 56 2 7 je
+: 58 2 5 ri
+: 60 3 4 cão 
+- 65
+: 68 2 7 São 
+: 70 2 7 Jo
+: 72 2 7 ão 
+: 74 2 9 es
+: 76 2 7 tá 
+: 78 2 5 dor
+: 80 2 4 min
+: 82 3 7 do 
+- 87
+: 90 2 7 Não 
+: 92 2 7 me 
+: 94 2 9 ou
+: 96 2 7 ve 
+: 98 3 5 não 
+- 103
+: 106 2 11 A
+: 108 2 11 cor
+: 110 2 11 dai, 
+: 112 2 11 a
+: 114 2 11 cor
+: 116 2 9 dai, 
+: 118 2 7 a
+: 120 2 7 cor
+: 122 2 7 dai, 
+: 124 2 9 Jo
+: 126 2 7 ão 
+: 128 2 11 ~
+* 130 3 12 ~
+E

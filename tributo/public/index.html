@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1a0f14">
+<meta name="theme-color" content="#0b0d17">
+<script src="js/theme.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -27,7 +28,7 @@
   </nav>
 </header>
 
-<main id="stage" class="relative flex-1 overflow-hidden bg-[radial-gradient(120%_90%_at_50%_0%,#3a1e2a_0%,#1a0f14_70%)]">
+<main id="stage" class="relative flex-1 overflow-hidden bg-[radial-gradient(120%_90%_at_50%_0%,rgb(var(--palco-4))_0%,rgb(var(--palco))_70%)]">
   <div id="media" class="absolute inset-0"></div>
   <div id="shade" class="pointer-events-none absolute inset-0"></div>
   <canvas id="lane" class="pointer-events-none absolute inset-x-0 top-0 h-[46%] w-full sm:h-[40%]"></canvas>
@@ -63,8 +64,8 @@
         </div>
         <div class="flex flex-wrap justify-center gap-2 md:justify-start">
           <button id="b-bigplay" class="btn big">Cantar</button>
-          <button id="b-pick" class="ghost min-h-[60px] px-6 font-semibold tv:hidden">🎵 Trocar música</button>
-          <button id="b-cast" class="ghost min-h-[60px] px-6 font-semibold tv:hidden" hidden>📺 Levar para a TV</button>
+          <button id="b-pick" class="ghost min-h-[3.4rem] px-4 text-sm tv:hidden">🎵 Trocar música</button>
+          <button id="b-cast" class="ghost min-h-[3.4rem] px-4 text-sm tv:hidden" hidden>📺 Levar para a TV</button>
         </div>
         <p id="center-msg" class="m-0 text-sm text-suave tv:text-lg"></p>
       </div>
@@ -212,14 +213,24 @@
     <p id="queue-empty" class="muted small">Vazia. Escolha uma música enquanto outra toca e ela entra aqui; a próxima começa sozinha depois do resultado.</p>
 
     <h3 class="h3">Sugestões</h3>
-    <div id="sugg" class="flex flex-wrap gap-1.5"></div>
-    <p class="muted small mt-1">Toque para buscar a versão karaokê no YouTube.</p>
+    <div id="sugg" class="grid gap-1.5"></div>
+    <p class="muted small mt-1">Toque para buscar a versão karaokê no YouTube. Sem arquivo de notas, a pontuação mede a afinação.</p>
 
     <h3 class="h3">Já cantadas aqui</h3>
     <ul id="played" class="m-0 grid list-none gap-1.5 p-0"></ul>
     <p id="played-empty" class="muted small">As músicas que vocês cantarem ficam aqui, com quantas vezes e o recorde, para repetir com um toque.</p>
 
-    <h3 class="h3">Biblioteca</h3>
+    <h3 class="h3">Meu acervo <small id="meu-count" class="font-sans text-xs font-normal text-suave"></small></h3>
+    <p class="muted small mb-2">Músicas que vocês já têm no formato de karaokê UltraStar: o arquivo .txt de notas junto com o áudio ou o vídeo. Ficam guardadas só neste aparelho, tocam sem internet e não vão para nenhum site.</p>
+    <div class="flex flex-wrap gap-2">
+      <label class="file flex-1">Adicionar arquivos ou .zip<input id="f-meu" type="file" multiple accept=".txt,.zip,audio/*,video/*,image/*"></label>
+      <label class="file flex-1">Adicionar uma pasta<input id="f-meudir" type="file" multiple webkitdirectory></label>
+    </div>
+    <p id="meu-info" class="muted small mt-1" aria-live="polite"></p>
+    <ul id="meu-list" class="m-0 mt-2 grid list-none gap-1.5 p-0"></ul>
+
+    <h3 class="h3">Acervo livre <small id="acervo-count" class="font-sans text-xs font-normal text-suave"></small></h3>
+    <p class="muted small mb-2">Músicas com licença aberta ou em domínio público, com notas para pontuar. Toque em Créditos para ver o autor e a licença de cada uma.</p>
     <ul id="library" class="m-0 grid list-none gap-1.5 p-0"></ul>
 
     <details class="mt-6 rounded-xl border border-white/10 p-3"><summary class="font-semibold">Avançado: arquivo de notas, áudio do computador e faixa guia</summary>
@@ -279,6 +290,12 @@
   </section>
 
   <section data-pane="ajustes" hidden>
+    <h3 class="h3">Aparência</h3>
+    <p class="muted small mb-2">Cores do Tributo neste aparelho.</p>
+    <div id="themes" class="grid grid-cols-3 gap-2"></div>
+    <p class="muted small mb-2 mt-4">Tamanho de tudo na tela. "Automático" deixa compacto no notebook e maior na TV.</p>
+    <div id="sizes" class="seg !grid w-full grid-cols-4"></div>
+
     <h3 class="h3">Dificuldade</h3>
     <select id="s-level" class="field" aria-label="Dificuldade">
       <option value="facil">Fácil (2 semitons de folga)</option>
@@ -351,6 +368,8 @@
 <script src="js/media.js"></script>
 <script src="js/lane.js"></script>
 <script src="js/history.js"></script>
+<script src="js/meuacervo.js"></script>
+<script src="js/sugestoes.js"></script>
 <script src="vendor/peerjs.min.js"></script>
 <script src="js/link.js"></script>
 <script src="js/voice.js"></script>

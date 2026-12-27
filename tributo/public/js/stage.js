@@ -99,7 +99,8 @@
   // ---------- tela inicial ----------
   function showStart(msg) {
     $('c-title').textContent = S.song ? S.song.meta.title : (S.media ? 'Modo livre' : 'Escolha uma música');
-    $('c-artist').textContent = S.song ? (S.song.meta.artist || '') : (S.media ? 'Sem arquivo de notas: mede só a afinação' : '');
+    const lic = S.current && libEntry(S.current.file);
+    $('c-artist').textContent = S.song ? (S.song.meta.artist || '') + (lic && lic.license ? ' · ' + lic.license : '') : (S.media ? 'Sem arquivo de notas: mede só a afinação' : '');
     const ul = $('c-players');
     ul.innerHTML = '';
     S.players.forEach((p) => {
@@ -419,11 +420,17 @@
     }
     if (gen !== mediaGen) { media.destroy(); return; }
     S.media = media;
+    // música só de áudio (acervo): sem tela preta, o fundo do tema aparece com a capa
+    if (kind === 'file' && /^acervo\//.test(arg)) {
+      const v = $('media').querySelector('video');
+      const entry = S.current && libEntry(S.current.file);
+      if (v) { v.style.background = 'transparent'; if (entry && entry.cover) { v.poster = entry.cover; v.classList.add('audio-only'); } }
+    }
     if (!S.guest) S.key = 0; // música nova começa no tom original
     if (media.setNoVocal && S.noVocal) media.setNoVocal(true);
     if (media.setKey && S.key) media.setKey(S.key);
     updateKeyUi();
-    S.mediaKind = kind; S.mediaArg = kind === 'youtube' ? arg : '';
+    S.mediaKind = kind; S.mediaArg = kind === 'youtube' || (kind === 'file' && /^acervo\//.test(arg)) ? arg : '';
     S.media.onEnd = finish;
     if (!S.song) {
       // modo livre: sem melodia de referência
@@ -447,12 +454,18 @@
     const m = S.song.meta;
     if (S.youtube) return pickMedia('youtube', S.youtube);
     if (m.youtube) { S.youtube = m.youtube; return pickMedia('youtube', m.youtube); }
+    if (S.current && S.current.audio && S.current.file) { // áudio do acervo
+      const e = libEntry(S.current.file);
+      if (e && e.audio === S.current.audio) return pickMedia('file', S.current.audio);
+    }
     if (m.mp3 && S.server) return pickMedia('file', 'songs/' + encodeURIComponent(m.mp3));
     return pickMedia('synth');
   }
 
   async function loadFromUrl(url, yt, title) {
-    S.current = { file: url, youtube: yt || '', title: title || '' };
+    if (/^meu:/.test(url)) return loadMeu(url.slice(4));
+    const entry = libEntry(url);
+    S.current = { file: url, youtube: yt || '', title: title || '', audio: entry && entry.audio ? entry.audio : '' };
     let text;
     try {
       const r = await fetch(url, { cache: 'no-store' });
@@ -640,8 +653,7 @@
   // ---------- já cantadas e sugestões ----------
   // A TV lembra o que a sala cantou (quantas vezes e o recorde), e os celulares
   // veem a mesma lista. As sugestões são clássicos de karaokê que viram busca no YouTube.
-  const SUGGESTIONS = ['Evidências', 'Garçom', 'Fio de Cabelo', 'Pais e Filhos', 'Exagerado', 'Sozinho', 'Mulher de Fases',
-    'Ainda Gosto Dela', 'Bohemian Rhapsody', 'Shallow', 'I Will Survive', 'Dancing Queen'];
+  const SUGGESTIONS = K.Sugestoes || []; // dados em js/sugestoes.js
   function playedList() { const l = store.get('played', []); return Array.isArray(l) ? l : []; }
   function savePlayed() {
     const c = S.current;
@@ -655,6 +667,7 @@
       count: old.count + 1, best: Math.max(old.best || 0, S.song ? best : 0), last: Date.now() });
     store.set('played', list.slice(0, 40));
     renderPlayed();
+    renderSugg();
     sendLib();
   }
   function itemOf(x) { return x.file ? { file: x.file, youtube: x.youtube, title: x.title } : { youtube: x.youtube, keepNotes: x.keepNotes, title: x.title }; }
@@ -675,19 +688,73 @@
     });
     $('played-empty').hidden = list.length > 0;
   }
+  // as sugestões crescem sozinhas: "Em alta" vem do YouTube (Brasil e fora) e cada artista
+  // de um vídeo cantado aqui ("Artista - Música") entra na fileira de artistas
+  let trendGroups = [];
+  function playedArtists() {
+    const out = [];
+    playedList().forEach((x) => {
+      const m = String(x.title || '').replace(/\s*[([][^)\]]*[)\]]/g, '').match(/^(.+?)\s+[-–]\s+.+$/);
+      if (m && m[1].length <= 40 && !/karaok/i.test(m[1])) out.push(m[1].trim());
+    });
+    return out;
+  }
+  function suggGroups() {
+    const base = SUGGESTIONS.map((g) => Object.assign({}, g));
+    const art = base.find((g) => g.a);
+    if (art) {
+      const seen = new Set(art.a.map((n) => n.toLowerCase()));
+      const extra = playedArtists().filter((n) => { const k = n.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+      art.a = extra.concat(art.a).slice(0, 80);
+    }
+    return trendGroups.concat(base);
+  }
+  async function loadTrending() {
+    if (!K.YTSearch.getKey()) return;
+    try {
+      const [br, us] = await Promise.all([K.YTSearch.trending('BR'), K.YTSearch.trending('US')]);
+      trendGroups = [];
+      if (br.length) trendGroups.push({ g: 'Em alta no Brasil', q: br });
+      if (us.length) trendGroups.push({ g: 'Em alta lá fora', q: us });
+      if (trendGroups.length) { renderSugg(); sendLib(); }
+    } catch (e) { /* sem "em alta": fica a lista fixa */ }
+  }
+  const suggOpen = new Set(), suggTouched = new Set();
   function renderSugg() {
     const box = $('sugg');
     box.innerHTML = '';
-    SUGGESTIONS.forEach((q) => {
-      const b = el('button', 'mini', q);
-      b.onclick = () => { $('i-ytq').value = q; $('c-karaoke').checked = true; $('yt-form').requestSubmit(); };
-      box.appendChild(b);
+    suggGroups().forEach((grp) => {
+      // cada grupo abre e fecha; lembra quais ficaram abertos
+      const n = (grp.a || grp.q || []).length;
+      const d = el('details', 'sugg-grp');
+      d.open = suggOpen.has(grp.g) || (!suggTouched.has(grp.g) && /^(Em alta|Artistas)/.test(grp.g));
+      d.ontoggle = () => { suggTouched.add(grp.g); if (d.open) suggOpen.add(grp.g); else suggOpen.delete(grp.g); };
+      const sum = el('summary', 'sugg-g', grp.g);
+      sum.appendChild(el('small', '', ' ' + n));
+      d.appendChild(sum);
+      const items = el('div', 'sugg-items');
+      d.appendChild(items);
+      box.appendChild(d);
+      (grp.a || []).forEach((name) => {
+        const b = el('button', 'mini artist', name);
+        b.title = 'Buscar músicas de ' + name + ' em versão karaokê';
+        b.onclick = () => { $('i-ytq').value = name; $('c-karaoke').checked = true; $('yt-form').requestSubmit(); $('i-ytq').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+        items.appendChild(b);
+      });
+      (grp.q || []).forEach((q) => {
+        const [title, artist] = q.split('|');
+        const b = el('button', 'mini', title);
+        b.title = title + ' · ' + artist;
+        b.onclick = () => { $('i-ytq').value = title + ' ' + artist; $('c-karaoke').checked = true; $('yt-form').requestSubmit(); $('i-ytq').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+        items.appendChild(b);
+      });
     });
   }
   // lista para os celulares (já cantadas + sugestões)
   function sendLib() {
     if (!S.link || S.guest) return;
-    S.link.send({ type: 'lib', sugg: SUGGESTIONS, played: playedList().slice(0, 12).map((x) => ({ k: x.k, title: x.title, count: x.count, best: x.best })) });
+    S.link.send({ type: 'lib', sugg: suggGroups(), played: playedList().slice(0, 12).map((x) => ({ k: x.k, title: x.title, count: x.count, best: x.best })),
+      acervo: (K.meu || []).slice(0, 300).concat((K.library || []).slice(0, 60)).map((s) => ({ file: s.file, title: s.title, artist: s.artist || '', license: s.license || '', karaoke: !!s.karaoke })) });
   }
   // o celular pede uma busca e a TV faz com a chave dela (só a TV precisa da chave)
   async function remoteSearch(msg) {
@@ -710,6 +777,28 @@
   function welcome(show) {
     $('welcome').hidden = !show;
     document.body.classList.toggle('welcoming', !!show);
+  }
+
+  // ---------- aparência: tema e tamanho ----------
+  function renderLook() {
+    const T = K.Theme;
+    const box = $('themes');
+    box.innerHTML = '';
+    Object.keys(T.THEMES).forEach((k) => {
+      const b = el('button', 'swatch' + (T.theme === k ? ' on' : ''));
+      b.dataset.t = k;
+      b.appendChild(el('span', 'dots'));
+      b.appendChild(el('b', '', T.THEMES[k].name));
+      b.onclick = () => { T.setTheme(k); renderLook(); };
+      box.appendChild(b);
+    });
+    const sz = $('sizes');
+    sz.innerHTML = '';
+    Object.keys(T.SIZES).forEach((k) => {
+      const b = el('button', T.size === k ? 'on' : '', T.SIZES[k]);
+      b.onclick = () => { T.setSize(k); renderLook(); };
+      sz.appendChild(b);
+    });
   }
 
   // ---------- tour guiado ----------
@@ -1074,7 +1163,7 @@
     } else if (msg.type === 'load') {
       const by = (msg.from && S.audience.get(msg.from)) || (p && p.name) || 'um celular';
       const title = typeof msg.title === 'string' ? msg.title : '';
-      if (msg.file && /^songs\/[^/]+\.txt$/.test(msg.file)) request({ file: msg.file, youtube: typeof msg.youtube === 'string' ? msg.youtube : '', title, by });
+      if (msg.file && (/^songs\/[^/]+\.txt$/.test(msg.file) || /^acervo\/[a-z0-9-]+\/notas\.txt$/.test(msg.file) || /^meu:[a-z0-9]+$/.test(msg.file)) && libEntry(msg.file)) request({ file: msg.file, youtube: typeof msg.youtube === 'string' ? msg.youtube : '', title, by });
       else if (msg.youtube) {
         const id = K.UltraStar.youtubeId(msg.youtube);
         if (id) request({ youtube: id, keepNotes: !!msg.keepNotes, title, by });
@@ -1163,6 +1252,7 @@
     S.link.send({
       type: 'song', gen: S.songGen, text: S.song ? S.songText : '',
       kind: S.mediaKind, youtube: S.mediaKind === 'youtube' ? S.mediaArg : '',
+      audio: S.mediaKind === 'file' && S.current && S.current.audio === S.mediaArg ? S.mediaArg : '', // áudio do acervo: o convidado toca o mesmo
       title: S.song ? S.song.meta.title : 'Modo livre'
     });
   }
@@ -1277,7 +1367,9 @@
       if (typeof msg.text === 'string' && msg.text) { if (!setSong(msg.text)) return; }
       else S.song = null;
       const yt = msg.kind === 'youtube' ? K.UltraStar.youtubeId(msg.youtube || '') : '';
+      const audio = typeof msg.audio === 'string' && /^acervo\/[a-z0-9-]+\/audio\.m4a$/.test(msg.audio) ? msg.audio : '';
       if (yt) { S.youtube = yt; await pickMedia('youtube', yt); }
+      else if (audio && S.song) await pickMedia('file', audio);
       else if (S.song) {
         await pickMedia('synth');
         if (msg.kind === 'file') toast('A música da sala é um arquivo do computador de lá. Aqui toca a melodia das notas.', 6000);
@@ -1374,16 +1466,134 @@
     if (tab === 'cantores') renderHistory();
   }
 
+  // Acervo: músicas com licença aberta ou em domínio público, descritas num manifesto
+  // (acervo/catalog.json) com notas, áudio, capa e licença. Funciona sem servidor; as
+  // músicas do servidor de casa (api/songs), quando existe, entram junto.
   async function fillLibrary() {
     let songs = [];
     try {
+      const r = await fetch('acervo/catalog.json', { cache: 'no-cache' });
+      if (r.ok) songs = ((await r.json()).songs || []).filter((s) => s && typeof s.file === 'string');
+    } catch (e) { /* sem acervo */ }
+    try {
       const r = await fetch('api/songs', { cache: 'no-store' });
-      if (r.ok && /json/.test(r.headers.get('content-type') || '')) { songs = await r.json(); S.server = true; }
+      if (r.ok && /json/.test(r.headers.get('content-type') || '')) {
+        S.server = true;
+        (await r.json()).forEach((s) => { if (!songs.some((q) => q.file === s.file)) songs.push(Object.assign({ license: 'Do seu computador' }, s)); });
+      }
     } catch (e) { /* sem servidor */ }
-    if (!songs.length) songs = [{ file: 'songs/demo-acende-a-luz.txt', title: 'Acende a luz (demo)', artist: 'melodia de Beethoven, domínio público' }];
+    if (!songs.length) songs = [{ file: 'songs/demo-acende-a-luz.txt', title: 'Acende a luz (demo)', artist: 'melodia de Beethoven, domínio público', license: 'Domínio público' }];
     K.library = songs;
-    $('library').innerHTML = songs.map((s, i) => '<li><button data-i="' + i + '"><b>' + K.esc(s.title) + '</b><span>' +
-      K.esc(s.artist || '') + (s.youtube ? ' · YouTube' : '') + '</span></button></li>').join('');
+    const ul = $('library');
+    ul.innerHTML = '';
+    songs.forEach((s, i) => {
+      const li = el('li', 'acervo');
+      const b = el('button');
+      b.dataset.i = i;
+      const img = el(s.cover ? 'img' : 'span', 'capa');
+      if (s.cover) { img.src = s.cover; img.alt = ''; img.loading = 'lazy'; } else img.textContent = '♪';
+      const txt = el('span', 'txt');
+      txt.appendChild(el('b', '', s.title));
+      txt.appendChild(el('small', '', s.artist || ''));
+      const tags = el('span', 'tags');
+      tags.appendChild(el('i', 'lic', s.license || ''));
+      if (s.karaoke) tags.appendChild(el('i', 'kar', 'karaokê'));
+      if (!s.audio && !s.youtube && !s.mp3) tags.appendChild(el('i', '', 'melodia'));
+      txt.appendChild(tags);
+      b.appendChild(img); b.appendChild(txt);
+      li.appendChild(b);
+      if (s.credit || s.licenseUrl) {
+        const d = el('details', 'cred');
+        d.appendChild(el('summary', '', 'Créditos'));
+        const p = el('p', '', s.credit || '');
+        if (s.licenseUrl && /^https:\/\//.test(s.licenseUrl)) {
+          const a = el('a', '', ' Ver a licença');
+          a.href = s.licenseUrl; a.target = '_blank'; a.rel = 'noopener';
+          p.appendChild(a);
+        }
+        d.appendChild(p);
+        li.appendChild(d);
+      }
+      ul.appendChild(li);
+    });
+    $('acervo-count').textContent = songs.length + (songs.length === 1 ? ' música' : ' músicas');
+    sendLib();
+  }
+  function libEntry(file) { return (K.library || []).concat(K.meu || []).find((s) => s.file === file) || null; }
+
+  // ---------- Meu acervo (só neste aparelho) ----------
+  let meuUrls = [];
+  async function fillMeu() {
+    if (!K.MeuAcervo) return;
+    meuUrls.forEach((u) => URL.revokeObjectURL(u));
+    meuUrls = [];
+    const rows = await K.MeuAcervo.list();
+    K.meu = rows.map((r) => {
+      const cover = r.cover ? URL.createObjectURL(r.cover) : '';
+      if (cover) meuUrls.push(cover);
+      return { file: 'meu:' + r.id, id: r.id, title: r.title, artist: r.artist, license: 'Meu acervo', cover,
+        hasMedia: !!r.media, youtube: r.youtube, lang: r.lang };
+    });
+    const ul = $('meu-list');
+    ul.innerHTML = '';
+    K.meu.forEach((s) => {
+      const li = el('li', 'acervo');
+      const b = el('button');
+      b.dataset.meu = s.id;
+      const img = el(s.cover ? 'img' : 'span', 'capa');
+      if (s.cover) { img.src = s.cover; img.alt = ''; img.loading = 'lazy'; } else img.textContent = '♪';
+      const txt = el('span', 'txt');
+      txt.appendChild(el('b', '', s.title));
+      txt.appendChild(el('small', '', s.artist || ''));
+      const tags = el('span', 'tags');
+      if (s.lang) tags.appendChild(el('i', 'lic', s.lang));
+      tags.appendChild(el('i', s.hasMedia || s.youtube ? 'kar' : '', s.hasMedia ? 'com áudio' : s.youtube ? 'YouTube' : 'melodia'));
+      txt.appendChild(tags);
+      b.appendChild(img); b.appendChild(txt);
+      li.appendChild(b);
+      const del = el('button', 'del ghost', 'Apagar');
+      del.dataset.del = s.id;
+      del.title = 'Apagar "' + s.title + '" deste aparelho';
+      li.appendChild(del);
+      ul.appendChild(li);
+    });
+    $('meu-count').textContent = K.meu.length ? K.meu.length + (K.meu.length === 1 ? ' música' : ' músicas') : '';
+    if (!K.meu.length && !$('meu-info').textContent) $('meu-info').textContent = 'Nenhuma música ainda. Dá para escolher várias de uma vez ou um .zip com pastas de músicas.';
+    sendLib();
+  }
+  let meuMedia = '';
+  async function loadMeu(id) {
+    const rec = K.MeuAcervo && await K.MeuAcervo.get(id);
+    if (!rec) { toast('Essa música não está mais neste aparelho.'); return; }
+    S.current = { file: 'meu:' + id, youtube: '', title: rec.title, audio: '' };
+    S.youtube = '';
+    if (!setSong(rec.text)) return;
+    if (!rec.media) { await autoMedia(); return; }
+    if (meuMedia) URL.revokeObjectURL(meuMedia);
+    meuMedia = URL.createObjectURL(rec.media);
+    await pickMedia('file', meuMedia);
+    const v = $('media').querySelector('video');
+    const isAudio = /^audio\//.test(rec.media.type) || /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac)$/i.test(rec.mediaName);
+    if (v && isAudio) {
+      v.style.background = 'transparent';
+      if (rec.cover) { const c = URL.createObjectURL(rec.cover); meuUrls.push(c); v.poster = c; v.classList.add('audio-only'); }
+    }
+  }
+  async function importMeu(files) {
+    if (!files || !files.length || !K.MeuAcervo) return;
+    const info = $('meu-info');
+    info.textContent = 'Lendo os arquivos…';
+    try {
+      const r = await K.MeuAcervo.importFiles(files, (i, n) => { info.textContent = 'Guardando ' + i + ' de ' + n + '…'; });
+      const n = r.added.length;
+      const semAudio = r.added.filter((x) => !x.media && !x.youtube).length;
+      info.textContent = (n ? n + (n === 1 ? ' música guardada' : ' músicas guardadas') + ' neste aparelho.' : 'Nenhuma música nova.') +
+        (semAudio ? ' ' + semAudio + ' sem áudio: tocam com a melodia das notas.' : '') +
+        (r.skipped.length ? ' Ficaram de fora: ' + r.skipped.slice(0, 4).join('; ') + (r.skipped.length > 4 ? ' e mais ' + (r.skipped.length - 4) + '.' : '.') : '');
+    } catch (e) {
+      info.textContent = e.message || 'Não consegui abrir esses arquivos.';
+    }
+    await fillMeu();
   }
 
   // ---------- laço de desenho ----------
@@ -1437,6 +1647,7 @@
     $('b-next').onclick = playNext;
     $('b-cast').onclick = castToTv;
     $('b-pick').onclick = () => openPanel('musica');
+    renderLook();
     $('b-help').onclick = () => startTour(true);
     $('b-skip').onclick = skipSong;
     document.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => setMode(b.dataset.mode); });
@@ -1534,6 +1745,26 @@
       if (S.guest) { guestLoad({ file: song.file, title: song.title }); return; }
       request({ file: song.file, title: song.title });
     };
+    $('meu-list').onclick = async (e) => {
+      const del = e.target.closest('button[data-del]');
+      if (del) {
+        const s = (K.meu || []).find((x) => x.id === del.dataset.del);
+        if (!s || !confirm('Apagar "' + s.title + '" deste aparelho? Os arquivos originais continuam onde estão.')) return;
+        await K.MeuAcervo.remove(s.id);
+        $('meu-info').textContent = '"' + s.title + '" saiu do Meu acervo.';
+        fillMeu();
+        return;
+      }
+      const b = e.target.closest('button[data-meu]');
+      if (!b) return;
+      const s = (K.meu || []).find((x) => x.id === b.dataset.meu);
+      if (!s) return;
+      closePanel();
+      if (S.guest) { toast('O Meu acervo toca na TV da sala. Peça a música por lá.'); return; }
+      request({ file: s.file, title: s.title });
+    };
+    $('f-meu').onchange = async (e) => { if (S.guest) { e.target.value = ''; toast('Guarde as músicas no aparelho que fica na TV.'); return; } await importMeu(e.target.files); e.target.value = ''; };
+    $('f-meudir').onchange = async (e) => { if (S.guest) { e.target.value = ''; toast('Guarde as músicas no aparelho que fica na TV.'); return; } await importMeu(e.target.files); e.target.value = ''; };
     $('f-notes').onchange = async (e) => {
       const f = e.target.files[0];
       if (!f) return;
@@ -1571,6 +1802,7 @@
     };
     $('b-ytkey').onclick = () => {
       K.YTSearch.setKey($('i-ytkey').value);
+      loadTrending();
       $('i-ytkey').value = '';
       $('ytkey-info').textContent = K.YTSearch.getKey() ? 'Chave salva neste navegador.' : 'Chave apagada.';
     };
@@ -1667,10 +1899,12 @@
     renderQueue();
     renderPlayed();
     renderSugg();
+    loadTrending();
     $('b-cast').hidden = TV || !!S.guest || S.preview;
     setLatency('local', S.lat.local);
     updateShiftUi();
     await fillLibrary();
+    fillMeu();
     startRemote();
     if (TV) $('unlock').hidden = false;
     // microfones deste aparelho salvos da última vez (o PC começa com um).

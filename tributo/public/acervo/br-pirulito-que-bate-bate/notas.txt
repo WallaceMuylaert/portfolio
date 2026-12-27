@@ -1,0 +1,42 @@
+#TITLE:Pirulito que bate bate
+#ARTIST:Cantiga popular brasileira
+#LANGUAGE:Portuguese
+#GENRE:Cantiga de roda
+#BPM:110
+#GAP:2000
+: 0 2 4 Pi
+: 2 2 5 ru
+: 4 2 7 li
+: 6 2 7 to 
+: 8 2 7 que 
+: 10 2 5 ba
+: 12 2 4 te 
+: 14 2 9 ba
+: 16 3 9 te 
+- 21
+: 24 2 2 Pi
+: 26 2 4 ru
+: 28 2 5 li
+: 30 2 5 to 
+: 32 2 5 que 
+: 34 2 4 já 
+: 36 2 2 ba
+: 38 3 7 teu 
+- 43
+: 46 2 4 Quem 
+: 48 2 7 gos
+: 50 2 7 ta 
+: 52 2 7 de 
+: 54 2 5 mim 
+: 56 2 4 é 
+: 58 2 9 e
+: 60 3 12 la 
+- 65
+: 68 2 11 Quem 
+: 70 2 9 gos
+: 72 2 7 ta 
+: 74 2 5 de
+: 76 2 4 la 
+: 78 2 2 sou 
+* 80 3 0 eu 
+E

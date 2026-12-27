@@ -1,0 +1,68 @@
+#TITLE:Marcha, soldado
+#ARTIST:Cantiga popular brasileira
+#LANGUAGE:Portuguese
+#GENRE:Cantiga de roda
+#BPM:112
+#GAP:2000
+: 0 2 7 Mar
+: 2 2 7 cha, 
+: 4 2 4 sol
+: 6 2 0 da
+: 8 3 0 do 
+- 13
+: 16 2 4 Ca
+: 18 2 7 be
+: 20 2 7 ça 
+: 22 2 7 de 
+: 24 2 4 pa
+: 26 3 2 pel 
+- 31
+: 34 2 4 Quem 
+: 36 2 5 não 
+: 38 2 5 mar
+: 40 2 5 char 
+: 42 2 2 di
+: 44 2 7 rei
+: 46 3 7 to 
+- 51
+: 54 2 9 Vai 
+: 56 2 7 pre
+: 58 2 5 so 
+: 60 2 4 pro 
+: 62 2 2 quar
+: 64 3 0 tel 
+- 69
+: 72 2 0 O 
+: 74 2 4 quar
+: 76 2 7 tel 
+: 78 2 7 pe
+: 80 2 4 gou 
+: 82 2 0 fo
+: 84 3 0 go 
+- 89
+: 92 2 0 São 
+: 94 2 4 Fran
+: 96 2 7 cis
+: 98 2 7 co 
+: 100 2 7 deu 
+: 102 2 4 si
+: 104 3 2 nal 
+- 109
+: 112 2 4 A
+: 114 2 6 co
+: 116 2 6 de, 
+: 118 2 6 a
+: 120 2 6 co
+: 122 2 2 de, 
+: 124 2 2 a
+: 126 2 7 co
+: 128 3 7 de 
+- 133
+: 136 2 7 A 
+: 138 2 9 ban
+: 140 2 7 dei
+: 142 2 5 ra 
+: 144 2 4 na
+: 146 2 2 cio
+* 148 3 0 nal 
+E

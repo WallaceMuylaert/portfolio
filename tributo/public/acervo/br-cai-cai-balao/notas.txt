@@ -1,0 +1,40 @@
+#TITLE:Cai, cai, balão
+#ARTIST:Cantiga popular brasileira
+#LANGUAGE:Portuguese
+#GENRE:Cantiga de roda
+#BPM:110
+#GAP:2000
+: 0 2 7 Cai, 
+: 2 2 7 cai, 
+: 4 2 5 ba
+: 6 2 4 lão, 
+: 8 2 7 cai, 
+: 10 2 7 cai, 
+: 12 2 5 ba
+: 14 3 4 lão 
+- 19
+: 22 2 7 A
+: 24 2 9 qui 
+: 26 2 7 na 
+: 28 2 5 mi
+: 30 2 4 nha 
+: 32 3 2 mão 
+- 37
+: 40 2 2 Não 
+: 42 2 4 cai 
+: 44 2 5 não, 
+: 46 2 2 não 
+: 48 2 4 cai 
+: 50 2 5 não, 
+: 52 2 2 não 
+: 54 2 4 cai 
+: 56 3 5 não 
+- 61
+: 64 2 7 Cai 
+: 66 2 9 na 
+: 68 2 7 ru
+: 70 2 5 a 
+: 72 2 4 do 
+: 74 2 2 sa
+* 76 3 0 bão 
+E

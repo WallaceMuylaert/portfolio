@@ -1,0 +1,45 @@
+#TITLE:O sapo não lava o pé
+#ARTIST:Cantiga popular brasileira
+#LANGUAGE:Portuguese
+#GENRE:Cantiga de roda
+#BPM:110
+#GAP:2000
+: 0 2 7 O 
+: 2 2 12 sa
+: 4 2 12 po 
+: 6 2 7 não 
+: 8 2 9 la
+: 10 2 7 va o 
+: 12 3 4 pé 
+- 17
+: 20 2 7 Não 
+: 22 2 12 la
+: 24 2 12 va 
+: 26 2 7 por
+: 28 2 9 que 
+: 30 2 7 não 
+: 32 3 5 quer 
+- 37
+: 40 2 7 E
+: 42 2 9 le 
+: 44 2 7 mo
+: 46 2 11 ra 
+: 48 2 11 lá 
+: 50 2 7 na 
+: 52 2 9 la
+: 54 3 7 goa 
+- 59
+: 62 2 11 Não 
+: 64 2 11 la
+: 66 2 7 va o 
+: 68 2 9 pé 
+: 70 2 7 por
+: 72 2 11 que 
+: 74 2 11 não 
+: 76 3 11 quer 
+- 81
+: 84 2 7 Mas 
+: 86 2 9 que 
+: 88 2 11 chu
+* 90 3 12 lé! 
+E

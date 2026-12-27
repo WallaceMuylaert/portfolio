@@ -1,13 +1,13 @@
 // Tributo · service worker
 // Guarda o próprio app no aparelho: abre na hora e funciona com internet ruim.
 // - Arquivos do app: responde do cache e atualiza por trás (stale-while-revalidate).
-// - Músicas (songs/): tenta a rede primeiro e cai no cache.
+// - Músicas (songs/ e acervo/): tenta a rede primeiro e cai no cache; o áudio do acervo vai direto.
 // - api/, ws, YouTube e outros sites: nunca passa pelo cache.
-const VERSION = 'tributo-v6';
+const VERSION = 'tributo-v14';
 const SHELL = [
   './', 'index.html', 'mic.html', 'css/tributo.css', 'manifest.webmanifest', 'manifest-mic.webmanifest',
   'js/ultrastar.js', 'js/pitch.js', 'js/scoring.js', 'js/media.js', 'js/lane.js', 'js/link.js', 'js/voice.js',
-  'js/ytsearch.js', 'js/history.js', 'js/tour.js', 'js/stage.js', 'js/micpage.js',
+  'js/ytsearch.js', 'js/history.js', 'js/meuacervo.js', 'js/sugestoes.js', 'js/tour.js', 'js/theme.js', 'js/stage.js', 'js/micpage.js',
   'vendor/qrcode.js', 'vendor/peerjs.min.js', 'songs/demo-acende-a-luz.txt',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'
 ];
@@ -31,7 +31,9 @@ self.addEventListener('fetch', (e) => {
   const rel = url.pathname.slice(scope.pathname.length);
   if (/^(api\/|ws)/.test(rel)) return;
 
-  if (rel.startsWith('songs/')) {
+  // áudio do acervo: direto da rede (o navegador pede pedaços, que o cache não guarda)
+  if (/^acervo\/.+\.(m4a|mp3|ogg)$/.test(rel)) return;
+  if (rel.startsWith('songs/') || rel.startsWith('acervo/')) {
     e.respondWith(fetch(req).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
       return res;

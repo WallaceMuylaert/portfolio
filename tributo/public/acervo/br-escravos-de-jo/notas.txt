@@ -1,0 +1,61 @@
+#TITLE:Escravos de Jó
+#ARTIST:Cantiga popular brasileira
+#LANGUAGE:Portuguese
+#GENRE:Cantiga de roda
+#BPM:112
+#GAP:2000
+: 0 2 7 Es
+: 2 2 12 cra
+: 4 2 11 vos 
+: 6 2 9 de 
+: 8 2 7 Jó 
+: 10 2 9 jo
+: 12 2 7 ga
+: 14 2 9 vam 
+: 16 2 7 ca
+: 18 2 5 xan
+: 20 3 4 gá 
+- 25
+: 28 2 7 Ti
+: 30 2 4 ra, 
+: 32 2 7 bo
+: 34 2 4 ta, 
+: 36 2 7 dei
+: 38 2 4 xa 
+: 40 2 7 o 
+: 42 2 0 Zam
+: 44 2 4 be
+: 46 2 4 lê 
+: 48 2 2 fi
+: 50 3 0 car 
+- 55
+: 58 2 7 Guer
+: 60 2 9 rei
+: 62 2 7 ros 
+: 64 2 4 com 
+: 66 2 7 guer
+: 68 2 9 rei
+: 70 2 7 ros 
+: 72 2 4 fa
+: 74 2 7 zem 
+: 76 2 9 zi
+: 78 2 7 gue 
+: 80 2 9 zi
+: 82 2 11 gue 
+: 84 3 12 zá 
+- 89
+: 92 2 7 Guer
+: 94 2 9 rei
+: 96 2 7 ros 
+: 98 2 4 com 
+: 100 2 7 guer
+: 102 2 9 rei
+: 104 2 7 ros 
+: 106 2 4 fa
+: 108 2 7 zem 
+: 110 2 9 zi
+: 112 2 7 gue 
+: 114 2 9 zi
+: 116 2 11 gue 
+* 118 3 12 zá 
+E

@@ -5,12 +5,14 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        palco: { DEFAULT: '#1a0f14', 2: '#26161d', 3: '#2c1a22', 4: '#3a1e2a' },
-        tinta: '#fbeff2',
-        suave: '#c9aab4',
-        rosa: '#ff4f8b',
-        acerto: '#38e3b0',
-        ouro: '#ffc83c'
+        // cores vêm dos temas (variáveis CSS em src/tailwind.css); "rosa" é a cor de destaque
+        palco: { DEFAULT: 'rgb(var(--palco) / <alpha-value>)', 2: 'rgb(var(--palco-2) / <alpha-value>)', 3: 'rgb(var(--palco-3) / <alpha-value>)', 4: 'rgb(var(--palco-4) / <alpha-value>)' },
+        tinta: 'rgb(var(--tinta) / <alpha-value>)',
+        suave: 'rgb(var(--suave) / <alpha-value>)',
+        rosa: 'rgb(var(--rosa) / <alpha-value>)',
+        rosa2: 'rgb(var(--rosa2) / <alpha-value>)',
+        acerto: 'rgb(var(--acerto) / <alpha-value>)',
+        ouro: 'rgb(var(--ouro) / <alpha-value>)'
       },
       fontFamily: {
         disp: ['Rubik', 'Inter', 'system-ui', 'sans-serif'],

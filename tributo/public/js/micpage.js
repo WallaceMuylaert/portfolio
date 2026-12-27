@@ -284,22 +284,21 @@
     if (msg) toast(msg);
   }
 
-  async function library() {
-    try {
-      let songs = [];
-      try {
-        const r = await fetch('api/songs', { cache: 'no-store' });
-        if (r.ok && /json/.test(r.headers.get('content-type') || '')) songs = await r.json();
-      } catch (e) { /* sem servidor: só a demo */ }
-      if (!songs.length) songs = [{ file: 'songs/demo-acende-a-luz.txt', title: 'Acende a luz (demo)', artist: 'melodia de Beethoven, domínio público' }];
-      $('m-lib').innerHTML = songs.map((s, i) => '<button data-i="' + i + '"><b>' + K.esc(s.title) + '</b><span>' +
-        K.esc(s.artist || '') + (s.youtube ? ' · YouTube' : '') + '</span></button>').join('');
-      $('m-lib').onclick = (e) => {
-        const b = e.target.closest('button[data-i]');
-        if (b) send({ type: 'load', file: songs[+b.dataset.i].file, title: songs[+b.dataset.i].title }, 'Pedido enviado para a TV.');
-      };
-    } catch (e) { $('m-lib').textContent = 'Não consegui ler a lista de músicas.'; }
+  // o acervo vem da TV (o mesmo que ela toca)
+  function library(list) {
+    const box = $('m-lib');
+    box.innerHTML = '';
+    if (!list || !list.length) { box.textContent = 'Entre na sala para ver o acervo.'; return; }
+    list.forEach((s) => {
+      const b = document.createElement('button');
+      const t = document.createElement('b'); t.textContent = String(s.title || '').slice(0, 80);
+      const a = document.createElement('span'); a.textContent = String(s.artist || '').slice(0, 60) + (s.license ? ' · ' + String(s.license).slice(0, 40) : '') + (s.karaoke ? ' · karaokê' : '');
+      b.appendChild(t); b.appendChild(a);
+      b.onclick = () => send({ type: 'load', file: String(s.file || ''), title: String(s.title || '') }, 'Pedido enviado para a TV.');
+      box.appendChild(b);
+    });
   }
+
 
   $('b-join').onclick = () => join($('m-room').value);
   $('m-status').onclick = () => { $('join').hidden = false; $('m-room').focus(); }; // trocar de sala
@@ -328,15 +327,43 @@
     });
   }
   // já cantadas e sugestões, que a TV manda
+  const suggOpen = new Set(), suggTouched = new Set();
   function renderLib(m) {
+    if (Array.isArray(m.acervo)) library(m.acervo);
     const sg = $('m-sugg');
     sg.innerHTML = '';
-    (Array.isArray(m.sugg) ? m.sugg : []).slice(0, 16).forEach((q) => {
-      const b = document.createElement('button');
-      b.className = 'mini';
-      b.textContent = String(q).slice(0, 40);
-      b.onclick = () => { $('m-ytq').value = b.textContent; $('c-karaoke').checked = true; $('m-ytform').requestSubmit(); $('m-ytq').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
-      sg.appendChild(b);
+    (Array.isArray(m.sugg) ? m.sugg : []).slice(0, 14).forEach((grp) => {
+      if (!grp || !(Array.isArray(grp.q) || Array.isArray(grp.a))) return;
+      const name = String(grp.g || '').slice(0, 30);
+      const d = document.createElement('details');
+      d.className = 'sugg-grp';
+      d.open = suggOpen.has(name) || (!suggTouched.has(name) && /^(Em alta|Artistas)/.test(name));
+      d.ontoggle = () => { suggTouched.add(name); if (d.open) suggOpen.add(name); else suggOpen.delete(name); };
+      const h = document.createElement('summary');
+      h.className = 'sugg-g';
+      h.textContent = name;
+      const c = document.createElement('small'); c.textContent = ' ' + (grp.a || grp.q).length;
+      h.appendChild(c);
+      d.appendChild(h);
+      const items = document.createElement('div');
+      items.className = 'sugg-items';
+      d.appendChild(items);
+      sg.appendChild(d);
+      (Array.isArray(grp.a) ? grp.a : []).slice(0, 80).forEach((name) => {
+        const b = document.createElement('button');
+        b.className = 'mini artist';
+        b.textContent = String(name).slice(0, 40);
+        b.onclick = () => { $('m-ytq').value = b.textContent; $('c-karaoke').checked = true; $('m-ytform').requestSubmit(); $('m-ytq').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+        items.appendChild(b);
+      });
+      (Array.isArray(grp.q) ? grp.q : []).slice(0, 60).forEach((q) => {
+        const [title, artist] = String(q).slice(0, 80).split('|');
+        const b = document.createElement('button');
+        b.className = 'mini';
+        b.textContent = title;
+        b.onclick = () => { $('m-ytq').value = title + ' ' + (artist || ''); $('c-karaoke').checked = true; $('m-ytform').requestSubmit(); $('m-ytq').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+        items.appendChild(b);
+      });
     });
     const pl = $('m-played');
     pl.innerHTML = '';

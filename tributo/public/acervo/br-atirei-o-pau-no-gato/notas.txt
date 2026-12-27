@@ -1,0 +1,55 @@
+#TITLE:Atirei o pau no gato
+#ARTIST:Cantiga popular brasileira
+#LANGUAGE:Portuguese
+#GENRE:Cantiga de roda
+#BPM:110
+#GAP:2000
+: 0 2 7 A
+: 2 2 5 ti
+: 4 2 4 rei 
+: 6 2 2 o 
+: 8 2 4 pau 
+: 10 2 5 no 
+: 12 2 7 ga
+: 14 2 7 to
+: 16 3 7 to 
+- 21
+: 24 2 9 Mas 
+: 26 2 7 o 
+: 28 2 5 ga
+: 30 2 5 to
+: 32 3 5 to 
+- 37
+: 40 2 7 Não 
+: 42 2 5 mor
+: 44 2 4 reu
+: 46 2 4 reu
+: 48 3 4 reu 
+- 53
+: 56 2 12 Do
+: 58 2 12 na 
+: 60 2 9 Chi
+: 62 2 9 ca
+: 64 3 9 ca 
+- 69
+: 72 2 11 Ad
+: 74 2 9 mi
+: 76 2 7 rou
+: 78 2 7 se
+: 80 3 7 se 
+- 85
+: 88 2 4 Do 
+: 90 2 5 ber
+: 92 2 7 ro, 
+: 94 2 4 do 
+: 96 2 5 ber
+: 98 2 7 ro 
+: 100 2 7 que 
+: 102 2 5 o 
+: 104 2 4 ga
+: 106 2 2 to 
+: 108 3 0 deu 
+- 113
+: 116 2 12 Mi
+* 118 3 12 au! 
+E
