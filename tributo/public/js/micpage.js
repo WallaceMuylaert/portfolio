@@ -43,7 +43,25 @@
       else status(st === 'conectando' ? 'Conectando…' : 'Sem conexão, tentando de novo…', false);
     }, mode);
     $('join').hidden = true;
+    document.body.classList.add('joined'); // só depois de entrar aparecem o palco e as abas
+    if (!K.Tour.seen('mic')) setTimeout(() => tour(), 800);
   }
+
+  // ---------- tour guiado do celular ----------
+  function tour() {
+    go('cantar');
+    K.Tour.run('mic', [
+      { title: 'Seu celular é o microfone', text: 'Daqui você canta, pede música e manda reações. A TV mostra o vídeo, a letra e o placar.' },
+      { el: '#m-name', title: 'Como você se chama?', text: 'Seu nome aparece no placar da TV.' },
+      { el: '#b-sing', title: 'Quero cantar', text: 'Entra no palco e liga o microfone. Até 4 pessoas cantam juntas. Quem só quer assistir fica na plateia e também pode pedir música.' },
+      { el: '#me', title: 'Enquanto você canta', text: 'Aqui aparece a letra acendendo e uma seta: ▲ suba a voz (mais aguda), ▼ desça (mais grave), ✓ está certo. Qualquer oitava vale.' },
+      { el: '[data-go="musicas"]', title: 'Peça música', text: 'Busque, use as sugestões ou repita as já cantadas. Se outra estiver tocando, a sua entra na fila.' },
+      { el: '[data-go="conversa"]', title: 'Converse com a sala', text: 'Mensagens e 👏 ❤️ 🔥 😂 aparecem na TV.' },
+      { el: '[data-go="controle"]', title: 'Controle da TV', text: 'Tocar, pausar, pular para a próxima da fila e mudar o tom.' },
+      { el: '#b-help', title: 'Ficou alguma dúvida?', text: 'Toque no ? a qualquer hora para ver este passeio de novo.' }
+    ], { last: 'Entendi' });
+  }
+  $('b-help').onclick = () => tour();
 
   function onMsg(msg) {
     if (msg.type === 'welcome') { myId = msg.id; hello(); askSing(); }
@@ -63,7 +81,10 @@
       tvVoice = !!msg.voice;
       tv = { playing: !!msg.playing, mt: Number(msg.mt) || 0, at: performance.now(), shift: Number(msg.shift) || 0, key: Number(msg.key) || 0 };
       $('b-toggle').textContent = msg.playing ? 'Pausar' : 'Tocar';
-      $('m-title').textContent = msg.title ? (msg.playing ? 'Tocando: ' : 'Música: ') + msg.title : '';
+      $('m-title').textContent = msg.title || '';
+      $('m-np-state').textContent = msg.playing ? 'Tocando agora na TV' : 'Pronta na TV';
+      $('m-np-icon').textContent = msg.playing ? '▶' : '⏸';
+      $('m-now-card').hidden = !msg.title;
       $('v-shift').textContent = (msg.shift > 0 ? '+' : '') + msg.shift + ' ms';
       $('v-lat').textContent = msg.latency + ' ms';
       const k = Number(msg.key) || 0;
@@ -243,14 +264,15 @@
     const b = $('b-sing');
     b.textContent = on ? 'Sair do palco' : wantSing && full ? 'Palco cheio (4 cantores)' : 'Quero cantar';
     b.className = on ? 'ghost mb-1.5 mt-3 w-full' : 'btn big mb-1.5 mt-3 w-full';
-    $('m-role').textContent = on ? 'Você está cantando. Seu traço aparece na TV com a sua cor.'
-      : 'Você está na plateia: pode escolher música e controlar. Para entrar no placar, aperte Quero cantar.';
+    $('m-role').textContent = on ? 'Você está no palco. Siga a letra e a seta: ▲ mais agudo, ▼ mais grave.'
+      : 'Você está na plateia: pode pedir música e mandar reações. Para cantar e pontuar, aperte Quero cantar.';
     if (!on && !wantSing && mic) toggleMic(); // saiu do palco: desliga o microfone
     updateVoice();
   }
   $('b-sing').onclick = () => {
     if (!link) { toast('Entre na sala da TV primeiro.'); return; }
     wantSing = !singing;
+    if (wantSing && !$('m-name').value.trim()) toast('Dica: escreva seu nome para ele aparecer no placar da TV.');
     askSing();
     // ao pedir para cantar já liga o microfone (o toque libera a permissão)
     if (wantSing && !mic) toggleMic();

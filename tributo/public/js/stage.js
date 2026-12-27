@@ -712,6 +712,42 @@
     document.body.classList.toggle('welcoming', !!show);
   }
 
+  // ---------- tour guiado ----------
+  // Na primeira vez em cada aparelho, depois da tela de entrada: um passeio curto
+  // pela tela. O "?" no topo mostra de novo.
+  function hostSteps() {
+    const room = S.roomOn && S.showJoin;
+    const card = (show) => () => { $('center').style.visibility = show ? '' : 'hidden'; }; // a faixa fica atrás do cartão
+    return [
+      { title: 'Bem-vindo ao Tributo', text: 'Um karaokê que dá nota pela sua voz, nota por nota. Em um minuto você conhece tudo. Dá para pular quando quiser.' },
+      room && { el: '#tvlink', title: 'Todo mundo entra pelo QR code', text: 'Cada pessoa aponta a câmera do celular para este código. Quem vai cantar aperta "Quero cantar" e o celular vira o microfone.' },
+      { el: '#mode-box', title: 'Este aparelho canta ou só mostra?', text: '"Só a tela" deixa este aparelho com o vídeo, a letra e o placar. "Também canto aqui" liga o microfone dele. Um microfone com fio ou sem fio você escolhe em Cantores.' },
+      { el: '#b-pick', title: 'Escolha a música', text: 'Busque no YouTube, use as sugestões ou repita as já cantadas. Quem está no celular também pede música, e ela entra na fila.' },
+      { el: '#b-bigplay', before: card(true), title: 'Aperte Cantar', text: 'A música começa aqui. Quem canta vê a letra também no celular, com uma seta dizendo se é para subir ou descer a voz.' },
+      { el: '#lane', before: card(false), title: 'Como ganhar pontos', text: 'Cada barra é uma nota, com o nome escrito (Dó, Ré, Mi). Quanto mais alta, mais aguda. A linha colorida é a voz de cada um: encoste nas barras para pontuar.' },
+      { el: '#bar', before: card(true), title: 'Controles', text: 'Tocar e pausar, recomeçar, pular para a próxima da fila e abrir a conversa da sala.' },
+      { el: '#b-help', title: 'Ficou alguma dúvida?', text: 'Toque no ? aqui em cima a qualquer hora para ver este passeio de novo.' }
+    ].filter(Boolean);
+  }
+  function guestSteps() {
+    return [
+      { el: '#guestbox', title: 'Você está cantando de casa', text: 'A música toca aqui e na TV da sala ao mesmo tempo, e seus pontos entram no placar de todo mundo.' },
+      { el: '#g-name', title: 'Seu nome no placar', text: 'Escreva como quer aparecer para a turma.' },
+      { title: 'Use fone de ouvido', text: 'Assim o microfone escuta só a sua voz, e não a música. Cante seguindo as barras: mais alta é mais aguda.' },
+      { el: '#b-chat', title: 'Converse com a sala', text: 'Mande mensagens e reações que aparecem na TV de todo mundo.' }
+    ];
+  }
+  function startTour(force) {
+    if (TV || S.preview) return;
+    const key = S.guest ? 'convidado' : 'home';
+    if (!force && K.Tour.seen(key)) return;
+    // espera as telas de entrada fecharem
+    const busy = S.casting || !$('welcome').hidden || !$('cast').hidden || !$('unlock').hidden;
+    if (busy) { setTimeout(() => startTour(force), 600); return; }
+    closePanel();
+    K.Tour.run(key, S.guest ? guestSteps() : hostSteps(), { last: 'Bora cantar', onClose: () => { $('center').style.visibility = ''; } });
+  }
+
   // ---------- levar para a TV ----------
   // Como no Just Dance: a TV mostra a sala e o celular vira o controle e o microfone.
   // Com Chromecast, o Chrome abre o Tributo direto na TV (Presentation API); sem ele,
@@ -721,15 +757,18 @@
     const url = base + '?tv=1&abrir=' + S.room;
     $('cast-url').textContent = base.replace(/^https?:\/\//, '') + '?tv';
     if (window.PresentationRequest && S.room && S.mode !== 'ws') {
+      S.casting = true; // o tour espera a escolha da TV
       try {
         const req = new PresentationRequest([url]);
         await req.start();
+        S.casting = false;
         // a TV assume a sala; este aparelho vira o controle
         if (S.link) S.link.close();
         if (S.media) S.media.pause();
         location.href = 'mic.html?sala=' + S.room;
         return;
       } catch (e) {
+        S.casting = false;
         $('cast-msg').textContent = e && e.name === 'NotAllowedError' ? 'Nenhuma TV foi escolhida. Dá para levar de outro jeito:' : 'Não achei um Chromecast na rede. Dá para levar de outro jeito:';
       }
     } else $('cast-msg').textContent = 'Escolha o jeito que combina com a sua TV:';
@@ -1397,6 +1436,8 @@
     $('b-other').onclick = () => { stopNextCountdown(); $('results').hidden = true; showStart(); openPanel('musica'); };
     $('b-next').onclick = playNext;
     $('b-cast').onclick = castToTv;
+    $('b-pick').onclick = () => openPanel('musica');
+    $('b-help').onclick = () => startTour(true);
     $('b-skip').onclick = skipSong;
     document.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => setMode(b.dataset.mode); });
     // boas-vindas
@@ -1404,13 +1445,14 @@
     $('w-here').onclick = () => {
       store.set('modo', 'aqui'); welcome(false); S.showJoin = false; store.set('showJoin', false); updateJoin();
       if (!S.players.some((p) => p.kind === 'local')) addPlayer({ kind: 'local', name: 'Cantor 1', auto: true });
-      openPanel('musica');
+      if (K.Tour.seen('home')) openPanel('musica'); else startTour();
     };
     $('w-party').onclick = () => {
       store.set('modo', 'festa'); welcome(false); S.showJoin = true; store.set('showJoin', true);
       S.players.filter((p) => p.kind === 'local' && p.auto).forEach(removePlayer); // aqui é só a tela
       updateJoin();
-      if (!S.preview) castToTv();
+      if (!S.preview) castToTv(); // marca S.casting antes: o tour espera
+      startTour();
     };
     $('w-join').onsubmit = (e) => {
       e.preventDefault();
@@ -1645,8 +1687,9 @@
     cfgs = cfgs.map((c) => (c.auto === undefined && !S.guest && c.name === 'Cantor 1' && !c.deviceId ? Object.assign({}, c, { auto: true }) : c));
     if (!own) cfgs = cfgs.filter((c) => !c.auto);
     cfgs.slice(0, MAX_PLAYERS).forEach((c) => addPlayer({ kind: 'local', name: c.name, deviceId: c.deviceId, channel: c.channel, devLabel: c.devLabel, auto: c.auto }, granted));
-    if (S.guest) { syncGuestName(); requestAnimationFrame(frame); return; } // a música vem da sala
+    if (S.guest) { syncGuestName(); requestAnimationFrame(frame); startTour(); return; } // a música vem da sala
     if (!TV && !store.get('modo', '') && !params.has('musica')) welcome(true);
+    else startTour(); // quem já usava ganha o passeio uma vez
     const first = params.get('musica');
     await loadFromUrl(first && /^songs\/[\w .()-]+\.txt$/.test(first) ? first : K.library[0].file);
     requestAnimationFrame(frame);

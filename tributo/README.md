@@ -33,6 +33,8 @@ Com o servidor de casa rodando, a sala continua pelo Wi-Fi, como antes.
 | **Notebook só como tela** | Quem abre a sala é a tela do karaokê: toca a música, mostra letra e placar e recebe a voz. Na tela inicial, "Este aparelho" escolhe entre *Só a tela* (padrão) e *Também canto aqui*. Microfone com fio ou sem fio no PC continua em Cantores. Um "Cantor 1" automático de versões antigas sai sozinho quando um celular pede para cantar. |
 | **Letra no celular** | Quem canta vê no próprio celular a linha atual (acendendo sílaba por sílaba) e a próxima, em cima do guia de nota. |
 | **Controle da fila** | O notebook toca, pausa, pula (botão Próxima) e tira ou adianta músicas da fila; o celular também pula, na aba Controle. Os celulares buscam e pedem músicas, que entram na fila. |
+| **Tour guiado** | Na primeira vez em cada aparelho, um passeio de 8 passos destaca cada parte da tela (QR, só a tela ou canto aqui, música, Cantar, faixa de notas, controles). No celular, começa logo depois de entrar na sala. O "?" no topo mostra de novo. Feito sem biblioteca: um recorte com sombra gigante faz o destaque (`js/tour.js`). |
+| **Telas mais simples** | Em Músicas a busca vem primeiro e o avançado (arquivo de notas, áudio do computador) fica recolhido. No celular, antes de entrar só aparece a entrada na sala; depois, um cartão "tocando agora" no topo. |
 | **Uma chave só** | O celular pede a busca para a TV, que usa a chave dela. Ninguém precisa colar a chave no celular. |
 
 ## Recursos de karaokê de verdade

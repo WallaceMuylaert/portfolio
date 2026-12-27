@@ -13,22 +13,25 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;600&display=swap">
 <link rel="stylesheet" href="css/tributo.css">
 </head>
-<body class="overflow-auto pb-[76px]">
+<body class="mic overflow-auto pb-[76px]">
 <main class="mx-auto grid max-w-[520px] gap-3.5 px-3.5 pb-6 pt-3.5 md:pt-6">
   <header class="flex items-center justify-between">
     <div class="logo font-disp text-2xl font-extrabold tracking-tight">Tributo</div>
-    <button id="m-status" class="pill" title="Trocar de sala">Desconectado</button>
+    <div class="flex items-center gap-2"><button id="b-help" class="ghost help min-h-[40px]" title="Como usar" aria-label="Como usar o Tributo">?</button><button id="m-status" class="pill" title="Trocar de sala">Desconectado</button></div>
   </header>
 
+  <div id="m-now-card" class="nowplay" hidden><span id="m-np-icon" aria-hidden="true">⏸</span><div class="min-w-0"><small id="m-np-state">Na TV</small><b id="m-title" class="block truncate"></b></div></div>
+
   <section class="card" id="join">
-    <h2 class="m-0 mb-1 font-disp text-xl font-extrabold">Entrar na sala da TV</h2>
-    <p class="muted small mb-3">O número da sala aparece na TV. Pelo QR code da TV você já entra direto.</p>
+    <h2 class="m-0 mb-1 font-disp text-2xl font-extrabold">Entrar na sala</h2>
+    <p class="muted small mb-3">O jeito mais fácil: aponte a câmera do celular para o QR code da TV. Ou digite os 4 números que aparecem embaixo dele.</p>
     <div class="flex gap-2"><input id="m-room" class="field w-36 text-center font-disp text-2xl font-extrabold tracking-[6px]" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="Número da sala"><button id="b-join" class="btn flex-1">Entrar</button></div>
+      <p class="muted small mt-3">Ainda não tem sala? Abra o Tributo no notebook ou na TV e escolha <b>Festa na TV</b>: o QR code aparece lá.</p>
   </section>
 
   <section class="card border-t-[6px] [border-top-color:var(--me)]" id="me" data-tab="cantar">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <input id="m-name" class="field flex-[1_1_180px] font-bold [color:var(--me)]" maxlength="16" placeholder="Seu nome" aria-label="Seu nome">
+      <label class="grid flex-[1_1_180px] gap-1 text-sm text-suave">Como você se chama?<input id="m-name" class="field font-bold [color:var(--me)]" maxlength="16" placeholder="Seu nome" aria-label="Seu nome" autocomplete="nickname"></label>
       <span id="m-slot" class="muted small"></span>
     </div>
     <p id="m-role" class="m-0 mt-3 text-sm text-suave">Você está na plateia: pode escolher música e controlar. Para entrar no placar, aperte Quero cantar.</p>
@@ -52,10 +55,10 @@
     </div>
     <div class="meter [--c:var(--me)]"><div id="meter-fill"></div></div>
     <p id="m-voice" class="m-0 mt-1 text-center text-sm text-suave" hidden></p>
+    <label class="check text-sm"><input id="c-echo" type="checkbox" checked> Cancelar eco (deixe ligado se o som sai perto do celular)</label>
     </div>
     <button id="b-sing" class="btn big mb-1.5 mt-3 w-full">Quero cantar</button>
-    <div id="m-title" class="muted"></div>
-    <label class="check"><input id="c-echo" type="checkbox" checked> Cancelar eco (deixe ligado se o som sai perto do celular)</label>
+
   </section>
 
   <section class="card" id="chat" data-tab="conversa" hidden>
@@ -128,6 +131,7 @@
 <script src="js/link.js"></script>
 <script src="js/voice.js"></script>
 <script src="js/ytsearch.js"></script>
+<script src="js/tour.js"></script>
 <script src="js/micpage.js"></script>
 </body>
 </html>
