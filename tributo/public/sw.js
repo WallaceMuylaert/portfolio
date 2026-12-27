@@ -1,9 +1,9 @@
 // Tributo · service worker
 // Guarda o próprio app no aparelho: abre na hora e funciona com internet ruim.
 // - Arquivos do app: responde do cache e atualiza por trás (stale-while-revalidate).
-// - Músicas (songs/): tenta a rede primeiro e cai no cache.
+// - Músicas (songs/ e acervo/): tenta a rede primeiro e cai no cache; o áudio do acervo vai direto.
 // - api/, ws, YouTube e outros sites: nunca passa pelo cache.
-const VERSION = 'tributo-v7';
+const VERSION = 'tributo-v8';
 const SHELL = [
   './', 'index.html', 'mic.html', 'css/tributo.css', 'manifest.webmanifest', 'manifest-mic.webmanifest',
   'js/ultrastar.js', 'js/pitch.js', 'js/scoring.js', 'js/media.js', 'js/lane.js', 'js/link.js', 'js/voice.js',
@@ -31,7 +31,9 @@ self.addEventListener('fetch', (e) => {
   const rel = url.pathname.slice(scope.pathname.length);
   if (/^(api\/|ws)/.test(rel)) return;
 
-  if (rel.startsWith('songs/')) {
+  // áudio do acervo: direto da rede (o navegador pede pedaços, que o cache não guarda)
+  if (/^acervo\/.+\.(m4a|mp3|ogg)$/.test(rel)) return;
+  if (rel.startsWith('songs/') || rel.startsWith('acervo/')) {
     e.respondWith(fetch(req).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
       return res;

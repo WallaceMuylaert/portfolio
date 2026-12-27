@@ -99,7 +99,8 @@
   // ---------- tela inicial ----------
   function showStart(msg) {
     $('c-title').textContent = S.song ? S.song.meta.title : (S.media ? 'Modo livre' : 'Escolha uma música');
-    $('c-artist').textContent = S.song ? (S.song.meta.artist || '') : (S.media ? 'Sem arquivo de notas: mede só a afinação' : '');
+    const lic = S.current && libEntry(S.current.file);
+    $('c-artist').textContent = S.song ? (S.song.meta.artist || '') + (lic && lic.license ? ' · ' + lic.license : '') : (S.media ? 'Sem arquivo de notas: mede só a afinação' : '');
     const ul = $('c-players');
     ul.innerHTML = '';
     S.players.forEach((p) => {
@@ -419,11 +420,17 @@
     }
     if (gen !== mediaGen) { media.destroy(); return; }
     S.media = media;
+    // música só de áudio (acervo): sem tela preta, o fundo do tema aparece com a capa
+    if (kind === 'file' && /^acervo\//.test(arg)) {
+      const v = $('media').querySelector('video');
+      const entry = S.current && libEntry(S.current.file);
+      if (v) { v.style.background = 'transparent'; if (entry && entry.cover) { v.poster = entry.cover; v.classList.add('audio-only'); } }
+    }
     if (!S.guest) S.key = 0; // música nova começa no tom original
     if (media.setNoVocal && S.noVocal) media.setNoVocal(true);
     if (media.setKey && S.key) media.setKey(S.key);
     updateKeyUi();
-    S.mediaKind = kind; S.mediaArg = kind === 'youtube' ? arg : '';
+    S.mediaKind = kind; S.mediaArg = kind === 'youtube' || (kind === 'file' && /^acervo\//.test(arg)) ? arg : '';
     S.media.onEnd = finish;
     if (!S.song) {
       // modo livre: sem melodia de referência
@@ -447,12 +454,17 @@
     const m = S.song.meta;
     if (S.youtube) return pickMedia('youtube', S.youtube);
     if (m.youtube) { S.youtube = m.youtube; return pickMedia('youtube', m.youtube); }
+    if (S.current && S.current.audio && S.current.file) { // áudio do acervo
+      const e = libEntry(S.current.file);
+      if (e && e.audio === S.current.audio) return pickMedia('file', S.current.audio);
+    }
     if (m.mp3 && S.server) return pickMedia('file', 'songs/' + encodeURIComponent(m.mp3));
     return pickMedia('synth');
   }
 
   async function loadFromUrl(url, yt, title) {
-    S.current = { file: url, youtube: yt || '', title: title || '' };
+    const entry = libEntry(url);
+    S.current = { file: url, youtube: yt || '', title: title || '', audio: entry && entry.audio ? entry.audio : '' };
     let text;
     try {
       const r = await fetch(url, { cache: 'no-store' });
@@ -687,7 +699,8 @@
   // lista para os celulares (já cantadas + sugestões)
   function sendLib() {
     if (!S.link || S.guest) return;
-    S.link.send({ type: 'lib', sugg: SUGGESTIONS, played: playedList().slice(0, 12).map((x) => ({ k: x.k, title: x.title, count: x.count, best: x.best })) });
+    S.link.send({ type: 'lib', sugg: SUGGESTIONS, played: playedList().slice(0, 12).map((x) => ({ k: x.k, title: x.title, count: x.count, best: x.best })),
+      acervo: (K.library || []).slice(0, 60).map((s) => ({ file: s.file, title: s.title, artist: s.artist || '', license: s.license || '', karaoke: !!s.karaoke })) });
   }
   // o celular pede uma busca e a TV faz com a chave dela (só a TV precisa da chave)
   async function remoteSearch(msg) {
@@ -1096,7 +1109,7 @@
     } else if (msg.type === 'load') {
       const by = (msg.from && S.audience.get(msg.from)) || (p && p.name) || 'um celular';
       const title = typeof msg.title === 'string' ? msg.title : '';
-      if (msg.file && /^songs\/[^/]+\.txt$/.test(msg.file)) request({ file: msg.file, youtube: typeof msg.youtube === 'string' ? msg.youtube : '', title, by });
+      if (msg.file && (/^songs\/[^/]+\.txt$/.test(msg.file) || /^acervo\/[a-z0-9-]+\/notas\.txt$/.test(msg.file)) && libEntry(msg.file)) request({ file: msg.file, youtube: typeof msg.youtube === 'string' ? msg.youtube : '', title, by });
       else if (msg.youtube) {
         const id = K.UltraStar.youtubeId(msg.youtube);
         if (id) request({ youtube: id, keepNotes: !!msg.keepNotes, title, by });
@@ -1185,6 +1198,7 @@
     S.link.send({
       type: 'song', gen: S.songGen, text: S.song ? S.songText : '',
       kind: S.mediaKind, youtube: S.mediaKind === 'youtube' ? S.mediaArg : '',
+      audio: S.mediaKind === 'file' && S.current && S.current.audio === S.mediaArg ? S.mediaArg : '', // áudio do acervo: o convidado toca o mesmo
       title: S.song ? S.song.meta.title : 'Modo livre'
     });
   }
@@ -1299,7 +1313,9 @@
       if (typeof msg.text === 'string' && msg.text) { if (!setSong(msg.text)) return; }
       else S.song = null;
       const yt = msg.kind === 'youtube' ? K.UltraStar.youtubeId(msg.youtube || '') : '';
+      const audio = typeof msg.audio === 'string' && /^acervo\/[a-z0-9-]+\/audio\.m4a$/.test(msg.audio) ? msg.audio : '';
       if (yt) { S.youtube = yt; await pickMedia('youtube', yt); }
+      else if (audio && S.song) await pickMedia('file', audio);
       else if (S.song) {
         await pickMedia('synth');
         if (msg.kind === 'file') toast('A música da sala é um arquivo do computador de lá. Aqui toca a melodia das notas.', 6000);
@@ -1396,17 +1412,60 @@
     if (tab === 'cantores') renderHistory();
   }
 
+  // Acervo: músicas com licença aberta ou em domínio público, descritas num manifesto
+  // (acervo/catalog.json) com notas, áudio, capa e licença. Funciona sem servidor; as
+  // músicas do servidor de casa (api/songs), quando existe, entram junto.
   async function fillLibrary() {
     let songs = [];
     try {
+      const r = await fetch('acervo/catalog.json', { cache: 'no-cache' });
+      if (r.ok) songs = ((await r.json()).songs || []).filter((s) => s && typeof s.file === 'string');
+    } catch (e) { /* sem acervo */ }
+    try {
       const r = await fetch('api/songs', { cache: 'no-store' });
-      if (r.ok && /json/.test(r.headers.get('content-type') || '')) { songs = await r.json(); S.server = true; }
+      if (r.ok && /json/.test(r.headers.get('content-type') || '')) {
+        S.server = true;
+        (await r.json()).forEach((s) => { if (!songs.some((q) => q.file === s.file)) songs.push(Object.assign({ license: 'Do seu computador' }, s)); });
+      }
     } catch (e) { /* sem servidor */ }
-    if (!songs.length) songs = [{ file: 'songs/demo-acende-a-luz.txt', title: 'Acende a luz (demo)', artist: 'melodia de Beethoven, domínio público' }];
+    if (!songs.length) songs = [{ file: 'songs/demo-acende-a-luz.txt', title: 'Acende a luz (demo)', artist: 'melodia de Beethoven, domínio público', license: 'Domínio público' }];
     K.library = songs;
-    $('library').innerHTML = songs.map((s, i) => '<li><button data-i="' + i + '"><b>' + K.esc(s.title) + '</b><span>' +
-      K.esc(s.artist || '') + (s.youtube ? ' · YouTube' : '') + '</span></button></li>').join('');
+    const ul = $('library');
+    ul.innerHTML = '';
+    songs.forEach((s, i) => {
+      const li = el('li', 'acervo');
+      const b = el('button');
+      b.dataset.i = i;
+      const img = el(s.cover ? 'img' : 'span', 'capa');
+      if (s.cover) { img.src = s.cover; img.alt = ''; img.loading = 'lazy'; } else img.textContent = '♪';
+      const txt = el('span', 'txt');
+      txt.appendChild(el('b', '', s.title));
+      txt.appendChild(el('small', '', s.artist || ''));
+      const tags = el('span', 'tags');
+      tags.appendChild(el('i', 'lic', s.license || ''));
+      if (s.karaoke) tags.appendChild(el('i', 'kar', 'karaokê'));
+      if (!s.audio && !s.youtube && !s.mp3) tags.appendChild(el('i', '', 'melodia'));
+      txt.appendChild(tags);
+      b.appendChild(img); b.appendChild(txt);
+      li.appendChild(b);
+      if (s.credit || s.licenseUrl) {
+        const d = el('details', 'cred');
+        d.appendChild(el('summary', '', 'Créditos'));
+        const p = el('p', '', s.credit || '');
+        if (s.licenseUrl && /^https:\/\//.test(s.licenseUrl)) {
+          const a = el('a', '', ' Ver a licença');
+          a.href = s.licenseUrl; a.target = '_blank'; a.rel = 'noopener';
+          p.appendChild(a);
+        }
+        d.appendChild(p);
+        li.appendChild(d);
+      }
+      ul.appendChild(li);
+    });
+    $('acervo-count').textContent = songs.length + (songs.length === 1 ? ' música' : ' músicas');
+    sendLib();
   }
+  function libEntry(file) { return (K.library || []).find((s) => s.file === file) || null; }
 
   // ---------- laço de desenho ----------
   let lastBoard = 0, lastMeter = 0, wasPlaying = null;

@@ -284,22 +284,21 @@
     if (msg) toast(msg);
   }
 
-  async function library() {
-    try {
-      let songs = [];
-      try {
-        const r = await fetch('api/songs', { cache: 'no-store' });
-        if (r.ok && /json/.test(r.headers.get('content-type') || '')) songs = await r.json();
-      } catch (e) { /* sem servidor: só a demo */ }
-      if (!songs.length) songs = [{ file: 'songs/demo-acende-a-luz.txt', title: 'Acende a luz (demo)', artist: 'melodia de Beethoven, domínio público' }];
-      $('m-lib').innerHTML = songs.map((s, i) => '<button data-i="' + i + '"><b>' + K.esc(s.title) + '</b><span>' +
-        K.esc(s.artist || '') + (s.youtube ? ' · YouTube' : '') + '</span></button>').join('');
-      $('m-lib').onclick = (e) => {
-        const b = e.target.closest('button[data-i]');
-        if (b) send({ type: 'load', file: songs[+b.dataset.i].file, title: songs[+b.dataset.i].title }, 'Pedido enviado para a TV.');
-      };
-    } catch (e) { $('m-lib').textContent = 'Não consegui ler a lista de músicas.'; }
+  // o acervo vem da TV (o mesmo que ela toca)
+  function library(list) {
+    const box = $('m-lib');
+    box.innerHTML = '';
+    if (!list || !list.length) { box.textContent = 'Entre na sala para ver o acervo.'; return; }
+    list.forEach((s) => {
+      const b = document.createElement('button');
+      const t = document.createElement('b'); t.textContent = String(s.title || '').slice(0, 80);
+      const a = document.createElement('span'); a.textContent = String(s.artist || '').slice(0, 60) + (s.license ? ' · ' + String(s.license).slice(0, 40) : '') + (s.karaoke ? ' · karaokê' : '');
+      b.appendChild(t); b.appendChild(a);
+      b.onclick = () => send({ type: 'load', file: String(s.file || ''), title: String(s.title || '') }, 'Pedido enviado para a TV.');
+      box.appendChild(b);
+    });
   }
+
 
   $('b-join').onclick = () => join($('m-room').value);
   $('m-status').onclick = () => { $('join').hidden = false; $('m-room').focus(); }; // trocar de sala
@@ -329,6 +328,7 @@
   }
   // já cantadas e sugestões, que a TV manda
   function renderLib(m) {
+    if (Array.isArray(m.acervo)) library(m.acervo);
     const sg = $('m-sugg');
     sg.innerHTML = '';
     (Array.isArray(m.sugg) ? m.sugg : []).slice(0, 16).forEach((q) => {
