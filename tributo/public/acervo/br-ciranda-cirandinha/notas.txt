@@ -1,0 +1,106 @@
+#TITLE:Ciranda, cirandinha
+#ARTIST:Cantiga popular brasileira
+#LANGUAGE:Portuguese
+#GENRE:Cantiga de roda
+#BPM:100
+#GAP:2000
+: 0 2 0 Ci
+: 2 2 5 ran
+: 4 2 5 da, 
+: 6 2 9 ci
+: 8 2 9 ran
+: 10 2 12 di
+: 12 3 12 nha 
+- 17
+: 20 2 10 Va
+: 22 2 9 mos 
+: 24 2 7 to
+: 26 2 12 dos 
+: 28 2 9 ci
+: 30 2 7 ran
+: 32 3 5 dar 
+- 37
+: 40 2 9 Va
+: 42 2 12 mos 
+: 44 2 10 dar 
+: 46 2 9 a 
+: 48 2 7 mei
+: 50 2 5 a 
+: 52 2 4 vol
+: 54 3 0 ta 
+- 59
+: 62 2 10 Vol
+: 64 2 7 ta e 
+: 66 2 9 mei
+: 68 2 5 a 
+: 70 2 7 va
+: 72 2 4 mos 
+: 74 3 5 dar 
+- 79
+: 82 2 0 O a
+: 84 2 5 nel 
+: 86 2 5 que 
+: 88 2 9 tu 
+: 90 2 9 me 
+: 92 2 12 des
+: 94 3 12 tes 
+- 99
+: 102 2 10 E
+: 104 2 9 ra 
+: 106 2 7 vi
+: 108 2 12 dro e 
+: 110 2 9 se 
+: 112 2 7 que
+: 114 3 5 brou 
+- 119
+: 122 2 9 O 
+: 124 2 12 a
+: 126 2 10 mor 
+: 128 2 9 que 
+: 130 2 7 tu 
+: 132 2 5 me 
+: 134 2 4 ti
+: 136 3 0 nhas 
+- 141
+: 144 2 10 E
+: 146 2 7 ra 
+: 148 2 9 pou
+: 150 2 5 co e 
+: 152 2 7 se a
+: 154 2 4 ca
+: 156 3 5 bou 
+- 161
+: 164 2 0 Por 
+: 166 2 5 is
+: 168 2 5 so, 
+: 170 2 9 do
+: 172 2 9 na 
+: 174 2 12 Ro
+: 176 3 12 sa 
+- 181
+: 184 2 10 En
+: 186 2 9 tre 
+: 188 2 7 den
+: 190 2 12 tro 
+: 192 2 9 des
+: 194 2 7 ta 
+: 196 2 5 ro
+: 198 3 5 da 
+- 203
+: 206 2 9 Di
+: 208 2 12 ga um 
+: 210 2 10 ver
+: 212 2 9 so 
+: 214 2 7 bem 
+: 216 2 5 bo
+: 218 2 4 ni
+: 220 3 0 to 
+- 225
+: 228 2 10 Di
+: 230 2 7 ga a
+: 232 2 9 deus e 
+: 234 2 5 vá 
+: 236 2 7 se em
+: 238 2 4 bo
+* 240 3 5 ra 
+E

@@ -1,0 +1,104 @@
+#TITLE:Se essa rua fosse minha
+#ARTIST:Cantiga popular brasileira
+#LANGUAGE:Portuguese
+#GENRE:Cantiga de roda
+#BPM:84
+#GAP:2000
+: 0 2 11 Se es
+: 2 2 11 sa 
+: 4 2 16 ru
+: 6 2 16 a, 
+: 8 2 11 se es
+: 10 2 7 sa 
+: 12 2 4 ru
+: 14 2 11 a 
+: 16 2 14 fos
+: 18 2 12 se 
+: 20 2 11 mi
+: 22 5 6 nha 
+- 29
+: 32 2 11 Eu 
+: 34 2 11 man
+: 36 2 18 da
+: 38 2 18 va, 
+: 40 2 15 eu 
+: 42 2 11 man
+: 44 2 12 da
+: 46 2 11 va 
+: 48 2 19 la
+: 50 2 18 dri
+: 52 5 16 lhar 
+- 59
+: 62 2 11 Com 
+: 64 2 11 pe
+: 66 2 16 dri
+: 68 2 16 nhas, 
+: 70 2 16 com 
+: 72 2 18 pe
+: 74 2 19 dri
+: 76 2 18 nhas 
+: 78 2 16 de 
+: 80 2 11 bri
+: 82 2 14 lhan
+: 84 5 12 te 
+- 91
+: 94 2 12 Pa
+: 96 2 12 ra o 
+: 98 2 11 meu, 
+: 100 2 18 pa
+: 102 2 15 ra o 
+: 104 2 11 meu 
+: 106 2 9 a
+: 108 2 7 mor 
+: 110 2 6 pas
+: 112 5 4 sar 
+- 119
+: 122 2 11 Nes
+: 124 2 11 sa 
+: 126 2 16 ru
+: 128 2 16 a, 
+: 130 2 11 nes
+: 132 2 7 sa 
+: 134 2 4 ru
+: 136 2 11 a 
+: 138 2 14 tem 
+: 140 2 12 um 
+: 142 2 11 bos
+: 144 5 6 que 
+- 151
+: 154 2 11 Que 
+: 156 2 11 se 
+: 158 2 18 cha
+: 160 2 18 ma, 
+: 162 2 15 que 
+: 164 2 11 se 
+: 166 2 12 cha
+: 168 2 11 ma 
+: 170 2 19 So
+: 172 2 18 li
+: 174 5 16 dão 
+- 181
+: 184 2 11 Den
+: 186 2 11 tro 
+: 188 2 16 de
+: 190 2 16 le, 
+: 192 2 16 den
+: 194 2 18 tro 
+: 196 2 19 de
+: 198 2 18 le 
+: 200 2 16 mo
+: 202 2 11 ra um 
+: 204 2 14 an
+: 206 5 12 jo 
+- 213
+: 216 2 12 Que 
+: 218 2 12 rou
+: 220 2 11 bou, 
+: 222 2 18 que 
+: 224 2 15 rou
+: 226 2 11 bou 
+: 228 2 9 meu 
+: 230 2 7 co
+: 232 2 6 ra
+* 234 5 4 ção 
+E

@@ -220,6 +220,15 @@
     <ul id="played" class="m-0 grid list-none gap-1.5 p-0"></ul>
     <p id="played-empty" class="muted small">As músicas que vocês cantarem ficam aqui, com quantas vezes e o recorde, para repetir com um toque.</p>
 
+    <h3 class="h3">Meu acervo <small id="meu-count" class="font-sans text-xs font-normal text-suave"></small></h3>
+    <p class="muted small mb-2">Músicas que vocês já têm no formato de karaokê UltraStar: o arquivo .txt de notas junto com o áudio ou o vídeo. Ficam guardadas só neste aparelho, tocam sem internet e não vão para nenhum site.</p>
+    <div class="flex flex-wrap gap-2">
+      <label class="file flex-1">Adicionar arquivos ou .zip<input id="f-meu" type="file" multiple accept=".txt,.zip,audio/*,video/*,image/*"></label>
+      <label class="file flex-1">Adicionar uma pasta<input id="f-meudir" type="file" multiple webkitdirectory></label>
+    </div>
+    <p id="meu-info" class="muted small mt-1" aria-live="polite"></p>
+    <ul id="meu-list" class="m-0 mt-2 grid list-none gap-1.5 p-0"></ul>
+
     <h3 class="h3">Acervo livre <small id="acervo-count" class="font-sans text-xs font-normal text-suave"></small></h3>
     <p class="muted small mb-2">Músicas com licença aberta ou em domínio público, com notas para pontuar. Toque em Créditos para ver o autor e a licença de cada uma.</p>
     <ul id="library" class="m-0 grid list-none gap-1.5 p-0"></ul>
@@ -359,6 +368,7 @@
 <script src="js/media.js"></script>
 <script src="js/lane.js"></script>
 <script src="js/history.js"></script>
+<script src="js/meuacervo.js"></script>
 <script src="vendor/peerjs.min.js"></script>
 <script src="js/link.js"></script>
 <script src="js/voice.js"></script>

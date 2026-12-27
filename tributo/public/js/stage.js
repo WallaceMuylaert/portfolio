@@ -463,6 +463,7 @@
   }
 
   async function loadFromUrl(url, yt, title) {
+    if (/^meu:/.test(url)) return loadMeu(url.slice(4));
     const entry = libEntry(url);
     S.current = { file: url, youtube: yt || '', title: title || '', audio: entry && entry.audio ? entry.audio : '' };
     let text;
@@ -719,7 +720,7 @@
   function sendLib() {
     if (!S.link || S.guest) return;
     S.link.send({ type: 'lib', sugg: SUGGESTIONS, played: playedList().slice(0, 12).map((x) => ({ k: x.k, title: x.title, count: x.count, best: x.best })),
-      acervo: (K.library || []).slice(0, 60).map((s) => ({ file: s.file, title: s.title, artist: s.artist || '', license: s.license || '', karaoke: !!s.karaoke })) });
+      acervo: (K.meu || []).slice(0, 300).concat((K.library || []).slice(0, 60)).map((s) => ({ file: s.file, title: s.title, artist: s.artist || '', license: s.license || '', karaoke: !!s.karaoke })) });
   }
   // o celular pede uma busca e a TV faz com a chave dela (só a TV precisa da chave)
   async function remoteSearch(msg) {
@@ -1128,7 +1129,7 @@
     } else if (msg.type === 'load') {
       const by = (msg.from && S.audience.get(msg.from)) || (p && p.name) || 'um celular';
       const title = typeof msg.title === 'string' ? msg.title : '';
-      if (msg.file && (/^songs\/[^/]+\.txt$/.test(msg.file) || /^acervo\/[a-z0-9-]+\/notas\.txt$/.test(msg.file)) && libEntry(msg.file)) request({ file: msg.file, youtube: typeof msg.youtube === 'string' ? msg.youtube : '', title, by });
+      if (msg.file && (/^songs\/[^/]+\.txt$/.test(msg.file) || /^acervo\/[a-z0-9-]+\/notas\.txt$/.test(msg.file) || /^meu:[a-z0-9]+$/.test(msg.file)) && libEntry(msg.file)) request({ file: msg.file, youtube: typeof msg.youtube === 'string' ? msg.youtube : '', title, by });
       else if (msg.youtube) {
         const id = K.UltraStar.youtubeId(msg.youtube);
         if (id) request({ youtube: id, keepNotes: !!msg.keepNotes, title, by });
@@ -1484,7 +1485,82 @@
     $('acervo-count').textContent = songs.length + (songs.length === 1 ? ' música' : ' músicas');
     sendLib();
   }
-  function libEntry(file) { return (K.library || []).find((s) => s.file === file) || null; }
+  function libEntry(file) { return (K.library || []).concat(K.meu || []).find((s) => s.file === file) || null; }
+
+  // ---------- Meu acervo (só neste aparelho) ----------
+  let meuUrls = [];
+  async function fillMeu() {
+    if (!K.MeuAcervo) return;
+    meuUrls.forEach((u) => URL.revokeObjectURL(u));
+    meuUrls = [];
+    const rows = await K.MeuAcervo.list();
+    K.meu = rows.map((r) => {
+      const cover = r.cover ? URL.createObjectURL(r.cover) : '';
+      if (cover) meuUrls.push(cover);
+      return { file: 'meu:' + r.id, id: r.id, title: r.title, artist: r.artist, license: 'Meu acervo', cover,
+        hasMedia: !!r.media, youtube: r.youtube, lang: r.lang };
+    });
+    const ul = $('meu-list');
+    ul.innerHTML = '';
+    K.meu.forEach((s) => {
+      const li = el('li', 'acervo');
+      const b = el('button');
+      b.dataset.meu = s.id;
+      const img = el(s.cover ? 'img' : 'span', 'capa');
+      if (s.cover) { img.src = s.cover; img.alt = ''; img.loading = 'lazy'; } else img.textContent = '♪';
+      const txt = el('span', 'txt');
+      txt.appendChild(el('b', '', s.title));
+      txt.appendChild(el('small', '', s.artist || ''));
+      const tags = el('span', 'tags');
+      if (s.lang) tags.appendChild(el('i', 'lic', s.lang));
+      tags.appendChild(el('i', s.hasMedia || s.youtube ? 'kar' : '', s.hasMedia ? 'com áudio' : s.youtube ? 'YouTube' : 'melodia'));
+      txt.appendChild(tags);
+      b.appendChild(img); b.appendChild(txt);
+      li.appendChild(b);
+      const del = el('button', 'del ghost', 'Apagar');
+      del.dataset.del = s.id;
+      del.title = 'Apagar "' + s.title + '" deste aparelho';
+      li.appendChild(del);
+      ul.appendChild(li);
+    });
+    $('meu-count').textContent = K.meu.length ? K.meu.length + (K.meu.length === 1 ? ' música' : ' músicas') : '';
+    if (!K.meu.length && !$('meu-info').textContent) $('meu-info').textContent = 'Nenhuma música ainda. Dá para escolher várias de uma vez ou um .zip com pastas de músicas.';
+    sendLib();
+  }
+  let meuMedia = '';
+  async function loadMeu(id) {
+    const rec = K.MeuAcervo && await K.MeuAcervo.get(id);
+    if (!rec) { toast('Essa música não está mais neste aparelho.'); return; }
+    S.current = { file: 'meu:' + id, youtube: '', title: rec.title, audio: '' };
+    S.youtube = '';
+    if (!setSong(rec.text)) return;
+    if (!rec.media) { await autoMedia(); return; }
+    if (meuMedia) URL.revokeObjectURL(meuMedia);
+    meuMedia = URL.createObjectURL(rec.media);
+    await pickMedia('file', meuMedia);
+    const v = $('media').querySelector('video');
+    const isAudio = /^audio\//.test(rec.media.type) || /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac)$/i.test(rec.mediaName);
+    if (v && isAudio) {
+      v.style.background = 'transparent';
+      if (rec.cover) { const c = URL.createObjectURL(rec.cover); meuUrls.push(c); v.poster = c; v.classList.add('audio-only'); }
+    }
+  }
+  async function importMeu(files) {
+    if (!files || !files.length || !K.MeuAcervo) return;
+    const info = $('meu-info');
+    info.textContent = 'Lendo os arquivos…';
+    try {
+      const r = await K.MeuAcervo.importFiles(files, (i, n) => { info.textContent = 'Guardando ' + i + ' de ' + n + '…'; });
+      const n = r.added.length;
+      const semAudio = r.added.filter((x) => !x.media && !x.youtube).length;
+      info.textContent = (n ? n + (n === 1 ? ' música guardada' : ' músicas guardadas') + ' neste aparelho.' : 'Nenhuma música nova.') +
+        (semAudio ? ' ' + semAudio + ' sem áudio: tocam com a melodia das notas.' : '') +
+        (r.skipped.length ? ' Ficaram de fora: ' + r.skipped.slice(0, 4).join('; ') + (r.skipped.length > 4 ? ' e mais ' + (r.skipped.length - 4) + '.' : '.') : '');
+    } catch (e) {
+      info.textContent = e.message || 'Não consegui abrir esses arquivos.';
+    }
+    await fillMeu();
+  }
 
   // ---------- laço de desenho ----------
   let lastBoard = 0, lastMeter = 0, wasPlaying = null;
@@ -1635,6 +1711,26 @@
       if (S.guest) { guestLoad({ file: song.file, title: song.title }); return; }
       request({ file: song.file, title: song.title });
     };
+    $('meu-list').onclick = async (e) => {
+      const del = e.target.closest('button[data-del]');
+      if (del) {
+        const s = (K.meu || []).find((x) => x.id === del.dataset.del);
+        if (!s || !confirm('Apagar "' + s.title + '" deste aparelho? Os arquivos originais continuam onde estão.')) return;
+        await K.MeuAcervo.remove(s.id);
+        $('meu-info').textContent = '"' + s.title + '" saiu do Meu acervo.';
+        fillMeu();
+        return;
+      }
+      const b = e.target.closest('button[data-meu]');
+      if (!b) return;
+      const s = (K.meu || []).find((x) => x.id === b.dataset.meu);
+      if (!s) return;
+      closePanel();
+      if (S.guest) { toast('O Meu acervo toca na TV da sala. Peça a música por lá.'); return; }
+      request({ file: s.file, title: s.title });
+    };
+    $('f-meu').onchange = async (e) => { if (S.guest) { e.target.value = ''; toast('Guarde as músicas no aparelho que fica na TV.'); return; } await importMeu(e.target.files); e.target.value = ''; };
+    $('f-meudir').onchange = async (e) => { if (S.guest) { e.target.value = ''; toast('Guarde as músicas no aparelho que fica na TV.'); return; } await importMeu(e.target.files); e.target.value = ''; };
     $('f-notes').onchange = async (e) => {
       const f = e.target.files[0];
       if (!f) return;
@@ -1772,6 +1868,7 @@
     setLatency('local', S.lat.local);
     updateShiftUi();
     await fillLibrary();
+    fillMeu();
     startRemote();
     if (TV) $('unlock').hidden = false;
     // microfones deste aparelho salvos da última vez (o PC começa com um).

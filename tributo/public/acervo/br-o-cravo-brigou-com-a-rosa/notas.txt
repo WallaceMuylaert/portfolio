@@ -1,0 +1,42 @@
+#TITLE:O cravo brigou com a rosa
+#ARTIST:Cantiga popular brasileira
+#LANGUAGE:Portuguese
+#GENRE:Cantiga de roda
+#BPM:96
+#GAP:2000
+: 0 2 7 O 
+: 2 2 7 cra
+: 4 2 4 vo 
+: 6 2 12 bri
+: 8 2 11 gou 
+: 10 2 9 com a 
+: 12 2 7 ro
+: 14 3 5 sa 
+- 19
+: 22 2 9 De
+: 24 2 9 bai
+: 26 2 5 xo 
+: 28 2 12 de u
+: 30 2 11 ma 
+: 32 2 9 sa
+: 34 2 7 ca
+: 36 3 7 da 
+- 41
+: 44 2 7 O 
+: 46 2 12 cra
+: 48 2 12 vo 
+: 50 2 12 sa
+: 52 2 14 iu 
+: 54 2 12 fe
+: 56 2 11 ri
+: 58 3 9 do 
+- 63
+: 66 2 9 E a 
+: 68 2 7 ro
+: 70 2 11 sa 
+: 72 2 7 des
+: 74 2 5 pe
+: 76 2 2 da
+: 78 2 0 ça
+* 80 3 0 da 
+E
