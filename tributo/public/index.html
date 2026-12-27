@@ -19,6 +19,7 @@
   <button id="b-home" class="logo font-disp text-xl font-extrabold tracking-tight sm:text-2xl tv:text-3xl" title="Início" aria-label="Tributo, voltar ao início">Tributo</button>
   <div id="now" class="hidden min-w-0 flex-1 truncate font-semibold text-suave md:block">Escolha uma música</div>
   <nav class="ml-auto flex gap-1.5 overflow-x-auto sm:gap-2">
+    <button id="b-help" class="ghost help min-h-[40px] sm:min-h-[44px]" title="Como usar" aria-label="Como usar o Tributo">?</button>
     <button class="ghost min-h-[40px] whitespace-nowrap px-2.5 text-sm sm:min-h-[44px] sm:px-4 sm:text-base" data-open="musica">Músicas</button>
     <button class="ghost min-h-[40px] whitespace-nowrap px-2.5 text-sm sm:min-h-[44px] sm:px-4 sm:text-base" data-open="cantores" id="b-singers">Cantores</button>
     <button class="ghost min-h-[40px] whitespace-nowrap px-2.5 text-sm sm:min-h-[44px] sm:px-4 sm:text-base" data-open="ajustes">Ajustes</button>
@@ -49,11 +50,11 @@
         <p id="c-artist" class="m-0 text-suave tv:text-xl"></p>
         <ul id="c-players" class="chips my-1.5 md:justify-start"></ul>
         <ol id="steps" class="m-0 grid list-none gap-1.5 p-0 text-left text-sm tv:text-lg">
-          <li class="step"><b>1</b><span>Escolha a música em <b>Músicas</b>, ou peça pelo celular.</span></li>
-          <li class="step"><b>2</b><span>Quem vai cantar lê o QR code ao lado e aperta <b>Quero cantar</b>.</span></li>
-          <li class="step"><b>3</b><span>Aperte <b>Cantar</b>. Cante seguindo as barras: quanto mais alta a barra, mais aguda a nota (o nome dela vem escrito). A sua linha colorida precisa encostar nelas.</span></li>
+          <li class="step"><b>1</b><span>Quem vai cantar lê o QR code com o celular.</span></li>
+          <li class="step"><b>2</b><span>No celular, aperta <b>Quero cantar</b>.</span></li>
+          <li class="step"><b>3</b><span>Aqui, aperte <b>Cantar</b>. A letra aparece aqui e no celular.</span></li>
         </ol>
-        <div class="grid gap-1.5" id="mode-box">
+        <div class="grid justify-items-center gap-1.5 md:justify-items-start" id="mode-box">
           <p class="m-0 text-sm text-suave">Este aparelho:</p>
           <div class="seg" role="group" aria-label="O que este aparelho faz">
             <button data-mode="tela">📺 Só a tela</button>
@@ -62,17 +63,18 @@
         </div>
         <div class="flex flex-wrap justify-center gap-2 md:justify-start">
           <button id="b-bigplay" class="btn big">Cantar</button>
-          <button id="b-cast" class="ghost big tv:hidden" hidden>Levar para a TV</button>
+          <button id="b-pick" class="ghost min-h-[60px] px-6 font-semibold tv:hidden">🎵 Trocar música</button>
+          <button id="b-cast" class="ghost min-h-[60px] px-6 font-semibold tv:hidden" hidden>📺 Levar para a TV</button>
         </div>
         <p id="center-msg" class="m-0 text-sm text-suave tv:text-lg"></p>
       </div>
       <div id="tvlink" class="flex items-center gap-4 rounded-2xl bg-palco-2 p-4 text-left md:grid md:max-w-[260px] tv:max-w-[340px] tv:p-6 tv:text-lg md:justify-items-center md:text-center" hidden>
         <div id="qr" class="w-32 flex-none rounded-xl bg-white p-1.5 leading-none empty:hidden md:w-44 tv:w-56 [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"></div>
         <div class="min-w-0">
-          <p class="k">Cante pelo celular</p>
+          <p class="k">Entre pelo celular</p>
           <p id="tv-how" class="m-0 mt-1 text-sm">Todo mundo pode entrar: aponte a câmera para o código, na mesma rede Wi-Fi. Quem for cantar aperta "Quero cantar".</p>
           <p class="m-0 mt-1 text-sm">Sala <b id="tv-room" class="font-disp text-lg tracking-widest"></b></p>
-          <p id="tv-url" class="m-0 mt-1 break-all text-xs text-suave"></p>
+          <p id="tv-url" class="m-0 mt-1 hidden break-all text-xs text-suave"></p>
           <p id="tv-peers" class="m-0 mt-1 text-sm text-suave">Nenhum celular conectado</p>
           <button id="b-invite" class="ghost mt-2 min-h-[40px] w-full text-sm tv:hidden" hidden>Chamar quem está longe</button>
         </div>
@@ -196,9 +198,18 @@
 
   <section data-pane="musica">
     <p id="preview-note" class="note" hidden>Esta é a página de teste: aqui só a música demo com a faixa guia funciona. O YouTube, a busca e a sala com celulares rodam no Tributo publicado (no seu portfólio) ou pelo servidor em casa (npm start).</p>
+    <h3 class="h3 mt-1">Buscar música</h3>
+    <form id="yt-form" class="flex gap-2"><input id="i-ytq" class="field" type="search" placeholder="Nome da música ou do artista" enterkeyhint="search" aria-label="Buscar no YouTube"><button class="btn">Buscar</button></form>
+    <label class="check"><input id="c-karaoke" type="checkbox" checked> Só versões karaokê</label>
+    <ul id="yt-results" class="m-0 my-2 grid max-h-[340px] list-none gap-1.5 overflow-auto p-0"></ul>
+    <details class="mt-1"><summary>Colar um link do YouTube</summary>
+    <div class="mt-2 flex gap-2"><input id="i-yt" class="field" type="url" placeholder="https://www.youtube.com/watch?v=..." aria-label="Link do YouTube"><button id="b-yt" class="btn">Usar</button></div></details>
+    <p class="muted small mt-2">Com arquivo de notas, a pontuação segue a melodia. Só com o vídeo, o app entra no modo livre e mede a afinação geral.</p>
+
+
     <h3 class="h3">Fila de músicas</h3>
     <ul id="queue" class="m-0 grid list-none gap-1.5 p-0"></ul>
-    <p id="queue-empty" class="muted small">Ninguém pediu música ainda. Enquanto uma toca, o que for escolhido aqui ou pelo celular entra na fila e começa sozinho depois do resultado.</p>
+    <p id="queue-empty" class="muted small">Vazia. Escolha uma música enquanto outra toca e ela entra aqui; a próxima começa sozinha depois do resultado.</p>
 
     <h3 class="h3">Sugestões</h3>
     <div id="sugg" class="flex flex-wrap gap-1.5"></div>
@@ -211,15 +222,8 @@
     <h3 class="h3">Biblioteca</h3>
     <ul id="library" class="m-0 grid list-none gap-1.5 p-0"></ul>
 
-    <h3 class="h3">YouTube</h3>
-    <form id="yt-form" class="flex gap-2"><input id="i-ytq" class="field" type="search" placeholder="Buscar música" enterkeyhint="search" aria-label="Buscar no YouTube"><button class="btn">Buscar</button></form>
-    <label class="check"><input id="c-karaoke" type="checkbox" checked> Só versões karaokê</label>
-    <ul id="yt-results" class="m-0 my-2 grid max-h-[340px] list-none gap-1.5 overflow-auto p-0"></ul>
-    <p class="muted small">Ou cole o link:</p>
-    <div class="mt-1 flex gap-2"><input id="i-yt" class="field" type="url" placeholder="https://www.youtube.com/watch?v=..." aria-label="Link do YouTube"><button id="b-yt" class="btn">Usar</button></div>
-    <p class="muted small mt-2">Com arquivo de notas, a pontuação segue a melodia. Só com o vídeo, o app entra no modo livre e mede a afinação geral.</p>
-
-    <h3 class="h3">Arquivo de notas (UltraStar .txt)</h3>
+    <details class="mt-6 rounded-xl border border-white/10 p-3"><summary class="font-semibold">Avançado: arquivo de notas, áudio do computador e faixa guia</summary>
+    <h3 class="h3 mt-4">Arquivo de notas (UltraStar .txt)</h3>
     <p class="muted small mb-2">É ele que diz qual nota cantar em cada sílaba.</p>
     <label class="file">Abrir arquivo .txt<input id="f-notes" type="file" accept=".txt,text/plain"></label>
     <details class="mt-2">
@@ -228,9 +232,10 @@
       <button id="b-paste" class="btn">Usar este texto</button>
     </details>
 
-    <h3 class="h3">Outras fontes</h3>
+    <h3 class="h3 mt-4">Outras fontes</h3>
     <label class="file">Áudio ou vídeo do computador (mp3, mp4…)<input id="f-media" type="file" accept="audio/*,video/*"></label>
     <button id="b-synth" class="ghost mt-2 w-full">Tocar a melodia das notas (faixa guia)</button>
+    </details>
   </section>
 
   <section data-pane="cantores" hidden>
@@ -351,6 +356,7 @@
 <script src="js/voice.js"></script>
 <script src="js/ytsearch.js"></script>
 <script src="vendor/qrcode.js"></script>
+<script src="js/tour.js"></script>
 <script src="js/stage.js"></script>
 </body>
 </html>
