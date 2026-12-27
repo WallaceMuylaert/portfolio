@@ -333,16 +333,16 @@
     const sg = $('m-sugg');
     sg.innerHTML = '';
     (Array.isArray(m.sugg) ? m.sugg : []).slice(0, 14).forEach((grp) => {
-      if (!grp || !(Array.isArray(grp.q) || Array.isArray(grp.a))) return;
+      if (!grp || !(Array.isArray(grp.q) || Array.isArray(grp.a) || Array.isArray(grp.v))) return;
       const name = String(grp.g || '').slice(0, 30);
       const d = document.createElement('details');
       d.className = 'sugg-grp';
-      d.open = suggOpen.has(name) || (!suggTouched.has(name) && /^(Em alta|Artistas)/.test(name));
+      d.open = suggOpen.has(name) || (!suggTouched.has(name) && /^(Em alta|Artistas|Mais cantadas)/.test(name));
       d.ontoggle = () => { suggTouched.add(name); if (d.open) suggOpen.add(name); else suggOpen.delete(name); };
       const h = document.createElement('summary');
       h.className = 'sugg-g';
       h.textContent = name;
-      const c = document.createElement('small'); c.textContent = ' ' + (grp.a || grp.q).length;
+      const c = document.createElement('small'); c.textContent = ' ' + (grp.a || grp.q || grp.v).length;
       h.appendChild(c);
       d.appendChild(h);
       const items = document.createElement('div');
@@ -354,6 +354,14 @@
         b.className = 'mini artist';
         b.textContent = String(name).slice(0, 40);
         b.onclick = () => { $('m-ytq').value = b.textContent; $('c-karaoke').checked = true; $('m-ytform').requestSubmit(); $('m-ytq').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+        items.appendChild(b);
+      });
+      (Array.isArray(grp.v) ? grp.v : []).slice(0, 80).forEach((v) => {
+        if (!v || !/^[A-Za-z0-9_-]{11}$/.test(v.id)) return;
+        const b = document.createElement('button');
+        b.className = 'mini shared';
+        b.textContent = String(v.t || '').slice(0, 60);
+        b.onclick = () => send({ type: 'load', youtube: v.id, keepNotes: true, title: b.textContent }, 'Pedido enviado para a TV.');
         items.appendChild(b);
       });
       (Array.isArray(grp.q) ? grp.q : []).slice(0, 60).forEach((q) => {

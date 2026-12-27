@@ -669,6 +669,10 @@
     renderPlayed();
     renderSugg();
     sendLib();
+    // lista compartilhada: só vídeos do YouTube, só a TV da sala, e se estiver ligado em Ajustes
+    if (c.youtube && !S.guest && store.get('nuvem.on', true) && K.Nuvem) {
+      K.Nuvem.registrar(c.youtube, best).then(() => loadShared(true)).catch(() => {});
+    }
   }
   function itemOf(x) { return x.file ? { file: x.file, youtube: x.youtube, title: x.title } : { youtube: x.youtube, keepNotes: x.keepNotes, title: x.title }; }
   function renderPlayed() {
@@ -707,7 +711,22 @@
       const extra = playedArtists().filter((n) => { const k = n.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
       art.a = extra.concat(art.a).slice(0, 80);
     }
-    return trendGroups.concat(base);
+    return trendGroups.concat(sharedGroup ? [sharedGroup] : [], base);
+  }
+  // músicas mais cantadas em qualquer Tributo (lista compartilhada no Cloudflare)
+  let sharedGroup = null;
+  async function loadShared(force) {
+    if (!K.Nuvem) return;
+    try {
+      const l = await K.Nuvem.lista(force);
+      sharedGroup = l && l.length ? { g: 'Mais cantadas no Tributo', v: l.slice(0, 80).map((m) => ({ id: m.id, t: m.titulo || 'Vídeo do YouTube', c: m.canal, n: m.vezes, r: m.recorde })) } : null;
+      const info = $('nuvem-info');
+      if (info) info.textContent = l ? 'Ligada: ' + (l.total || l.length) + (l.total === 1 ? ' música' : ' músicas') + ' na lista.' : 'Ainda sem servidor: a lista aparece quando o endereço estiver salvo.';
+      renderSugg(); sendLib();
+    } catch (e) {
+      const info = $('nuvem-info');
+      if (info) info.textContent = e.message;
+    }
   }
   async function loadTrending() {
     if (!K.YTSearch.getKey()) return;
@@ -725,9 +744,9 @@
     box.innerHTML = '';
     suggGroups().forEach((grp) => {
       // cada grupo abre e fecha; lembra quais ficaram abertos
-      const n = (grp.a || grp.q || []).length;
+      const n = (grp.a || grp.q || grp.v || []).length;
       const d = el('details', 'sugg-grp');
-      d.open = suggOpen.has(grp.g) || (!suggTouched.has(grp.g) && /^(Em alta|Artistas)/.test(grp.g));
+      d.open = suggOpen.has(grp.g) || (!suggTouched.has(grp.g) && /^(Em alta|Artistas|Mais cantadas)/.test(grp.g));
       d.ontoggle = () => { suggTouched.add(grp.g); if (d.open) suggOpen.add(grp.g); else suggOpen.delete(grp.g); };
       const sum = el('summary', 'sugg-g', grp.g);
       sum.appendChild(el('small', '', ' ' + n));
@@ -739,6 +758,12 @@
         const b = el('button', 'mini artist', name);
         b.title = 'Buscar músicas de ' + name + ' em versão karaokê';
         b.onclick = () => { $('i-ytq').value = name; $('c-karaoke').checked = true; $('yt-form').requestSubmit(); $('i-ytq').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+        items.appendChild(b);
+      });
+      (grp.v || []).forEach((v) => {
+        const b = el('button', 'mini shared', v.t);
+        b.title = (v.c ? v.c + ' · ' : '') + 'cantada ' + v.n + (v.n === 1 ? ' vez' : ' vezes') + (v.r ? ' · recorde ' + v.r : '');
+        b.onclick = () => { if (S.guest) { closePanel(); guestLoad({ youtube: v.id, keepNotes: true, title: v.t }); } else request({ youtube: v.id, keepNotes: true, title: v.t }); };
         items.appendChild(b);
       });
       (grp.q || []).forEach((q) => {
@@ -1900,6 +1925,18 @@
     renderPlayed();
     renderSugg();
     loadTrending();
+    loadShared();
+    setInterval(() => loadShared(true), 10 * 60e3);
+    K.Nuvem && K.Nuvem.api().then((u) => { $('i-nuvem').value = u || ''; });
+    $('c-nuvem').checked = store.get('nuvem.on', true);
+    $('c-nuvem').onchange = (e) => store.set('nuvem.on', e.target.checked);
+    $('b-nuvem').onclick = () => {
+      const raw = $('i-nuvem').value.trim();
+      const v = K.Nuvem.setApi(raw);
+      if (raw && !v) { $('nuvem-info').textContent = 'Esse endereço não parece certo. Ele começa com https://'; return; }
+      $('nuvem-info').textContent = v ? 'Endereço salvo neste navegador. Conferindo…' : 'Voltou para o endereço padrão.';
+      loadShared(true);
+    };
     $('b-cast').hidden = TV || !!S.guest || S.preview;
     setLatency('local', S.lat.local);
     updateShiftUi();

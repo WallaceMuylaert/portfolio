@@ -326,6 +326,12 @@
     <p class="muted small">Cancela o que está no centro do estéreo, onde quase sempre fica a voz. Funciona melhor em gravações de estúdio. Não vale para o YouTube, que não deixa mexer no som.</p>
     <label class="check"><input id="c-applause" type="checkbox" checked> Aplausos no fim, mais fortes quanto maior a nota</label>
 
+    <h3 class="h3">Lista compartilhada</h3>
+    <p class="muted small">Cada música do YouTube cantada aqui entra numa lista que todo Tributo vê, sem repetir, em Músicas › Sugestões › Mais cantadas no Tributo. Vai só o código do vídeo e os pontos. Já vem ligada; mude o endereço só se tiver o seu próprio servidor.</p>
+    <div class="mt-2 flex gap-2"><input id="i-nuvem" class="field" type="url" autocomplete="off" placeholder="https://tributo-nuvem.SEU-NOME.workers.dev" aria-label="Endereço da lista compartilhada"><button id="b-nuvem" class="btn">Salvar</button></div>
+    <label class="check"><input id="c-nuvem" type="checkbox" checked> Mandar para a lista as músicas do YouTube cantadas aqui</label>
+    <p id="nuvem-info" class="muted small mt-1"></p>
+
     <h3 class="h3 scroll-mt-20" id="yt-guide">Chave do YouTube (para buscar músicas)</h3>
     <p class="muted small">A chave é uma senha grátis que o Google dá para o Tributo poder buscar vídeos. Só a busca precisa dela: colar o link de um vídeo funciona sem chave. Leva uns 5 minutos e não pede cartão.</p>
     <ol class="mt-3 grid list-none gap-2.5 p-0 text-[15px] [counter-reset:passo]">
@@ -370,6 +376,7 @@
 <script src="js/history.js"></script>
 <script src="js/meuacervo.js"></script>
 <script src="js/sugestoes.js"></script>
+<script src="js/nuvem.js"></script>
 <script src="vendor/peerjs.min.js"></script>
 <script src="js/link.js"></script>
 <script src="js/voice.js"></script>

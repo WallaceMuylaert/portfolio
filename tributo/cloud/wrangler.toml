@@ -1,0 +1,18 @@
+# Tributo · lista compartilhada das músicas do YouTube
+# Publicar: npx wrangler login  &&  npx wrangler deploy
+name = "tributo-nuvem"
+main = "src/worker.js"
+compatibility_date = "2025-06-01"
+
+# Um único Durable Object com banco SQLite guarda a lista: não precisa criar banco à parte.
+[[durable_objects.bindings]]
+name = "ACERVO"
+class_name = "Acervo"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Acervo"]
+
+[vars]
+# sites que podem usar a lista (o * cobre as prévias do Netlify)
+ALLOWED_ORIGINS = "https://wallacebarbosa.netlify.app,https://*--wallacebarbosa.netlify.app,http://localhost:8080,http://127.0.0.1:18090"
