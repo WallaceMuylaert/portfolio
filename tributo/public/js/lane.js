@@ -81,7 +81,9 @@
     g.textBaseline = 'top'; g.fillText('▲ agudo', cx - 8, 4);
     g.textBaseline = 'bottom'; g.fillText('▼ grave', cx - 8, h - 2);
 
-    // notas alvo
+    // notas alvo (o dourado vem do tema)
+    const gold = K.Theme ? K.Theme.goldColor() : 'rgb(255,200,60)';
+    const goldA = (a) => gold.replace('rgb(', 'rgba(').replace(')', ',' + a + ')');
     const barH = Math.max(8, Math.min(22, row * 0.9));
     for (const n of this.song.notes) {
       if (n.t1 < now - BEFORE || n.t0 > now + AFTER || n.type === 'free') continue;
@@ -89,10 +91,10 @@
       const y = Y(n.midi) - barH / 2;
       const golden = n.type === 'golden';
       const bw = Math.max(4, x1 - x0);
-      g.fillStyle = golden ? 'rgba(255,200,60,0.30)' : 'rgba(255,255,255,0.16)';
+      g.fillStyle = golden ? goldA(0.3) : 'rgba(255,255,255,0.16)';
       roundRect(g, x0, y, bw, barH, barH / 2);
       g.fill();
-      g.strokeStyle = golden ? '#ffc83c' : 'rgba(255,255,255,0.75)';
+      g.strokeStyle = golden ? gold : 'rgba(255,255,255,0.75)';
       g.lineWidth = 1.5;
       g.stroke();
       const f = fillOf ? fillOf(n) : null;
@@ -100,7 +102,7 @@
         g.save();
         roundRect(g, x0, y, bw, barH, barH / 2);
         g.clip();
-        g.fillStyle = golden ? '#ffc83c' : f.color;
+        g.fillStyle = golden ? gold : f.color;
         g.fillRect(x0, y, bw * f.ratio, barH);
         g.restore();
       }
@@ -114,7 +116,7 @@
           g.fillText(nm, x0 + 8, y + barH / 2 + 0.5);
         } else { // barra fina: em cima dela
           g.font = '700 11px Inter, system-ui, sans-serif';
-          g.textBaseline = 'bottom'; g.fillStyle = golden ? 'rgba(255,200,60,0.9)' : 'rgba(255,255,255,0.7)';
+          g.textBaseline = 'bottom'; g.fillStyle = golden ? goldA(0.9) : 'rgba(255,255,255,0.7)';
           g.fillText(nm, x0 + 4, y - 1);
         }
       }

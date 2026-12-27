@@ -712,6 +712,28 @@
     document.body.classList.toggle('welcoming', !!show);
   }
 
+  // ---------- aparência: tema e tamanho ----------
+  function renderLook() {
+    const T = K.Theme;
+    const box = $('themes');
+    box.innerHTML = '';
+    Object.keys(T.THEMES).forEach((k) => {
+      const b = el('button', 'swatch' + (T.theme === k ? ' on' : ''));
+      b.dataset.t = k;
+      b.appendChild(el('span', 'dots'));
+      b.appendChild(el('b', '', T.THEMES[k].name));
+      b.onclick = () => { T.setTheme(k); renderLook(); };
+      box.appendChild(b);
+    });
+    const sz = $('sizes');
+    sz.innerHTML = '';
+    Object.keys(T.SIZES).forEach((k) => {
+      const b = el('button', T.size === k ? 'on' : '', T.SIZES[k]);
+      b.onclick = () => { T.setSize(k); renderLook(); };
+      sz.appendChild(b);
+    });
+  }
+
   // ---------- tour guiado ----------
   // Na primeira vez em cada aparelho, depois da tela de entrada: um passeio curto
   // pela tela. O "?" no topo mostra de novo.
@@ -1437,6 +1459,7 @@
     $('b-next').onclick = playNext;
     $('b-cast').onclick = castToTv;
     $('b-pick').onclick = () => openPanel('musica');
+    renderLook();
     $('b-help').onclick = () => startTour(true);
     $('b-skip').onclick = skipSong;
     document.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => setMode(b.dataset.mode); });

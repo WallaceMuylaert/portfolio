@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1a0f14">
+<meta name="theme-color" content="#0b0d17">
+<script src="js/theme.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -27,7 +28,7 @@
   </nav>
 </header>
 
-<main id="stage" class="relative flex-1 overflow-hidden bg-[radial-gradient(120%_90%_at_50%_0%,#3a1e2a_0%,#1a0f14_70%)]">
+<main id="stage" class="relative flex-1 overflow-hidden bg-[radial-gradient(120%_90%_at_50%_0%,rgb(var(--palco-4))_0%,rgb(var(--palco))_70%)]">
   <div id="media" class="absolute inset-0"></div>
   <div id="shade" class="pointer-events-none absolute inset-0"></div>
   <canvas id="lane" class="pointer-events-none absolute inset-x-0 top-0 h-[46%] w-full sm:h-[40%]"></canvas>
@@ -63,8 +64,8 @@
         </div>
         <div class="flex flex-wrap justify-center gap-2 md:justify-start">
           <button id="b-bigplay" class="btn big">Cantar</button>
-          <button id="b-pick" class="ghost min-h-[60px] px-6 font-semibold tv:hidden">🎵 Trocar música</button>
-          <button id="b-cast" class="ghost min-h-[60px] px-6 font-semibold tv:hidden" hidden>📺 Levar para a TV</button>
+          <button id="b-pick" class="ghost min-h-[3.4rem] px-4 text-sm tv:hidden">🎵 Trocar música</button>
+          <button id="b-cast" class="ghost min-h-[3.4rem] px-4 text-sm tv:hidden" hidden>📺 Levar para a TV</button>
         </div>
         <p id="center-msg" class="m-0 text-sm text-suave tv:text-lg"></p>
       </div>
@@ -279,6 +280,12 @@
   </section>
 
   <section data-pane="ajustes" hidden>
+    <h3 class="h3">Aparência</h3>
+    <p class="muted small mb-2">Cores do Tributo neste aparelho.</p>
+    <div id="themes" class="grid grid-cols-3 gap-2"></div>
+    <p class="muted small mb-2 mt-4">Tamanho de tudo na tela. "Automático" deixa compacto no notebook e maior na TV.</p>
+    <div id="sizes" class="seg !grid w-full grid-cols-4"></div>
+
     <h3 class="h3">Dificuldade</h3>
     <select id="s-level" class="field" aria-label="Dificuldade">
       <option value="facil">Fácil (2 semitons de folga)</option>

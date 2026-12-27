@@ -35,6 +35,7 @@ Com o servidor de casa rodando, a sala continua pelo Wi-Fi, como antes.
 | **Controle da fila** | O notebook toca, pausa, pula (botão Próxima) e tira ou adianta músicas da fila; o celular também pula, na aba Controle. Os celulares buscam e pedem músicas, que entram na fila. |
 | **Tour guiado** | Na primeira vez em cada aparelho, um passeio de 8 passos destaca cada parte da tela (QR, só a tela ou canto aqui, música, Cantar, faixa de notas, controles). No celular, começa logo depois de entrar na sala. O "?" no topo mostra de novo. Feito sem biblioteca: um recorte com sombra gigante faz o destaque (`js/tour.js`). |
 | **Telas mais simples** | Em Músicas a busca vem primeiro e o avançado (arquivo de notas, áudio do computador) fica recolhido. No celular, antes de entrar só aparece a entrada na sala; depois, um cartão "tocando agora" no topo. |
+| **Temas e tamanho** | As cores são variáveis CSS (tokens) e o Tailwind lê delas (`rgb(var(--rosa) / <alpha-value>)`), então trocar o tema é trocar um atributo no `<html>`, sem recompilar. Temas: Neon (padrão), Pôr do sol e Oceano. O tamanho (Automático, Compacto, Normal, Grande) muda a fonte da raiz e tudo em `rem` acompanha: compacto no notebook, maior na TV. `js/theme.js` roda no `<head>` para não piscar. Um tema novo é só mais um bloco no CSS. |
 | **Uma chave só** | O celular pede a busca para a TV, que usa a chave dela. Ninguém precisa colar a chave no celular. |
 
 ## Recursos de karaokê de verdade
