@@ -35,7 +35,7 @@
       if (!r.ok) throw new Error(data && data.error ? data.error : 'A busca falhou.');
     } else {
       const key = getKey();
-      if (!key) throw new Error('Falta a chave da API do YouTube. Coloque em Ajustes (ou no servidor) para buscar. Colar o link continua funcionando sem ela.');
+      if (!key) throw new Error('Para buscar, falta a chave do YouTube (em Ajustes). Sem ela, as músicas do grupo "Toque e cante" tocam direto, e colar o link de um vídeo também funciona.');
       const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=12&safeSearch=none'
         + '&q=' + encodeURIComponent(query) + '&key=' + encodeURIComponent(key);
       const r = await fetch(url);
@@ -68,10 +68,13 @@
   }
   async function trending(region) {
     const key = getKey();
-    if (!key || !/^[A-Z]{2}$/.test(region)) return [];
+    if (!/^[A-Z]{2}$/.test(region)) return [];
+    const viaServer = !key && (await serverKey());
+    if (!key && !viaServer) return [];
     const ck = 'tributo.trend.' + region;
     try { const c = JSON.parse(localStorage.getItem(ck) || 'null'); if (c && Date.now() - c.t < 6 * 3600e3 && Array.isArray(c.q)) return c.q; } catch (e) { /* refaz */ }
-    const url = 'https://www.googleapis.com/youtube/v3/videos?part=snippet&chart=mostPopular&videoCategoryId=10&maxResults=30&regionCode=' + region + '&key=' + encodeURIComponent(key);
+    const url = viaServer ? 'api/yt-trending?region=' + region
+      : 'https://www.googleapis.com/youtube/v3/videos?part=snippet&chart=mostPopular&videoCategoryId=10&maxResults=30&regionCode=' + region + '&key=' + encodeURIComponent(key);
     const r = await fetch(url);
     if (!r.ok) return [];
     const data = await r.json();

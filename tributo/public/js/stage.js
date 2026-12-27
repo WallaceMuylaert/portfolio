@@ -414,6 +414,13 @@
       }
     } catch (e) {
       if (gen !== mediaGen) return;
+      const alt = kind === 'youtube' && ALT_VIDEO[arg];
+      if (alt) {
+        toast('Esse vídeo não abriu. Tentando outra versão…', 4000);
+        if (S.current && S.current.youtube === arg) S.current.youtube = alt;
+        S.youtube = alt;
+        return pickMedia('youtube', alt);
+      }
       showStart(e.message);
       if (kind === 'youtube' && S.song) toast('Dá para cantar com a faixa guia: Músicas › Outras fontes.', 6000);
       return;
@@ -654,6 +661,9 @@
   // A TV lembra o que a sala cantou (quantas vezes e o recorde), e os celulares
   // veem a mesma lista. As sugestões são clássicos de karaokê que viram busca no YouTube.
   const SUGGESTIONS = K.Sugestoes || []; // dados em js/sugestoes.js
+  // vídeo reserva de cada "Toque e cante", se o primeiro não deixar tocar incorporado
+  const ALT_VIDEO = {};
+  SUGGESTIONS.forEach((g) => (g.p || []).forEach((v) => { if (v.ids && v.ids[1]) ALT_VIDEO[v.ids[0]] = v.ids[1]; }));
   function playedList() { const l = store.get('played', []); return Array.isArray(l) ? l : []; }
   function savePlayed() {
     const c = S.current;
@@ -711,7 +721,8 @@
       const extra = playedArtists().filter((n) => { const k = n.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
       art.a = extra.concat(art.a).slice(0, 80);
     }
-    return trendGroups.concat(sharedGroup ? [sharedGroup] : [], base);
+    const first = base.filter((g) => g.p), rest = base.filter((g) => !g.p);
+    return first.concat(trendGroups, sharedGroup ? [sharedGroup] : [], rest);
   }
   // músicas mais cantadas em qualquer Tributo (lista compartilhada no Cloudflare)
   let sharedGroup = null;
@@ -729,7 +740,7 @@
     }
   }
   async function loadTrending() {
-    if (!K.YTSearch.getKey()) return;
+    if (!K.YTSearch.getKey() && !(await K.YTSearch.serverKey())) return;
     try {
       const [br, us] = await Promise.all([K.YTSearch.trending('BR'), K.YTSearch.trending('US')]);
       trendGroups = [];
@@ -744,9 +755,9 @@
     box.innerHTML = '';
     suggGroups().forEach((grp) => {
       // cada grupo abre e fecha; lembra quais ficaram abertos
-      const n = (grp.a || grp.q || grp.v || []).length;
+      const n = (grp.a || grp.q || grp.v || grp.p || []).length;
       const d = el('details', 'sugg-grp');
-      d.open = suggOpen.has(grp.g) || (!suggTouched.has(grp.g) && /^(Em alta|Artistas|Mais cantadas)/.test(grp.g));
+      d.open = suggOpen.has(grp.g) || (!suggTouched.has(grp.g) && /^(Toque e cante|Em alta|Artistas|Mais cantadas)/.test(grp.g));
       d.ontoggle = () => { suggTouched.add(grp.g); if (d.open) suggOpen.add(grp.g); else suggOpen.delete(grp.g); };
       const sum = el('summary', 'sugg-g', grp.g);
       sum.appendChild(el('small', '', ' ' + n));
@@ -758,6 +769,12 @@
         const b = el('button', 'mini artist', name);
         b.title = 'Buscar músicas de ' + name + ' em versão karaokê';
         b.onclick = () => { $('i-ytq').value = name; $('c-karaoke').checked = true; $('yt-form').requestSubmit(); $('i-ytq').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+        items.appendChild(b);
+      });
+      (grp.p || []).forEach((v) => {
+        const b = el('button', 'mini play', v.t);
+        b.title = v.t + ' · ' + v.a + ' (toca direto)';
+        b.onclick = () => { const title = v.t + ' · ' + v.a; if (S.guest) { closePanel(); guestLoad({ youtube: v.ids[0], keepNotes: true, title }); } else request({ youtube: v.ids[0], keepNotes: true, title }); };
         items.appendChild(b);
       });
       (grp.v || []).forEach((v) => {
@@ -776,10 +793,19 @@
     });
   }
   // lista para os celulares (já cantadas + sugestões)
+  // o canal P2P recusa mensagens acima de ~16 KB, então a lista vai em partes:
+  // 'lib' (já cantadas + começo do acervo), 'libmore' (resto do acervo) e um 'sugg' por grupo
+  let libGen = 0;
   function sendLib() {
     if (!S.link || S.guest) return;
-    S.link.send({ type: 'lib', sugg: suggGroups(), played: playedList().slice(0, 12).map((x) => ({ k: x.k, title: x.title, count: x.count, best: x.best })),
-      acervo: (K.meu || []).slice(0, 300).concat((K.library || []).slice(0, 60)).map((s) => ({ file: s.file, title: s.title, artist: s.artist || '', license: s.license || '', karaoke: !!s.karaoke })) });
+    const gen = ++libGen;
+    const acervo = (K.meu || []).slice(0, 300).concat((K.library || []).slice(0, 60))
+      .map((s) => ({ file: s.file, title: String(s.title || '').slice(0, 80), artist: String(s.artist || '').slice(0, 60), license: String(s.license || '').slice(0, 30), karaoke: !!s.karaoke }));
+    const groups = suggGroups().map((g) => g.v ? Object.assign({}, g, { v: g.v.slice(0, 60).map((v) => Object.assign({}, v, { t: String(v.t).slice(0, 90), c: String(v.c || '').slice(0, 40) })) }) : g);
+    const CH = 40;
+    S.link.send({ type: 'lib', gen, groups: groups.length, played: playedList().slice(0, 12).map((x) => ({ k: x.k, title: x.title, count: x.count, best: x.best })), acervo: acervo.slice(0, CH) });
+    for (let i = CH; i < acervo.length; i += CH) S.link.send({ type: 'libmore', gen, acervo: acervo.slice(i, i + CH) });
+    groups.forEach((grp, i) => S.link.send({ type: 'sugg', gen, i, grp }));
   }
   // o celular pede uma busca e a TV faz com a chave dela (só a TV precisa da chave)
   async function remoteSearch(msg) {

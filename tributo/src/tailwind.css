@@ -233,3 +233,4 @@ body.tv #top, body.tv #bar { display: none; }
 .sugg-g small { font-weight: 400; opacity: .7; letter-spacing: 0; }
 .sugg-items { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 8px; }
 .mini.shared { border-color: rgb(var(--ouro) / .6); }
+.mini.play { border-color: rgb(var(--acerto) / .6); font-weight: 600; } .mini.play::before { content: "▶ "; opacity: .7; }
