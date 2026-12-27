@@ -653,29 +653,7 @@
   // ---------- já cantadas e sugestões ----------
   // A TV lembra o que a sala cantou (quantas vezes e o recorde), e os celulares
   // veem a mesma lista. As sugestões são clássicos de karaokê que viram busca no YouTube.
-  // "Título|Artista": o botão mostra o título e a busca leva os dois, para achar a música certa
-  const SUGGESTIONS = [
-    { g: 'Artistas', a: ['Zeca Baleiro', 'Djavan', 'Marisa Monte', 'Legião Urbana', 'Tim Maia', 'Roberto Carlos', 'Jorge Ben Jor',
-      'Caetano Veloso', 'Gilberto Gil', 'Elis Regina', 'Cazuza', 'Raul Seixas', 'Rita Lee', 'Titãs', 'Skank', 'Jota Quest', 'Lulu Santos',
-      'Alceu Valença', 'Zé Ramalho', 'Luiz Gonzaga', 'Seu Jorge', 'Ana Carolina', 'Ivete Sangalo', 'Chitãozinho e Xororó',
-      'Zezé Di Camargo e Luciano', 'Marília Mendonça', 'Jorge e Mateus', 'Henrique e Juliano', 'Fábio Jr.', 'Roupa Nova'] },
-    { g: 'Zeca Baleiro', q: ['Telegrama|Zeca Baleiro', 'Salão de Beleza|Zeca Baleiro', 'Babylon|Zeca Baleiro', 'Flor da Pele|Zeca Baleiro',
-      'Lenha|Zeca Baleiro', 'Bandeira|Zeca Baleiro', 'Piercing|Zeca Baleiro', 'Samba do Approach|Zeca Baleiro', 'Proibida pra Mim|Zeca Baleiro',
-      'Disritmia|Zeca Baleiro', 'Heavy Metal do Senhor|Zeca Baleiro', 'Skap|Zeca Baleiro'] },
-    { g: 'Brasil', q: ['Evidências|Chitãozinho e Xororó', 'Garçom|Reginaldo Rossi', 'Fio de Cabelo|Chitãozinho e Xororó', 'Pais e Filhos|Legião Urbana',
-      'Tempo Perdido|Legião Urbana', 'Eduardo e Mônica|Legião Urbana', 'Exagerado|Cazuza', 'Sozinho|Caetano Veloso', 'Mulher de Fases|Raimundos',
-      'Ainda Gosto Dela|Skank', 'Anunciação|Alceu Valença', 'Sina|Djavan', 'Oceano|Djavan', 'Trem-Bala|Ana Vilela', 'Deixa a Vida Me Levar|Zeca Pagodinho',
-      'Ainda Bem|Marisa Monte', 'Velha Infância|Tribalistas', 'É o Amor|Zezé Di Camargo e Luciano', 'Meteoro|Luan Santana', 'Leilão|César Menotti e Fabiano',
-      'Cuida Bem Dela|Henrique e Juliano', 'Medo Bobo|Maiara e Maraisa', 'Asa Branca|Luiz Gonzaga', 'Aquarela|Toquinho', 'Chão de Giz|Zé Ramalho',
-      'Como Uma Onda|Lulu Santos', 'Lanterna dos Afogados|Os Paralamas do Sucesso', 'Primeiros Erros|Capital Inicial', 'Malandragem|Cássia Eller',
-      'Fico Assim Sem Você|Adriana Calcanhotto'] },
-    { g: 'Internacional', q: ['Bohemian Rhapsody|Queen', 'Shallow|Lady Gaga', 'I Will Survive|Gloria Gaynor', 'Dancing Queen|ABBA',
-      "Don't Stop Believin'|Journey", "Livin' on a Prayer|Bon Jovi", 'Sweet Caroline|Neil Diamond', 'I Want It That Way|Backstreet Boys', 'Wonderwall|Oasis',
-      'Billie Jean|Michael Jackson', 'Someone Like You|Adele', 'Rolling in the Deep|Adele', 'Perfect|Ed Sheeran', 'Shape of You|Ed Sheeran',
-      'My Heart Will Go On|Celine Dion', 'I Will Always Love You|Whitney Houston', 'Total Eclipse of the Heart|Bonnie Tyler', 'Hotel California|Eagles',
-      'Let It Be|The Beatles', 'Hey Jude|The Beatles', 'Imagine|John Lennon', 'Believer|Imagine Dragons', 'Shake It Off|Taylor Swift',
-      'Uptown Funk|Bruno Mars', 'Careless Whisper|George Michael', 'Girls Just Want to Have Fun|Cyndi Lauper'] }
-  ];
+  const SUGGESTIONS = K.Sugestoes || []; // dados em js/sugestoes.js
   function playedList() { const l = store.get('played', []); return Array.isArray(l) ? l : []; }
   function savePlayed() {
     const c = S.current;
@@ -727,7 +705,7 @@
     if (art) {
       const seen = new Set(art.a.map((n) => n.toLowerCase()));
       const extra = playedArtists().filter((n) => { const k = n.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
-      art.a = extra.concat(art.a).slice(0, 48);
+      art.a = extra.concat(art.a).slice(0, 80);
     }
     return trendGroups.concat(base);
   }
@@ -741,23 +719,34 @@
       if (trendGroups.length) { renderSugg(); sendLib(); }
     } catch (e) { /* sem "em alta": fica a lista fixa */ }
   }
+  const suggOpen = new Set(), suggTouched = new Set();
   function renderSugg() {
     const box = $('sugg');
     box.innerHTML = '';
     suggGroups().forEach((grp) => {
-      box.appendChild(el('p', 'sugg-g', grp.g));
+      // cada grupo abre e fecha; lembra quais ficaram abertos
+      const n = (grp.a || grp.q || []).length;
+      const d = el('details', 'sugg-grp');
+      d.open = suggOpen.has(grp.g) || (!suggTouched.has(grp.g) && /^(Em alta|Artistas)/.test(grp.g));
+      d.ontoggle = () => { suggTouched.add(grp.g); if (d.open) suggOpen.add(grp.g); else suggOpen.delete(grp.g); };
+      const sum = el('summary', 'sugg-g', grp.g);
+      sum.appendChild(el('small', '', ' ' + n));
+      d.appendChild(sum);
+      const items = el('div', 'sugg-items');
+      d.appendChild(items);
+      box.appendChild(d);
       (grp.a || []).forEach((name) => {
         const b = el('button', 'mini artist', name);
         b.title = 'Buscar músicas de ' + name + ' em versão karaokê';
         b.onclick = () => { $('i-ytq').value = name; $('c-karaoke').checked = true; $('yt-form').requestSubmit(); $('i-ytq').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
-        box.appendChild(b);
+        items.appendChild(b);
       });
       (grp.q || []).forEach((q) => {
         const [title, artist] = q.split('|');
         const b = el('button', 'mini', title);
         b.title = title + ' · ' + artist;
         b.onclick = () => { $('i-ytq').value = title + ' ' + artist; $('c-karaoke').checked = true; $('yt-form').requestSubmit(); $('i-ytq').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
-        box.appendChild(b);
+        items.appendChild(b);
       });
     });
   }

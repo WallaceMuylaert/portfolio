@@ -327,30 +327,42 @@
     });
   }
   // já cantadas e sugestões, que a TV manda
+  const suggOpen = new Set(), suggTouched = new Set();
   function renderLib(m) {
     if (Array.isArray(m.acervo)) library(m.acervo);
     const sg = $('m-sugg');
     sg.innerHTML = '';
-    (Array.isArray(m.sugg) ? m.sugg : []).slice(0, 6).forEach((grp) => {
+    (Array.isArray(m.sugg) ? m.sugg : []).slice(0, 14).forEach((grp) => {
       if (!grp || !(Array.isArray(grp.q) || Array.isArray(grp.a))) return;
-      const h = document.createElement('p');
+      const name = String(grp.g || '').slice(0, 30);
+      const d = document.createElement('details');
+      d.className = 'sugg-grp';
+      d.open = suggOpen.has(name) || (!suggTouched.has(name) && /^(Em alta|Artistas)/.test(name));
+      d.ontoggle = () => { suggTouched.add(name); if (d.open) suggOpen.add(name); else suggOpen.delete(name); };
+      const h = document.createElement('summary');
       h.className = 'sugg-g';
-      h.textContent = String(grp.g || '').slice(0, 30);
-      sg.appendChild(h);
-      (Array.isArray(grp.a) ? grp.a : []).slice(0, 40).forEach((name) => {
+      h.textContent = name;
+      const c = document.createElement('small'); c.textContent = ' ' + (grp.a || grp.q).length;
+      h.appendChild(c);
+      d.appendChild(h);
+      const items = document.createElement('div');
+      items.className = 'sugg-items';
+      d.appendChild(items);
+      sg.appendChild(d);
+      (Array.isArray(grp.a) ? grp.a : []).slice(0, 80).forEach((name) => {
         const b = document.createElement('button');
         b.className = 'mini artist';
         b.textContent = String(name).slice(0, 40);
         b.onclick = () => { $('m-ytq').value = b.textContent; $('c-karaoke').checked = true; $('m-ytform').requestSubmit(); $('m-ytq').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
-        sg.appendChild(b);
+        items.appendChild(b);
       });
-      (Array.isArray(grp.q) ? grp.q : []).slice(0, 40).forEach((q) => {
+      (Array.isArray(grp.q) ? grp.q : []).slice(0, 60).forEach((q) => {
         const [title, artist] = String(q).slice(0, 80).split('|');
         const b = document.createElement('button');
         b.className = 'mini';
         b.textContent = title;
         b.onclick = () => { $('m-ytq').value = title + ' ' + (artist || ''); $('c-karaoke').checked = true; $('m-ytform').requestSubmit(); $('m-ytq').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
-        sg.appendChild(b);
+        items.appendChild(b);
       });
     });
     const pl = $('m-played');

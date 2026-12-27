@@ -228,3 +228,7 @@ body.tv #top, body.tv #bar { display: none; }
 #meu-list li.acervo > button:first-child { flex: 1; min-width: 0; }
 #meu-list li.acervo > button.del { flex: none; padding: 6px 10px; font-size: .78rem; }
 .mini.artist { border-color: rgb(var(--rosa) / .55); font-weight: 600; }
+.sugg-grp { border-radius: 12px; background: rgb(var(--palco-2)); padding: 4px 10px; }
+.sugg-grp > summary.sugg-g { cursor: pointer; margin: 0; padding: 6px 0; }
+.sugg-g small { font-weight: 400; opacity: .7; letter-spacing: 0; }
+.sugg-items { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 8px; }
