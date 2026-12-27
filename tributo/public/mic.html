@@ -32,14 +32,12 @@
       <span id="m-slot" class="muted small"></span>
     </div>
     <p id="m-role" class="m-0 mt-3 text-sm text-suave">Você está na plateia: pode escolher música e controlar. Para entrar no placar, aperte Quero cantar.</p>
-    <button id="b-sing" class="btn big mb-1.5 mt-3 w-full">Quero cantar</button>
     <div id="sing-box" hidden>
-    <button id="b-micon" class="ghost mb-1.5 mt-1 w-full text-sm">Ligar microfone</button>
-    <div class="mt-2 flex justify-between gap-3">
-      <div><span class="muted small">Você está cantando</span><div id="m-note" class="font-disp text-5xl font-extrabold leading-tight">—</div></div>
-      <div class="text-right"><span class="muted small">Seus pontos</span><div id="m-score" class="font-disp text-5xl font-extrabold leading-tight tabular-nums text-ouro">0</div></div>
+    <div id="m-ly" class="mt-3 rounded-xl bg-palco-2 px-3 py-3 text-center" hidden>
+      <div id="m-ly-lead" class="mx-auto mb-2 h-1 w-1/2 origin-center rounded bg-ouro opacity-0 transition-opacity"></div>
+      <div id="m-ly-cur" class="min-h-[1.3em] font-disp text-2xl font-extrabold leading-tight"></div>
+      <div id="m-ly-next" class="mt-1 min-h-[1.2em] font-disp text-base font-semibold leading-tight text-white/50"></div>
     </div>
-    <div class="meter [--c:var(--me)]"><div id="meter-fill"></div></div>
     <div id="m-guide" class="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-xl bg-palco-2 p-3 text-center" hidden>
       <div><span class="muted small">Agora cante</span><div id="m-target" class="font-disp text-3xl font-extrabold">—</div></div>
       <div id="m-arrow" class="font-disp text-4xl font-extrabold" aria-live="polite">·</div>
@@ -47,8 +45,15 @@
       <p id="m-hint" class="col-span-3 m-0 text-sm text-suave">Siga a seta: ▲ voz mais aguda (mais fina), ▼ mais grave (mais grossa), ✓ está certo. Qualquer oitava vale.</p>
     </div>
     <div id="m-line" class="min-h-[1.3em] text-center font-disp text-2xl font-extrabold text-acerto" aria-live="polite"></div>
+    <button id="b-micon" class="ghost mb-1.5 mt-1 w-full text-sm">Ligar microfone</button>
+    <div class="mt-2 flex justify-between gap-3">
+      <div><span class="muted small">Você está cantando</span><div id="m-note" class="font-disp text-5xl font-extrabold leading-tight">—</div></div>
+      <div class="text-right"><span class="muted small">Seus pontos</span><div id="m-score" class="font-disp text-5xl font-extrabold leading-tight tabular-nums text-ouro">0</div></div>
+    </div>
+    <div class="meter [--c:var(--me)]"><div id="meter-fill"></div></div>
     <p id="m-voice" class="m-0 mt-1 text-center text-sm text-suave" hidden></p>
     </div>
+    <button id="b-sing" class="btn big mb-1.5 mt-3 w-full">Quero cantar</button>
     <div id="m-title" class="muted"></div>
     <label class="check"><input id="c-echo" type="checkbox" checked> Cancelar eco (deixe ligado se o som sai perto do celular)</label>
   </section>
@@ -72,6 +77,7 @@
       <button id="b-toggle" class="btn flex-1">Tocar</button>
       <button id="b-restart" class="ghost flex-1">Recomeçar</button>
     </div>
+    <button class="ghost mt-2 w-full" data-cmd="skip">Pular para a próxima da fila ⏭</button>
     <ul id="m-board" class="chips my-3"></ul>
     <div class="flex items-center justify-between gap-2 py-1.5"><span class="flex-1">Letra</span><button class="mini" data-cmd="shift" data-v="-100" aria-label="Letra mais cedo">−</button><b id="v-shift" class="min-w-[80px] text-center tabular-nums">0 ms</b><button class="mini" data-cmd="shift" data-v="100" aria-label="Letra mais tarde">+</button></div>
     <div class="flex items-center justify-between gap-2 py-1.5"><span class="flex-1">Tom</span><button class="mini" data-cmd="key" data-v="-1" aria-label="Tom mais grave">−</button><b id="v-key" class="min-w-[80px] text-center tabular-nums">Original</b><button class="mini" data-cmd="key" data-v="1" aria-label="Tom mais agudo">+</button></div>

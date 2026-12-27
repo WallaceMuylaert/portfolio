@@ -108,7 +108,7 @@
       ul.appendChild(li);
     });
     S.others.forEach((o) => { const li = el('li', '', o.name); li.style.setProperty('--c', o.color); ul.appendChild(li); });
-    if (!ul.children.length) ul.appendChild(el('li', 'empty', TV ? 'Entre pelo celular para pontuar' : 'Sem cantores: só a música'));
+    if (!ul.children.length) ul.appendChild(el('li', 'empty', S.roomOn || TV ? 'Ninguém cantando ainda: leia o QR code' : 'Sem cantores: só a música'));
     if (msg !== undefined) $('center-msg').textContent = msg;
     else $('center-msg').textContent = TV ? 'Aperte Tocar no celular.' : S.guest ? 'A música começa aqui junto com a TV da sala.' : '';
     $('b-bigplay').hidden = !S.media;
@@ -143,7 +143,8 @@
       kind: cfg.kind, phoneId: cfg.phoneId || null, guestId: cfg.guestId || null, key: cfg.key || null,
       name: cfg.name || (cfg.kind === 'phone' ? 'Celular ' + n : 'Cantor ' + n),
       deviceId: cfg.deviceId || '', channel: cfg.channel || 'mix', devLabel: cfg.devLabel || '',
-      color: freeColor(), online: true, mic: null, level: 0, note: null
+      color: freeColor(), online: true, mic: null, level: 0, note: null,
+      auto: !!cfg.auto // microfone padrão que ninguém escolheu: sai quando um celular canta
     };
     makeScoring(p);
     S.players.push(p);
@@ -164,8 +165,17 @@
     sendState(true);
   }
 
+  // Quem abre a sala é a tela do karaokê: toca a música, mostra a letra e o placar e
+  // recebe as vozes. O microfone do próprio PC só canta se alguém escolher isso.
+  function dropAutoLocal() {
+    const auto = S.players.filter((p) => p.kind === 'local' && p.auto);
+    if (!auto.length) return;
+    auto.forEach(removePlayer);
+    toast('Este aparelho ficou só como tela. Quem canta é o celular.', 5000);
+  }
+
   function saveLocal() {
-    store.set(LOCAL_KEY, S.players.filter((p) => p.kind === 'local').map((p) => ({ name: p.name, deviceId: p.deviceId, channel: p.channel, devLabel: p.devLabel })));
+    store.set(LOCAL_KEY, S.players.filter((p) => p.kind === 'local').map((p) => ({ name: p.name, deviceId: p.deviceId, channel: p.channel, devLabel: p.devLabel, auto: !!p.auto })));
   }
 
   async function startLocal(p) {
@@ -205,6 +215,26 @@
     return (p.devLabel || 'Microfone padrão') + ch + (p.mic ? '' : p.starting ? ' · ligando…' : ' · desligado');
   }
 
+  // "Só a tela" ou "Também canto aqui": o que este aparelho faz na sala
+  function renderMode() {
+    const sing = S.players.some((p) => p.kind === 'local');
+    document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', (b.dataset.mode === 'canto') === sing));
+    $('mode-box').hidden = !!S.guest;
+  }
+  function setMode(m) {
+    const locals = S.players.filter((p) => p.kind === 'local');
+    if (m === 'tela') {
+      if (!locals.length) return;
+      if (playing() && !confirm('Tirar o microfone deste aparelho no meio da música? A pontuação dele para aqui.')) return;
+      locals.forEach(removePlayer);
+      toast('Este aparelho ficou só como tela. Quem canta é o celular.', 4000);
+    } else if (!locals.length) {
+      const p = addPlayer({ kind: 'local', name: 'Cantor ' + (S.players.length + 1) });
+      if (p) toast('Microfone deste aparelho ligado. Para escolher um sem fio ou com fio, abra Cantores.', 5000);
+    }
+    renderMode();
+  }
+
   function renderPlayers() {
     const ul = $('players');
     ul.innerHTML = '';
@@ -218,6 +248,7 @@
       name.setAttribute('aria-label', 'Nome do cantor');
       name.onchange = () => {
         p.name = name.value.trim() || p.name;
+        p.auto = false; // a pessoa assumiu este microfone
         if (p.kind === 'local') saveLocal();
         if (S.guest && p.kind === 'local') { sendGuest(); syncGuestName(); }
         renderBoard(true); sendState(true);
@@ -239,6 +270,7 @@
       ul.appendChild(li);
     });
     $('players-empty').hidden = S.players.length > 0;
+    renderMode();
     // em tela bem estreita o número some para o menu caber numa linha
     $('b-singers').innerHTML = 'Cantores' + (S.players.length ? '<span class="hidden min-[400px]:inline"> (' + S.players.length + ')</span>' : '');
     renderBoard(true);
@@ -765,6 +797,14 @@
       ul.appendChild(li);
     });
     $('queue-empty').hidden = S.queue.length > 0;
+    $('b-skip').hidden = !S.queue.length || !!S.guest;
+  }
+  // pula para a próxima da fila (do notebook ou pelo celular)
+  function skipSong() {
+    if (!S.queue.length) { toast('A fila está vazia. Escolha uma música em Músicas ou pelo celular.'); return; }
+    if (S.media) S.media.pause();
+    $('results').hidden = true;
+    playNext();
   }
 
   // ---------- tom ----------
@@ -961,6 +1001,7 @@
       if (!msg.from || !S.audience.has(msg.from)) return;
       if (msg.on && p && !p.online) { p.online = true; renderBoard(true); }
       else if (msg.on && !p) {
+        dropAutoLocal();
         const np = addPlayer({ kind: 'phone', phoneId: msg.from, name: S.audience.get(msg.from) || '' });
         if (np) toast(np.name + ' vai cantar.');
       } else if (!msg.on && p) {
@@ -986,6 +1027,7 @@
       else if (c === 'pause') pause();
       else if (c === 'toggle') toggle();
       else if (c === 'restart') restart();
+      else if (c === 'skip') skipSong();
       else if (c === 'shift') changeShift(Number(msg.v) || 0);
       else if (c === 'latency') setLatency('phone', S.lat.phone + (Number(msg.v) || 0));
       else if (c === 'key') setKey(S.key + (Number(msg.v) || 0));
@@ -1355,11 +1397,19 @@
     $('b-other').onclick = () => { stopNextCountdown(); $('results').hidden = true; showStart(); openPanel('musica'); };
     $('b-next').onclick = playNext;
     $('b-cast').onclick = castToTv;
+    $('b-skip').onclick = skipSong;
+    document.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => setMode(b.dataset.mode); });
     // boas-vindas
     $('b-home').onclick = () => { if (!TV && !S.guest) welcome(true); };
-    $('w-here').onclick = () => { store.set('modo', 'aqui'); welcome(false); S.showJoin = false; store.set('showJoin', false); updateJoin(); openPanel('musica'); };
+    $('w-here').onclick = () => {
+      store.set('modo', 'aqui'); welcome(false); S.showJoin = false; store.set('showJoin', false); updateJoin();
+      if (!S.players.some((p) => p.kind === 'local')) addPlayer({ kind: 'local', name: 'Cantor 1', auto: true });
+      openPanel('musica');
+    };
     $('w-party').onclick = () => {
-      store.set('modo', 'festa'); welcome(false); S.showJoin = true; store.set('showJoin', true); updateJoin();
+      store.set('modo', 'festa'); welcome(false); S.showJoin = true; store.set('showJoin', true);
+      S.players.filter((p) => p.kind === 'local' && p.auto).forEach(removePlayer); // aqui é só a tela
+      updateJoin();
       if (!S.preview) castToTv();
     };
     $('w-join').onsubmit = (e) => {
@@ -1588,8 +1638,13 @@
     const saved = store.get(LOCAL_KEY, null);
     let guestName = '';
     try { guestName = JSON.parse(localStorage.getItem('tributo.name') || '""') || ''; } catch (e) { /* ok */ }
-    const cfgs = Array.isArray(saved) && saved.length ? saved : (TV ? [] : [{ name: S.guest ? (guestName || 'Convidado') : 'Cantor 1', deviceId: '', channel: 'mix' }]);
-    cfgs.slice(0, MAX_PLAYERS).forEach((c) => addPlayer({ kind: 'local', name: c.name, deviceId: c.deviceId, channel: c.channel, devLabel: c.devLabel }, granted));
+    // Só começa com o microfone deste aparelho quem escolheu "Cantar agora" (ou quem canta de casa).
+    // Versões antigas salvavam um "Cantor 1" padrão: ele conta como automático.
+    const own = S.guest || store.get('modo', '') === 'aqui';
+    let cfgs = Array.isArray(saved) && saved.length ? saved : (!TV && own ? [{ name: S.guest ? (guestName || 'Convidado') : 'Cantor 1', deviceId: '', channel: 'mix', auto: !S.guest }] : []);
+    cfgs = cfgs.map((c) => (c.auto === undefined && !S.guest && c.name === 'Cantor 1' && !c.deviceId ? Object.assign({}, c, { auto: true }) : c));
+    if (!own) cfgs = cfgs.filter((c) => !c.auto);
+    cfgs.slice(0, MAX_PLAYERS).forEach((c) => addPlayer({ kind: 'local', name: c.name, deviceId: c.deviceId, channel: c.channel, devLabel: c.devLabel, auto: c.auto }, granted));
     if (S.guest) { syncGuestName(); requestAnimationFrame(frame); return; } // a música vem da sala
     if (!TV && !store.get('modo', '') && !params.has('musica')) welcome(true);
     const first = params.get('musica');

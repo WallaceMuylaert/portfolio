@@ -55,6 +55,7 @@
       if (msg.gen !== songGen) {
         songGen = msg.gen;
         try { song = msg.text ? K.UltraStar.parse(msg.text) : null; } catch (e) { song = null; }
+        lyrics.setSong(song);
       }
     } else if (msg.type === 'chat' || msg.type === 'react') {
       addChat(msg);
@@ -172,8 +173,15 @@
     while (lo <= hi) { const m = (lo + hi) >> 1; if (notes[m].t1 <= t) lo = m + 1; else if (notes[m].t0 > t) hi = m - 1; else return notes[m].type === 'free' ? null : notes[m]; }
     return null;
   }
+  // letra sincronizada no celular de quem canta: linha atual e a próxima
+  const lyrics = new K.Lyrics($('m-ly-cur'), $('m-ly-next'), $('m-ly-lead'));
+  function songTime() { return tv.mt - tv.shift / 1000 + (tv.playing ? (performance.now() - tv.at) / 1000 : 0); }
   function guide() {
     requestAnimationFrame(guide);
+    const ly = $('m-ly');
+    const showLy = singing && !!song;
+    if (ly.hidden === showLy) ly.hidden = !showLy;
+    if (showLy) lyrics.update(songTime());
     const box = $('m-guide');
     const show = singing && !!song && tv.playing;
     if (box.hidden === show) box.hidden = !show;

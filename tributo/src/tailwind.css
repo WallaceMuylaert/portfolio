@@ -48,6 +48,11 @@
   .tabbar button.on span { @apply grayscale-0; }
   .tabbar i { @apply absolute right-[26%] top-1 h-2.5 w-2.5 rounded-full bg-rosa; }
 
+  /* escolha "só a tela / também canto aqui" */
+  .seg { @apply inline-grid grid-cols-2 gap-1 rounded-full border border-white/15 bg-palco p-1; }
+  .seg button { @apply min-h-[40px] rounded-full px-3 text-sm font-semibold text-suave transition sm:px-4 tv:text-lg; }
+  .seg button.on { @apply bg-rosa text-white shadow-[0_6px_18px_rgba(255,79,139,.35)]; }
+
   /* blocos */
   .card { @apply rounded-3xl border border-white/10 bg-palco-3/95 p-5 shadow-[0_30px_80px_rgba(0,0,0,.45)] backdrop-blur sm:p-7; }
   .k { @apply m-0 font-disp text-[13px] font-bold text-rosa; }
@@ -130,8 +135,8 @@
 #media iframe, #media video { width: 100%; height: 100%; border: 0; object-fit: contain; background: #000; display: block; }
 #shade { background: linear-gradient(to bottom, rgba(26,15,20,.85) 0%, rgba(26,15,20,.5) 36%, transparent 50%, transparent 62%, rgba(26,15,20,.92) 100%); }
 /* letra acendendo sílaba por sílaba */
-#ly-cur span { background: linear-gradient(90deg, theme('colors.rosa') var(--p, 0%), #fff var(--p, 0%)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-#ly-cur span.gold { background: linear-gradient(90deg, theme('colors.ouro') var(--p, 0%), #fff7dd var(--p, 0%)); -webkit-background-clip: text; background-clip: text; }
+#ly-cur span, #m-ly-cur span { background: linear-gradient(90deg, theme('colors.rosa') var(--p, 0%), #fff var(--p, 0%)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#ly-cur span.gold, #m-ly-cur span.gold { background: linear-gradient(90deg, theme('colors.ouro') var(--p, 0%), #fff7dd var(--p, 0%)); -webkit-background-clip: text; background-clip: text; }
 #ly-lead { transform-origin: left center; }
 /* enquanto a tela inicial ou o resultado estão abertos, a letra some */
 body.idle #lyrics { opacity: 0; }
