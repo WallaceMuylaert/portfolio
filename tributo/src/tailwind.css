@@ -227,3 +227,4 @@ body.tv #top, body.tv #bar { display: none; }
 #meu-list li.acervo { display: flex; align-items: center; gap: 6px; padding-right: 6px; }
 #meu-list li.acervo > button:first-child { flex: 1; min-width: 0; }
 #meu-list li.acervo > button.del { flex: none; padding: 6px 10px; font-size: .78rem; }
+.mini.artist { border-color: rgb(var(--rosa) / .55); font-weight: 600; }

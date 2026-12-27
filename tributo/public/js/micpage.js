@@ -331,13 +331,20 @@
     if (Array.isArray(m.acervo)) library(m.acervo);
     const sg = $('m-sugg');
     sg.innerHTML = '';
-    (Array.isArray(m.sugg) ? m.sugg : []).slice(0, 4).forEach((grp) => {
-      if (!grp || !Array.isArray(grp.q)) return;
+    (Array.isArray(m.sugg) ? m.sugg : []).slice(0, 6).forEach((grp) => {
+      if (!grp || !(Array.isArray(grp.q) || Array.isArray(grp.a))) return;
       const h = document.createElement('p');
       h.className = 'sugg-g';
       h.textContent = String(grp.g || '').slice(0, 30);
       sg.appendChild(h);
-      grp.q.slice(0, 40).forEach((q) => {
+      (Array.isArray(grp.a) ? grp.a : []).slice(0, 40).forEach((name) => {
+        const b = document.createElement('button');
+        b.className = 'mini artist';
+        b.textContent = String(name).slice(0, 40);
+        b.onclick = () => { $('m-ytq').value = b.textContent; $('c-karaoke').checked = true; $('m-ytform').requestSubmit(); $('m-ytq').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+        sg.appendChild(b);
+      });
+      (Array.isArray(grp.q) ? grp.q : []).slice(0, 40).forEach((q) => {
         const [title, artist] = String(q).slice(0, 80).split('|');
         const b = document.createElement('button');
         b.className = 'mini';

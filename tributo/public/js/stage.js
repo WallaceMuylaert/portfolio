@@ -655,6 +655,13 @@
   // veem a mesma lista. As sugestões são clássicos de karaokê que viram busca no YouTube.
   // "Título|Artista": o botão mostra o título e a busca leva os dois, para achar a música certa
   const SUGGESTIONS = [
+    { g: 'Artistas', a: ['Zeca Baleiro', 'Djavan', 'Marisa Monte', 'Legião Urbana', 'Tim Maia', 'Roberto Carlos', 'Jorge Ben Jor',
+      'Caetano Veloso', 'Gilberto Gil', 'Elis Regina', 'Cazuza', 'Raul Seixas', 'Rita Lee', 'Titãs', 'Skank', 'Jota Quest', 'Lulu Santos',
+      'Alceu Valença', 'Zé Ramalho', 'Luiz Gonzaga', 'Seu Jorge', 'Ana Carolina', 'Ivete Sangalo', 'Chitãozinho e Xororó',
+      'Zezé Di Camargo e Luciano', 'Marília Mendonça', 'Jorge e Mateus', 'Henrique e Juliano', 'Fábio Jr.', 'Roupa Nova'] },
+    { g: 'Zeca Baleiro', q: ['Telegrama|Zeca Baleiro', 'Salão de Beleza|Zeca Baleiro', 'Babylon|Zeca Baleiro', 'Flor da Pele|Zeca Baleiro',
+      'Lenha|Zeca Baleiro', 'Bandeira|Zeca Baleiro', 'Piercing|Zeca Baleiro', 'Samba do Approach|Zeca Baleiro', 'Proibida pra Mim|Zeca Baleiro',
+      'Disritmia|Zeca Baleiro', 'Heavy Metal do Senhor|Zeca Baleiro', 'Skap|Zeca Baleiro'] },
     { g: 'Brasil', q: ['Evidências|Chitãozinho e Xororó', 'Garçom|Reginaldo Rossi', 'Fio de Cabelo|Chitãozinho e Xororó', 'Pais e Filhos|Legião Urbana',
       'Tempo Perdido|Legião Urbana', 'Eduardo e Mônica|Legião Urbana', 'Exagerado|Cazuza', 'Sozinho|Caetano Veloso', 'Mulher de Fases|Raimundos',
       'Ainda Gosto Dela|Skank', 'Anunciação|Alceu Valença', 'Sina|Djavan', 'Oceano|Djavan', 'Trem-Bala|Ana Vilela', 'Deixa a Vida Me Levar|Zeca Pagodinho',
@@ -682,6 +689,7 @@
       count: old.count + 1, best: Math.max(old.best || 0, S.song ? best : 0), last: Date.now() });
     store.set('played', list.slice(0, 40));
     renderPlayed();
+    renderSugg();
     sendLib();
   }
   function itemOf(x) { return x.file ? { file: x.file, youtube: x.youtube, title: x.title } : { youtube: x.youtube, keepNotes: x.keepNotes, title: x.title }; }
@@ -702,12 +710,49 @@
     });
     $('played-empty').hidden = list.length > 0;
   }
+  // as sugestões crescem sozinhas: "Em alta" vem do YouTube (Brasil e fora) e cada artista
+  // de um vídeo cantado aqui ("Artista - Música") entra na fileira de artistas
+  let trendGroups = [];
+  function playedArtists() {
+    const out = [];
+    playedList().forEach((x) => {
+      const m = String(x.title || '').replace(/\s*[([][^)\]]*[)\]]/g, '').match(/^(.+?)\s+[-–]\s+.+$/);
+      if (m && m[1].length <= 40 && !/karaok/i.test(m[1])) out.push(m[1].trim());
+    });
+    return out;
+  }
+  function suggGroups() {
+    const base = SUGGESTIONS.map((g) => Object.assign({}, g));
+    const art = base.find((g) => g.a);
+    if (art) {
+      const seen = new Set(art.a.map((n) => n.toLowerCase()));
+      const extra = playedArtists().filter((n) => { const k = n.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+      art.a = extra.concat(art.a).slice(0, 48);
+    }
+    return trendGroups.concat(base);
+  }
+  async function loadTrending() {
+    if (!K.YTSearch.getKey()) return;
+    try {
+      const [br, us] = await Promise.all([K.YTSearch.trending('BR'), K.YTSearch.trending('US')]);
+      trendGroups = [];
+      if (br.length) trendGroups.push({ g: 'Em alta no Brasil', q: br });
+      if (us.length) trendGroups.push({ g: 'Em alta lá fora', q: us });
+      if (trendGroups.length) { renderSugg(); sendLib(); }
+    } catch (e) { /* sem "em alta": fica a lista fixa */ }
+  }
   function renderSugg() {
     const box = $('sugg');
     box.innerHTML = '';
-    SUGGESTIONS.forEach((grp) => {
+    suggGroups().forEach((grp) => {
       box.appendChild(el('p', 'sugg-g', grp.g));
-      grp.q.forEach((q) => {
+      (grp.a || []).forEach((name) => {
+        const b = el('button', 'mini artist', name);
+        b.title = 'Buscar músicas de ' + name + ' em versão karaokê';
+        b.onclick = () => { $('i-ytq').value = name; $('c-karaoke').checked = true; $('yt-form').requestSubmit(); $('i-ytq').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+        box.appendChild(b);
+      });
+      (grp.q || []).forEach((q) => {
         const [title, artist] = q.split('|');
         const b = el('button', 'mini', title);
         b.title = title + ' · ' + artist;
@@ -719,7 +764,7 @@
   // lista para os celulares (já cantadas + sugestões)
   function sendLib() {
     if (!S.link || S.guest) return;
-    S.link.send({ type: 'lib', sugg: SUGGESTIONS, played: playedList().slice(0, 12).map((x) => ({ k: x.k, title: x.title, count: x.count, best: x.best })),
+    S.link.send({ type: 'lib', sugg: suggGroups(), played: playedList().slice(0, 12).map((x) => ({ k: x.k, title: x.title, count: x.count, best: x.best })),
       acervo: (K.meu || []).slice(0, 300).concat((K.library || []).slice(0, 60)).map((s) => ({ file: s.file, title: s.title, artist: s.artist || '', license: s.license || '', karaoke: !!s.karaoke })) });
   }
   // o celular pede uma busca e a TV faz com a chave dela (só a TV precisa da chave)
@@ -1768,6 +1813,7 @@
     };
     $('b-ytkey').onclick = () => {
       K.YTSearch.setKey($('i-ytkey').value);
+      loadTrending();
       $('i-ytkey').value = '';
       $('ytkey-info').textContent = K.YTSearch.getKey() ? 'Chave salva neste navegador.' : 'Chave apagada.';
     };
@@ -1864,6 +1910,7 @@
     renderQueue();
     renderPlayed();
     renderSugg();
+    loadTrending();
     $('b-cast').hidden = TV || !!S.guest || S.preview;
     setLatency('local', S.lat.local);
     updateShiftUi();

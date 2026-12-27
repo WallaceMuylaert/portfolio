@@ -55,6 +55,32 @@
     }));
   }
 
+  // "Em alta": músicas mais vistas agora no YouTube de um país (videos.list chart=mostPopular,
+  // categoria Música). Custa 1 unidade da cota (a busca custa 100) e fica guardado 6 horas.
+  const JUNK = /\s*[([](?:[^)\]]*(?:oficial|official|clipe|video|vídeo|lyric|letra|visualizer|audio|áudio|ao vivo|live|dvd|ac[uú]stico)[^)\]]*)[)\]]/gi;
+  function cleanTrend(it) {
+    let title = plain(it.snippet.title).replace(JUNK, '').replace(/\s*\|.*$/, '').replace(/#\S+/g, '').trim();
+    let artist = plain(it.snippet.channelTitle).replace(/\s*-\s*Topic$/i, '').replace(/VEVO$/i, '').replace(/\s*(oficial|official)$/i, '').trim();
+    const m = title.match(/^(.+?)\s+[-–]\s+(.+)$/);
+    if (m) { artist = m[1].trim(); title = m[2].trim(); }
+    title = title.replace(/\s*(ft\.?|feat\.?|part\.?)\s.*$/i, '').trim();
+    return title && artist ? (title + '|' + artist).slice(0, 80) : '';
+  }
+  async function trending(region) {
+    const key = getKey();
+    if (!key || !/^[A-Z]{2}$/.test(region)) return [];
+    const ck = 'tributo.trend.' + region;
+    try { const c = JSON.parse(localStorage.getItem(ck) || 'null'); if (c && Date.now() - c.t < 6 * 3600e3 && Array.isArray(c.q)) return c.q; } catch (e) { /* refaz */ }
+    const url = 'https://www.googleapis.com/youtube/v3/videos?part=snippet&chart=mostPopular&videoCategoryId=10&maxResults=30&regionCode=' + region + '&key=' + encodeURIComponent(key);
+    const r = await fetch(url);
+    if (!r.ok) return [];
+    const data = await r.json();
+    const seen = new Set();
+    const q = (data.items || []).map(cleanTrend).filter((x) => { const k = x.toLowerCase(); if (!x || seen.has(k)) return false; seen.add(k); return true; }).slice(0, 24);
+    try { localStorage.setItem(ck, JSON.stringify({ t: Date.now(), q })); } catch (e) { /* ok */ }
+    return q;
+  }
+
   // Desenha a lista de resultados; onPick(id, title) ao tocar.
   function render(ul, items, onPick) {
     ul.innerHTML = '';
@@ -79,5 +105,5 @@
     });
   }
 
-  K.YTSearch = { search, render, getKey, setKey, serverKey };
+  K.YTSearch = { search, render, getKey, setKey, serverKey, trending };
 })(window.K = window.K || {});
