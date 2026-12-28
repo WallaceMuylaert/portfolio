@@ -55,7 +55,7 @@ for (const { id } of base.capitulos) {
 let semente = 2022;
 const sorteio = () => (semente = (semente * 48271) % 2147483647) / 2147483647;
 const embaralha = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(sorteio() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const banco = Object.fromEntries(base.materias.map((m) => [m.id, embaralha(base.capitulos.filter((c) => c.s === m.id).flatMap((c) => q[c.id].map((x) => ({ ...x, m: m.id }))))]));
+const banco = Object.fromEntries(base.materias.map((m) => [m.id, embaralha(base.capitulos.filter((c) => c.s === m.id).flatMap((c) => q[c.id].map((x) => ({ ...x, m: m.id, t: c.id }))))]));
 const total = base.materias.reduce((a, m) => a + m.w, 0);
 const cota = base.materias.map((m) => ({ id: m.id, n: Math.floor((40 * m.w) / total), r: ((40 * m.w) / total) % 1 }));
 for (const m of [...cota].sort((a, b) => b.r - a.r).slice(0, 40 - cota.reduce((a, m) => a + m.n, 0))) m.n++;
