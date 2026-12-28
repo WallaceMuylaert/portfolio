@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, MessageCircle, Plus } from 'lucide-react';
-import Janela from '../components/Janela';
+import Computador from '../components/Computador';
+import Ventoinha from '../components/Ventoinha';
 import { Contato, Flutuantes, Surge, Topo } from '../components/Casca';
 import { CENAS, DUVIDAS, HISTORIA, PASSOS, SOLUCOES, TOPICOS, zap } from '../dados';
 import { useRolagem } from '../lib/rolagem';
@@ -18,7 +19,7 @@ function Entrada() {
     <section className="entrada">
       <div className="miolo entrada-grade">
         <div className="entrada-texto">
-          <h1><span>{saudacao()}</span> Pode entrar.</h1>
+          <h1><span>{saudacao()}</span> Seu trabalho pode rodar mais leve.</h1>
           <p className="grande">
             Eu sou o Wallace. Faço programas que tiram o trabalho repetido das suas costas, e explico tudo sem complicar.
           </p>
@@ -29,10 +30,8 @@ function Entrada() {
             <Link className="btn claro" to="/casos">Ver o que já fiz</Link>
           </div>
         </div>
-        <Janela />
+        <Computador />
       </div>
-      <svg className="nuvem n1" viewBox="0 0 200 70" aria-hidden="true"><path d="M10 66a28 28 0 0 1 30-32 40 40 0 0 1 74-8 30 30 0 0 1 46 16 20 20 0 0 1 30 24Z" /></svg>
-      <svg className="nuvem n2" viewBox="0 0 200 70" aria-hidden="true"><path d="M10 66a28 28 0 0 1 30-32 40 40 0 0 1 74-8 30 30 0 0 1 46 16 20 20 0 0 1 30 24Z" /></svg>
     </section>
   );
 }
@@ -61,6 +60,10 @@ function Cenas() {
             ))}
           </div>
           <div ref={painel} className={depois ? 'cena-painel depois' : 'cena-painel'}>
+            <div className="estado" aria-hidden="true">
+              <Ventoinha ritmo={depois ? 0.35 : 3} />
+              <span><i />{depois ? 'Rodando tranquilo' : 'No limite'}</span>
+            </div>
             <div className="chave" role="group" aria-label="Comparar">
               {[['Hoje', false], ['Depois', true]].map(([nome, v]) => (
                 <button key={nome} type="button" aria-pressed={depois === v} onClick={() => setDepois(v)}>
@@ -90,18 +93,24 @@ function Cenas() {
 
 function Solucoes() {
   return (
+    <>
     <section id="solucoes" className="solucoes">
       <div className="miolo">
         <Surge><h2>Como posso ajudar</h2></Surge>
         <div className="sol-lista">
           {SOLUCOES.map((s) => (
             <Surge key={s.titulo} className="sol-item">
+              <span className="leds" aria-hidden="true"><i /><i /><i /></span>
               <h3>{s.titulo}</h3>
               <div><p>{s.texto}</p><p className="exemplo">{s.exemplo}</p></div>
             </Surge>
           ))}
         </div>
-        <Surge><h2 className="menor">Da conversa ao sistema pronto</h2></Surge>
+        </div>
+      </section>
+    <section className="caminho">
+      <div className="miolo">
+        <Surge><h2>Da conversa ao sistema pronto</h2></Surge>
         <ol className="passos">
           {PASSOS.map((p, i) => (
             <Surge key={p.titulo} atraso={i * 0.12} className="passo">
@@ -111,6 +120,7 @@ function Solucoes() {
         </ol>
       </div>
     </section>
+    </>
   );
 }
 

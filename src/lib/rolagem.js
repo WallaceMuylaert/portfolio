@@ -8,8 +8,11 @@ export function useRolagem() {
   useLayoutEffect(() => {
     const alvo = hash && document.getElementById(decodeURIComponent(hash.slice(1)));
     if (!alvo) {
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      return undefined;
+      const topo = () => window.scrollTo({ top: 0, behavior: 'instant' });
+      topo();
+      // Uma rolagem suave que ainda estava andando pode empurrar a página nova alguns pixels.
+      const q = requestAnimationFrame(topo);
+      return () => cancelAnimationFrame(q);
     }
     const vai = () => alvo.scrollIntoView({ behavior: 'instant' });
     vai();

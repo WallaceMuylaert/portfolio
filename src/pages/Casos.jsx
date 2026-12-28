@@ -4,6 +4,7 @@ import { Contato, Flutuantes, Surge, Topo } from '../components/Casca';
 import Agente from '../components/Agente';
 import Classificador from '../components/Classificador';
 import Cuidado from '../components/Cuidado';
+import Ventoinha from '../components/Ventoinha';
 import { TOPICOS } from '../dados';
 import { useRolagem } from '../lib/rolagem';
 import { trackSectionView, trackVisit } from '../services/analytics';
@@ -54,6 +55,7 @@ export default function Casos() {
           <div className="miolo">
             <h1>Casos de sucesso</h1>
             <p className="grande">Cada projeto começou com um incômodo de alguém. Escolha um assunto e, quando puder, mexa à vontade.</p>
+            <div className="capa-pas" aria-hidden="true"><Ventoinha ritmo={0.6} rolagem /><Ventoinha ritmo={0.6} rolagem /><Ventoinha ritmo={0.6} rolagem /></div>
           </div>
         </section>
         <div className="filtro">

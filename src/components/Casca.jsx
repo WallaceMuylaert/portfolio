@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, useInView } from 'framer-motion';
 import { Menu, X, MessageCircle } from 'lucide-react';
 import FeedbackWidget from './FeedbackWidget';
 import CookieBanner from './CookieBanner';
@@ -54,7 +54,30 @@ export function Surge({ children, atraso = 0, ...resto }) {
   );
 }
 
-// Fim de tarde: fecha as duas páginas com o mesmo convite.
+// O cabo encaixa na porta quando a pessoa chega aqui, e o servidor acende.
+function Conexao() {
+  const alvo = useRef(null);
+  const perto = useInView(alvo, { once: true, amount: 0.5 });
+  return (
+    <svg ref={alvo} className={perto ? 'conexao ligada' : 'conexao'} viewBox="0 0 1200 230" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <rect x="732" y="25" width="468" height="180" rx="12" fill="#2b3945" />
+      {[0, 1].map((l) => (
+        <g key={l} transform={`translate(0 ${l * 82})`}>
+          <rect x="750" y="42" width="432" height="64" rx="7" fill="#141c24" />
+          {[0, 1, 2, 3, 4, 5].map((n) => <circle key={n} className="led-srv" cx={866 + n * 20} cy="74" r="5" style={{ transitionDelay: `${0.75 + n * 0.09 + l * 0.2}s`, animationDelay: `${n * 0.31 + l * 0.5}s` }} />)}
+          {Array.from({ length: 9 }, (_, n) => <path key={n} d={`M${1010 + n * 18} 58v32`} stroke="#3a4a58" strokeWidth="6" strokeLinecap="round" />)}
+        </g>
+      ))}
+      <rect x="750" y="94" width="66" height="42" rx="5" fill="#070b0f" stroke="#5d7183" strokeWidth="4" />
+      <g className="cabo">
+        <path d="M-900 150C-200 150 120 40 420 118C520 144 590 115 660 115" fill="none" stroke="#ffb52e" strokeWidth="13" />
+        <path d="M655 97h52v36h-52z" fill="#c9d4dd" /><path d="M707 101h26v28h-26z" fill="#e9eef2" /><path d="M712 106h16M712 112h16M712 118h16M712 124h16" stroke="#c98a12" strokeWidth="2.5" /><path d="M668 90h26v8h-26z" fill="#93a5b4" />
+      </g>
+    </svg>
+  );
+}
+
+// Fecha as duas páginas com o mesmo convite.
 export function Contato() {
   return (
     <section id="contato" className="contato">
@@ -70,17 +93,7 @@ export function Contato() {
           </div>
         </Surge>
       </div>
-      <svg className="morros" viewBox="0 0 1440 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-        <circle cx="770" cy="140" r="58" fill="#ffd45c" />
-        <path d="M0 250C130 190 210 210 320 170C400 140 430 80 490 78C560 80 570 180 680 200C800 220 850 160 960 170C1120 184 1240 130 1440 190V320H0Z" fill="#a8557f" />
-        <path d="M0 290C160 230 260 260 420 250C560 240 620 270 760 240C820 226 850 130 910 126C975 128 990 236 1070 252C1200 276 1300 230 1440 240V320H0Z" fill="#5b3a77" />
-        <path d="M0 300C240 270 420 296 640 288C900 278 1160 300 1440 280V320H0Z" fill="#38265a" />
-        <g className="luzes" fill="#ffd45c">
-          {[70, 130, 212, 300, 388, 470, 560, 668, 742, 830, 1010, 1120, 1205, 1310, 1388].map((x, i) => (
-            <rect key={x} x={x} y={296 + (i % 3) * 5} width="5" height="6" style={{ animationDelay: `${i * 0.37}s` }} />
-          ))}
-        </g>
-      </svg>
+      <Conexao />
       <footer className="rodape">
         <div className="miolo">
           <span>Feito com café e carinho por {NOME}, no Rio de Janeiro.</span>
