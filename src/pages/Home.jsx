@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, MessageCircle, Plus } from 'lucide-react';
+import foto from '../assets/wallace.webp';
 import Computador from '../components/Computador';
 import Ventoinha from '../components/Ventoinha';
 import { Contato, Flutuantes, Surge, Topo } from '../components/Casca';
@@ -161,11 +162,30 @@ function CasosResumo() {
   );
 }
 
+// "Jai su" vem do muay thai: coração que luta.
+function Garra() {
+  return (
+    <section id="garra" className="garra">
+      <div className="miolo">
+        <Surge>
+          <p className="tailandes" lang="th">ใจสู้</p>
+          <h2>O sistema pode cair. Quem tem jai su levanta.</h2>
+          <p className="grande"><b>Jai su</b> quer dizer “coração que luta”, em tailandês. É assim que eu encaro um problema difícil: respiro, estudo e volto para o próximo round.</p>
+        </Surge>
+      </div>
+      <svg className="pulso" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <path d="M0 70H210l14-18 14 18h22l12 14 22-78 22 104 16-40h26l18-22 18 22H610l14-18 14 18h22l12 14 22-78 22 104 16-40h26l18-22 18 22H1200" />
+        <path className="onda" d="M0 70H210l14-18 14 18h22l12 14 22-78 22 104 16-40h26l18-22 18 22H610l14-18 14 18h22l12 14 22-78 22 104 16-40h26l18-22 18 22H1200" />
+      </svg>
+    </section>
+  );
+}
+
 function Historia() {
   return (
     <section id="experiencia" className="historia">
       <div className="miolo historia-grade">
-        <Surge><h2>Minha história</h2><p className="grande">Comecei como estagiário, na PGE-RJ. Continuo lá, agora ajudando a mudar como o trabalho é feito.</p></Surge>
+        <Surge><h2>Minha história</h2><p className="grande">Comecei como estagiário, na PGE-RJ. Continuo lá, agora ajudando a mudar como o trabalho é feito.</p><img className="retrato" src={foto} alt="Wallace Barbosa sorrindo" loading="lazy" width="840" height="1118" /></Surge>
         <div className="linha">
           {HISTORIA.map((h) => (
             <Surge key={h.onde} className="linha-item">
@@ -217,6 +237,7 @@ export default function Home() {
         <Cenas />
         <Solucoes />
         <CasosResumo />
+        <Garra />
         <Historia />
         <Duvidas />
         <Contato />
