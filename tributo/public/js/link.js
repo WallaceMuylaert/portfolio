@@ -174,7 +174,9 @@
   Link.detect = async function () {
     try {
       const r = await fetch('api/info', { cache: 'no-store' });
-      if (r.ok && /json/.test(r.headers.get('content-type') || '')) return 'ws';
+      // só o servidor de casa responde com a lista de IPs; a função do Netlify também tem
+      // api/info (para a busca), mas lá a sala é pela internet
+      if (r.ok && /json/.test(r.headers.get('content-type') || '') && Array.isArray((await r.json()).ips)) return 'ws';
     } catch (e) { /* sem servidor */ }
     return 'p2p';
   };

@@ -1858,7 +1858,7 @@
       $('ytkey-info').textContent = K.YTSearch.getKey() ? 'Chave salva neste navegador.' : 'Chave apagada.';
     };
     if (K.YTSearch.getKey()) $('ytkey-info').textContent = 'Já tem uma chave salva neste navegador. Para apagar, salve com o campo vazio.';
-    K.YTSearch.serverKey().then((has) => { if (has) $('ytkey-info').textContent = 'O servidor já tem a chave; a busca funciona em todos os aparelhos.'; });
+    K.YTSearch.serverKey().then((has) => { if (has) $('ytkey-info').textContent = 'A busca já funciona em todos os aparelhos, sem chave. A chave aqui é só reserva.'; });
     $('f-media').onchange = (e) => {
       const f = e.target.files[0];
       if (!f) return;

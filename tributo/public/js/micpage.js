@@ -84,6 +84,7 @@
       $('m-title').textContent = msg.title || '';
       $('m-np-state').textContent = msg.playing ? 'Tocando agora na TV' : 'Pronta na TV';
       $('m-np-icon').textContent = msg.playing ? '▶' : '⏸';
+      $('b-mp-toggle').textContent = msg.playing ? '⏸' : '▶';
       $('m-now-card').hidden = !msg.title;
       $('v-shift').textContent = (msg.shift > 0 ? '+' : '') + msg.shift + ' ms';
       $('v-lat').textContent = msg.latency + ' ms';
@@ -98,6 +99,7 @@
         ql.appendChild(li);
       });
       $('m-queue-empty').hidden = q.length > 0;
+      $('q-count').hidden = !q.length; $('q-count').textContent = q.length;
       const players = Array.isArray(msg.players) ? msg.players : [];
       const me = players.find((p) => p.phone === myId && p.online !== false); // saiu do palco no meio da música
       setSinging(!!me, msg.full);
@@ -315,6 +317,14 @@
   $('m-name').value = load('name');
   $('m-name').onchange = () => { save('name', $('m-name').value.trim()); hello(); };
   $('b-toggle').onclick = () => send({ type: 'cmd', cmd: 'toggle' });
+  $('b-mp-toggle').onclick = () => send({ type: 'cmd', cmd: 'toggle' });
+  // abas de dentro de Músicas
+  document.querySelectorAll('[data-seg]').forEach((b) => {
+    b.onclick = () => {
+      document.querySelectorAll('[data-seg]').forEach((x) => x.classList.toggle('on', x === b));
+      document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== b.dataset.seg; });
+    };
+  });
   $('b-restart').onclick = () => send({ type: 'cmd', cmd: 'restart' });
   document.querySelectorAll('[data-cmd]').forEach((b) => {
     b.onclick = () => send({ type: 'cmd', cmd: b.dataset.cmd, v: parseInt(b.dataset.v, 10) });
@@ -336,6 +346,31 @@
   // já cantadas e sugestões, que a TV manda
   const suggOpen = new Set(), suggTouched = new Set();
   let lib = null;
+  // cor estável por texto, para os cartões sem imagem
+  function hue(t) { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
+  function buscar(q) {
+    $('m-ytq').value = q; $('c-karaoke').checked = true;
+    $('m-ytform').requestSubmit();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function card(kind, title, sub, img, onclick) {
+    const b = document.createElement('button');
+    b.className = 'tile ' + kind;
+    if (img) {
+      const i = document.createElement('img'); i.loading = 'lazy'; i.alt = ''; i.src = img;
+      i.onerror = () => { i.remove(); b.classList.add('noimg'); };
+      b.appendChild(i);
+    } else {
+      const a = document.createElement('div'); a.className = 'art';
+      a.style.setProperty('--h', hue(title));
+      a.textContent = kind === 'artist' ? title.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() : '♪';
+      b.appendChild(a);
+    }
+    const t = document.createElement('b'); t.textContent = title; b.appendChild(t);
+    if (sub) { const s2 = document.createElement('small'); s2.textContent = sub; b.appendChild(s2); }
+    b.onclick = onclick;
+    return b;
+  }
   function renderLib(m) {
     if (Array.isArray(m.acervo)) library(m.acervo);
     const sg = $('m-sugg');
@@ -343,52 +378,39 @@
     (Array.isArray(m.sugg) ? m.sugg : []).slice(0, 14).forEach((grp) => {
       if (!grp || !(Array.isArray(grp.q) || Array.isArray(grp.a) || Array.isArray(grp.v) || Array.isArray(grp.p))) return;
       const name = String(grp.g || '').slice(0, 30);
-      const d = document.createElement('details');
-      d.className = 'sugg-grp';
-      d.open = suggOpen.has(name) || (!suggTouched.has(name) && /^(Toque e cante|Em alta|Artistas|Mais cantadas)/.test(name));
-      d.ontoggle = () => { suggTouched.add(name); if (d.open) suggOpen.add(name); else suggOpen.delete(name); };
-      const h = document.createElement('summary');
-      h.className = 'sugg-g';
+      const row = document.createElement('section');
+      row.className = 'shelf';
+      const h = document.createElement('h3');
       h.textContent = name;
-      const c = document.createElement('small'); c.textContent = ' ' + (grp.a || grp.q || grp.v || grp.p).length;
+      const c = document.createElement('small'); c.textContent = (grp.a || grp.q || grp.v || grp.p).length;
       h.appendChild(c);
-      d.appendChild(h);
+      if (Array.isArray(grp.p)) { const tip = document.createElement('span'); tip.textContent = 'toque e já toca na TV'; h.appendChild(tip); }
+      row.appendChild(h);
       const items = document.createElement('div');
-      items.className = 'sugg-items';
-      d.appendChild(items);
-      sg.appendChild(d);
-      (Array.isArray(grp.a) ? grp.a : []).slice(0, 80).forEach((name) => {
-        const b = document.createElement('button');
-        b.className = 'mini artist';
-        b.textContent = String(name).slice(0, 40);
-        b.onclick = () => { $('m-ytq').value = b.textContent; $('c-karaoke').checked = true; $('m-ytform').requestSubmit(); $('m-ytq').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
-        items.appendChild(b);
+      items.className = 'shelf-row' + (Array.isArray(grp.a) ? ' artists' : '');
+      row.appendChild(items);
+      sg.appendChild(row);
+      (Array.isArray(grp.a) ? grp.a : []).slice(0, 80).forEach((nm) => {
+        const t = String(nm).slice(0, 40);
+        items.appendChild(card('artist', t, '', '', () => buscar(t)));
       });
       (Array.isArray(grp.p) ? grp.p : []).slice(0, 80).forEach((v) => {
         const id = v && Array.isArray(v.ids) ? String(v.ids[0] || '') : '';
         if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return;
-        const b = document.createElement('button');
-        b.className = 'mini play';
-        b.textContent = String(v.t || '').slice(0, 60);
-        const title = b.textContent + ' · ' + String(v.a || '').slice(0, 60);
-        b.onclick = () => send({ type: 'load', youtube: id, keepNotes: true, title }, 'Pedido enviado para a TV.');
-        items.appendChild(b);
+        const t = String(v.t || '').slice(0, 60), a = String(v.a || '').slice(0, 60);
+        items.appendChild(card('play', t, a, 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg',
+          () => send({ type: 'load', youtube: id, keepNotes: true, title: t + ' · ' + a }, 'Pedido enviado para a TV.')));
       });
       (Array.isArray(grp.v) ? grp.v : []).slice(0, 80).forEach((v) => {
         if (!v || !/^[A-Za-z0-9_-]{11}$/.test(v.id)) return;
-        const b = document.createElement('button');
-        b.className = 'mini shared';
-        b.textContent = String(v.t || '').slice(0, 60);
-        b.onclick = () => send({ type: 'load', youtube: v.id, keepNotes: true, title: b.textContent }, 'Pedido enviado para a TV.');
-        items.appendChild(b);
+        const t = String(v.t || '').slice(0, 60);
+        const n = Number(v.n) || 0;
+        items.appendChild(card('play', t, n > 1 ? n + ' vezes' : '', 'https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg',
+          () => send({ type: 'load', youtube: v.id, keepNotes: true, title: t }, 'Pedido enviado para a TV.')));
       });
       (Array.isArray(grp.q) ? grp.q : []).slice(0, 60).forEach((q) => {
         const [title, artist] = String(q).slice(0, 80).split('|');
-        const b = document.createElement('button');
-        b.className = 'mini';
-        b.textContent = title;
-        b.onclick = () => { $('m-ytq').value = title + ' ' + (artist || ''); $('c-karaoke').checked = true; $('m-ytform').requestSubmit(); $('m-ytq').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
-        items.appendChild(b);
+        items.appendChild(card('search', title, artist || '', '', () => buscar(title + ' ' + (artist || ''))));
       });
     });
     const pl = $('m-played');

@@ -24,6 +24,10 @@
     return new DOMParser().parseFromString('<p>' + String(s || '') + '</p>', 'text/html').documentElement.textContent;
   }
 
+  // é versão para cantar? (karaokê, playback, instrumental, sem voz)
+  const KARAOKE = /karaok|playback|instrumental|backing ?track|sem voz|sem vocal|no vocals?|sing[ -]?along|minus ?one|base para cantar/i;
+  function isKaraoke(it) { return KARAOKE.test(it.title + ' ' + it.channel); }
+
   async function search(q, karaokeOnly) {
     q = String(q || '').trim();
     if (!q) return [];
@@ -36,7 +40,7 @@
     } else {
       const key = getKey();
       if (!key) throw new Error('Para buscar, falta a chave do YouTube (em Ajustes). Sem ela, as músicas do grupo "Toque e cante" tocam direto, e colar o link de um vídeo também funciona.');
-      const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=12&safeSearch=none'
+      const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=20&safeSearch=none'
         + '&q=' + encodeURIComponent(query) + '&key=' + encodeURIComponent(key);
       const r = await fetch(url);
       data = await r.json();
@@ -47,12 +51,19 @@
           : 'A busca do YouTube falhou (' + r.status + ').');
       }
     }
-    return (data.items || []).filter((it) => it.id && it.id.videoId).map((it) => ({
+    let items = (data.items || []).filter((it) => it.id && it.id.videoId).map((it) => ({
       id: it.id.videoId,
       title: plain(it.snippet.title),
       channel: plain(it.snippet.channelTitle),
       thumb: it.snippet.thumbnails && it.snippet.thumbnails.default ? it.snippet.thumbnails.default.url : ''
     }));
+    items.forEach((it) => { it.karaoke = isKaraoke(it); });
+    if (karaokeOnly) {
+      // versões para cantar primeiro; se houver bastante, só elas
+      const kar = items.filter((it) => it.karaoke);
+      items = kar.length >= 3 ? kar : kar.concat(items.filter((it) => !it.karaoke));
+    }
+    return items;
   }
 
   // "Em alta": músicas mais vistas agora no YouTube de um país (videos.list chart=mostPopular,
@@ -101,6 +112,7 @@
       const t = document.createElement('b'); t.textContent = it.title;
       const c = document.createElement('small'); c.textContent = it.channel;
       txt.appendChild(t); txt.appendChild(c);
+      if (it.karaoke === false) { const w = document.createElement('i'); w.className = 'nokar'; w.textContent = 'pode ter a voz original'; txt.appendChild(w); }
       b.appendChild(txt);
       b.onclick = () => onPick(it.id, it.title);
       li.appendChild(b);
@@ -108,5 +120,5 @@
     });
   }
 
-  K.YTSearch = { search, render, getKey, setKey, serverKey, trending };
+  K.YTSearch = { search, render, getKey, setKey, serverKey, trending, isKaraoke };
 })(window.K = window.K || {});
