@@ -1,0 +1,2127 @@
+{
+ "materias": [
+  {
+   "id": "por",
+   "name": "Língua Portuguesa",
+   "w": 15,
+   "c": "#c8372d"
+  },
+  {
+   "id": "inf",
+   "name": "Informática",
+   "w": 8,
+   "c": "#8a6d00"
+  },
+  {
+   "id": "adm",
+   "name": "Direito Administrativo",
+   "w": 10,
+   "c": "#7a4b2a"
+  },
+  {
+   "id": "con",
+   "name": "Direito Constitucional",
+   "w": 10,
+   "c": "#b0486f"
+  },
+  {
+   "id": "ana",
+   "name": "Análise de Sistemas",
+   "w": 8,
+   "c": "#5b4bb5"
+  },
+  {
+   "id": "des",
+   "name": "Desenvolvimento de Sistemas",
+   "w": 9,
+   "c": "#1f6fb8"
+  },
+  {
+   "id": "bd",
+   "name": "Banco de Dados",
+   "w": 7,
+   "c": "#0b7f86"
+  },
+  {
+   "id": "bi",
+   "name": "Inteligência de Negócios",
+   "w": 8,
+   "c": "#a83fa0"
+  },
+  {
+   "id": "seg",
+   "name": "Segurança da Informação",
+   "w": 7,
+   "c": "#4a5a68"
+  },
+  {
+   "id": "red",
+   "name": "Infraestrutura e Redes",
+   "w": 16,
+   "c": "#d06a00"
+  },
+  {
+   "id": "gov",
+   "name": "Governança de TI",
+   "w": 8,
+   "c": "#2f7d3b"
+  },
+  {
+   "id": "ctr",
+   "name": "Contratações de TI",
+   "w": 7,
+   "c": "#9c5a5a"
+  },
+  {
+   "id": "ia",
+   "name": "IA e Machine Learning",
+   "w": 0,
+   "c": "#6b7f1e"
+  }
+ ],
+ "capitulos": [
+  {
+   "id": "por1",
+   "s": "por",
+   "n": 1,
+   "t": "Compreensão e interpretação de textos"
+  },
+  {
+   "id": "por2",
+   "s": "por",
+   "n": 2,
+   "t": "Tipos e gêneros textuais"
+  },
+  {
+   "id": "por3",
+   "s": "por",
+   "n": 3,
+   "t": "Ortografia oficial"
+  },
+  {
+   "id": "por4",
+   "s": "por",
+   "n": 4,
+   "t": "Coesão textual"
+  },
+  {
+   "id": "por5",
+   "s": "por",
+   "n": 5,
+   "t": "Tempos e modos verbais"
+  },
+  {
+   "id": "por6",
+   "s": "por",
+   "n": 6,
+   "t": "Classes de palavras"
+  },
+  {
+   "id": "por7",
+   "s": "por",
+   "n": 7,
+   "t": "Coordenação e subordinação"
+  },
+  {
+   "id": "por8",
+   "s": "por",
+   "n": 8,
+   "t": "Pontuação"
+  },
+  {
+   "id": "por9",
+   "s": "por",
+   "n": 9,
+   "t": "Concordância nominal e verbal"
+  },
+  {
+   "id": "por10",
+   "s": "por",
+   "n": 10,
+   "t": "Regência nominal e verbal"
+  },
+  {
+   "id": "inf1",
+   "s": "inf",
+   "n": 1,
+   "t": "Windows 10 e Linux"
+  },
+  {
+   "id": "inf2",
+   "s": "inf",
+   "n": 2,
+   "t": "Office 365 e LibreOffice"
+  },
+  {
+   "id": "inf3",
+   "s": "inf",
+   "n": 3,
+   "t": "Editor de textos"
+  },
+  {
+   "id": "inf4",
+   "s": "inf",
+   "n": 4,
+   "t": "Planilhas eletrônicas"
+  },
+  {
+   "id": "inf5",
+   "s": "inf",
+   "n": 5,
+   "t": "Apresentações"
+  },
+  {
+   "id": "inf6",
+   "s": "inf",
+   "n": 6,
+   "t": "Internet e intranet"
+  },
+  {
+   "id": "inf7",
+   "s": "inf",
+   "n": 7,
+   "t": "Navegadores e pesquisa web"
+  },
+  {
+   "id": "inf8",
+   "s": "inf",
+   "n": 8,
+   "t": "Correio eletrônico"
+  },
+  {
+   "id": "inf9",
+   "s": "inf",
+   "n": 9,
+   "t": "Grupos e redes sociais"
+  },
+  {
+   "id": "inf10",
+   "s": "inf",
+   "n": 10,
+   "t": "Computação em nuvem"
+  },
+  {
+   "id": "adm1",
+   "s": "adm",
+   "n": 1,
+   "t": "Estado, governo e administração pública"
+  },
+  {
+   "id": "adm2",
+   "s": "adm",
+   "n": 2,
+   "t": "Princípios administrativos"
+  },
+  {
+   "id": "adm3",
+   "s": "adm",
+   "n": 3,
+   "t": "Organização administrativa"
+  },
+  {
+   "id": "adm4",
+   "s": "adm",
+   "n": 4,
+   "t": "Agentes públicos"
+  },
+  {
+   "id": "adm5",
+   "s": "adm",
+   "n": 5,
+   "t": "Poderes administrativos"
+  },
+  {
+   "id": "adm6",
+   "s": "adm",
+   "n": 6,
+   "t": "Atos administrativos e invalidação"
+  },
+  {
+   "id": "adm7",
+   "s": "adm",
+   "n": 7,
+   "t": "Controle administrativo, judicial e legislativo"
+  },
+  {
+   "id": "adm8",
+   "s": "adm",
+   "n": 8,
+   "t": "Responsabilidade civil do Estado"
+  },
+  {
+   "id": "adm9",
+   "s": "adm",
+   "n": 9,
+   "t": "Lei Orgânica da PGE-RJ (LC 15/1980)"
+  },
+  {
+   "id": "adm10",
+   "s": "adm",
+   "n": 10,
+   "t": "Lei RJ 4.720/2006, quadro de apoio"
+  },
+  {
+   "id": "con1",
+   "s": "con",
+   "n": 1,
+   "t": "Teoria da Constituição e poder constituinte"
+  },
+  {
+   "id": "con2",
+   "s": "con",
+   "n": 2,
+   "t": "Interpretação e eficácia"
+  },
+  {
+   "id": "con3",
+   "s": "con",
+   "n": 3,
+   "t": "Princípios fundamentais"
+  },
+  {
+   "id": "con4",
+   "s": "con",
+   "n": 4,
+   "t": "Direitos e garantias"
+  },
+  {
+   "id": "con5",
+   "s": "con",
+   "n": 5,
+   "t": "Direitos sociais, nacionalidade e políticos"
+  },
+  {
+   "id": "con6",
+   "s": "con",
+   "n": 6,
+   "t": "Organização político-administrativa e federalismo"
+  },
+  {
+   "id": "con7",
+   "s": "con",
+   "n": 7,
+   "t": "Poder Executivo"
+  },
+  {
+   "id": "con8",
+   "s": "con",
+   "n": 8,
+   "t": "Poder Legislativo e processo legislativo"
+  },
+  {
+   "id": "con9",
+   "s": "con",
+   "n": 9,
+   "t": "Fiscalização contábil, financeira e orçamentária"
+  },
+  {
+   "id": "con10",
+   "s": "con",
+   "n": 10,
+   "t": "Poder Judiciário e CNJ"
+  },
+  {
+   "id": "ana1",
+   "s": "ana",
+   "n": 1,
+   "t": "Engenharia de requisitos"
+  },
+  {
+   "id": "ana2",
+   "s": "ana",
+   "n": 2,
+   "t": "Análise orientada a objetos"
+  },
+  {
+   "id": "ana3",
+   "s": "ana",
+   "n": 3,
+   "t": "UML e modelagem"
+  },
+  {
+   "id": "ana4",
+   "s": "ana",
+   "n": 4,
+   "t": "Arquitetura de software"
+  },
+  {
+   "id": "ana5",
+   "s": "ana",
+   "n": 5,
+   "t": "Testes e qualidade de software"
+  },
+  {
+   "id": "ana6",
+   "s": "ana",
+   "n": 6,
+   "t": "Processos de desenvolvimento"
+  },
+  {
+   "id": "des1",
+   "s": "des",
+   "n": 1,
+   "t": "Lógica e algoritmos"
+  },
+  {
+   "id": "des2",
+   "s": "des",
+   "n": 2,
+   "t": "Programação orientada a objetos"
+  },
+  {
+   "id": "des3",
+   "s": "des",
+   "n": 3,
+   "t": "Web e APIs"
+  },
+  {
+   "id": "des4",
+   "s": "des",
+   "n": 4,
+   "t": "Padrões de projeto"
+  },
+  {
+   "id": "des5",
+   "s": "des",
+   "n": 5,
+   "t": "Git e integração contínua"
+  },
+  {
+   "id": "des6",
+   "s": "des",
+   "n": 6,
+   "t": "Aplicações e serviços"
+  },
+  {
+   "id": "bd1",
+   "s": "bd",
+   "n": 1,
+   "t": "Modelo relacional e normalização"
+  },
+  {
+   "id": "bd2",
+   "s": "bd",
+   "n": 2,
+   "t": "SQL"
+  },
+  {
+   "id": "bd3",
+   "s": "bd",
+   "n": 3,
+   "t": "SGBDs"
+  },
+  {
+   "id": "bd4",
+   "s": "bd",
+   "n": 4,
+   "t": "Transações e concorrência"
+  },
+  {
+   "id": "bd5",
+   "s": "bd",
+   "n": 5,
+   "t": "Modelagem dimensional"
+  },
+  {
+   "id": "bd6",
+   "s": "bd",
+   "n": 6,
+   "t": "Backup e recuperação"
+  },
+  {
+   "id": "bi1",
+   "s": "bi",
+   "n": 1,
+   "t": "BI e data warehouse"
+  },
+  {
+   "id": "bi2",
+   "s": "bi",
+   "n": 2,
+   "t": "ETL e ELT"
+  },
+  {
+   "id": "bi3",
+   "s": "bi",
+   "n": 3,
+   "t": "Modelagem analítica"
+  },
+  {
+   "id": "bi4",
+   "s": "bi",
+   "n": 4,
+   "t": "Indicadores e painéis"
+  },
+  {
+   "id": "bi5",
+   "s": "bi",
+   "n": 5,
+   "t": "Mineração e análise de dados"
+  },
+  {
+   "id": "seg1",
+   "s": "seg",
+   "n": 1,
+   "t": "Confidencialidade, integridade e disponibilidade"
+  },
+  {
+   "id": "seg2",
+   "s": "seg",
+   "n": 2,
+   "t": "Identidade e acesso"
+  },
+  {
+   "id": "seg3",
+   "s": "seg",
+   "n": 3,
+   "t": "Criptografia"
+  },
+  {
+   "id": "seg4",
+   "s": "seg",
+   "n": 4,
+   "t": "Vulnerabilidades e gestão de riscos"
+  },
+  {
+   "id": "seg5",
+   "s": "seg",
+   "n": 5,
+   "t": "Segurança de redes"
+  },
+  {
+   "id": "seg6",
+   "s": "seg",
+   "n": 6,
+   "t": "Backup e continuidade"
+  },
+  {
+   "id": "red1",
+   "s": "red",
+   "n": 1,
+   "t": "Hardware e sistemas operacionais"
+  },
+  {
+   "id": "red2",
+   "s": "red",
+   "n": 2,
+   "t": "Virtualização e nuvem"
+  },
+  {
+   "id": "red3",
+   "s": "red",
+   "n": 3,
+   "t": "TCP/IP e protocolos"
+  },
+  {
+   "id": "red4",
+   "s": "red",
+   "n": 4,
+   "t": "Roteamento e redes"
+  },
+  {
+   "id": "red5",
+   "s": "red",
+   "n": 5,
+   "t": "Servidores e armazenamento"
+  },
+  {
+   "id": "red6",
+   "s": "red",
+   "n": 6,
+   "t": "Administração de redes"
+  },
+  {
+   "id": "red7",
+   "s": "red",
+   "n": 7,
+   "t": "Monitoramento e troubleshooting"
+  },
+  {
+   "id": "gov1",
+   "s": "gov",
+   "n": 1,
+   "t": "Governança e gestão de TI"
+  },
+  {
+   "id": "gov2",
+   "s": "gov",
+   "n": 2,
+   "t": "ITIL e COBIT"
+  },
+  {
+   "id": "gov3",
+   "s": "gov",
+   "n": 3,
+   "t": "Gestão de serviços"
+  },
+  {
+   "id": "gov4",
+   "s": "gov",
+   "n": 4,
+   "t": "Projetos e processos"
+  },
+  {
+   "id": "gov5",
+   "s": "gov",
+   "n": 5,
+   "t": "Riscos e continuidade"
+  },
+  {
+   "id": "ctr1",
+   "s": "ctr",
+   "n": 1,
+   "t": "Planejamento da contratação"
+  },
+  {
+   "id": "ctr2",
+   "s": "ctr",
+   "n": 2,
+   "t": "Gestão e fiscalização contratual"
+  },
+  {
+   "id": "ctr3",
+   "s": "ctr",
+   "n": 3,
+   "t": "Legislação de licitações e contratos"
+  },
+  {
+   "id": "ctr4",
+   "s": "ctr",
+   "n": 4,
+   "t": "Níveis de serviço e indicadores"
+  },
+  {
+   "id": "ia1",
+   "s": "ia",
+   "n": 1,
+   "t": "Fundamentos de IA e aprendizado de máquina"
+  },
+  {
+   "id": "ia2",
+   "s": "ia",
+   "n": 2,
+   "t": "Preparação e análise exploratória de dados"
+  }
+ ],
+ "etapas": [
+  [
+   "por1",
+   "adm1",
+   "con1",
+   "red1",
+   "inf1",
+   "des1",
+   "ana1"
+  ],
+  [
+   "bd1",
+   "seg1",
+   "bi1",
+   "gov1",
+   "ctr1",
+   "por2",
+   "adm2"
+  ],
+  [
+   "con2",
+   "red2",
+   "inf2",
+   "por3",
+   "des2",
+   "ana2",
+   "bd2"
+  ],
+  [
+   "seg2",
+   "adm3",
+   "con3",
+   "bi2",
+   "gov2",
+   "red3",
+   "inf3"
+  ],
+  [
+   "por4",
+   "ctr2",
+   "ia1",
+   "adm4",
+   "con4",
+   "des3",
+   "red4"
+  ],
+  [
+   "ana3",
+   "inf4",
+   "por5",
+   "bd3",
+   "seg3",
+   "bi3",
+   "gov3"
+  ],
+  [
+   "adm5",
+   "con5",
+   "por6",
+   "red5",
+   "inf5",
+   "des4",
+   "ctr3"
+  ],
+  [
+   "ana4",
+   "adm6",
+   "con6",
+   "bd4",
+   "seg4",
+   "por7",
+   "red6"
+  ],
+  [
+   "bi4",
+   "gov4",
+   "inf6",
+   "adm7",
+   "con7",
+   "por8",
+   "des5"
+  ],
+  [
+   "ana5",
+   "red7",
+   "inf7",
+   "bd5",
+   "seg5",
+   "ctr4",
+   "por9"
+  ],
+  [
+   "adm8",
+   "con8",
+   "bi5",
+   "gov5",
+   "des6",
+   "inf8",
+   "por10"
+  ],
+  [
+   "ana6",
+   "adm9",
+   "con9",
+   "bd6",
+   "seg6",
+   "inf9",
+   "adm10"
+  ],
+  [
+   "con10",
+   "ia2",
+   "inf10"
+  ]
+ ],
+ "resumos": {
+  "por1": [
+   "Compreender é achar o que o texto diz. Interpretar é concluir algo a partir do que ele diz. Se o texto fala “o chão está molhado e há guarda-chuvas na porta”, você pode concluir que choveu, mas isso não está escrito.",
+   "Desconfie da frase que é verdade na vida real, mas que o texto não sustenta."
+  ],
+  "por2": [
+   "Tipo é o jeito de escrever: contar, descrever, explicar, defender uma ideia, dar instruções. Gênero é o formato em que isso aparece no dia a dia: receita, e-mail, notícia, ofício.",
+   "Um mesmo texto pode misturar tipos. O que vale é o que predomina."
+  ],
+  "por3": [
+   "É a escrita correta das palavras: s ou z, x ou ch, acentos e hífen. Ler bastante ajuda mais do que decorar todas as regras.",
+   "Atenção aos pares: “porque / por que”, “mau / mal”, “têm / tem”."
+  ],
+  "por4": [
+   "Coesão é a cola do texto. Palavras como “ele”, “isso”, “porém” e “portanto” ligam uma parte à outra para ninguém se perder.",
+   "Pergunte sempre: a que essa palavra se refere? E trocar “mas” por “portanto” muda o sentido."
+  ],
+  "por5": [
+   "O tempo diz quando: fiz, faço, farei. O modo diz a atitude: certeza (faço), dúvida ou desejo (que eu faça), ordem (faça).",
+   "“Se eu fizer” indica possibilidade futura. “Se eu fizesse” indica hipótese menos provável."
+  ],
+  "por6": [
+   "Cada palavra tem uma função: nome das coisas (substantivo), qualidade (adjetivo), ação (verbo), circunstância (advérbio). A classe depende da frase, não da palavra sozinha.",
+   "“O jantar” é substantivo. “Vou jantar” é verbo. A palavra é a mesma."
+  ],
+  "por7": [
+   "Orações coordenadas são independentes e ficam lado a lado: “cheguei e sentei”. Na subordinação, uma depende da outra: “quero que você venha”.",
+   "O nome da oração vem do sentido, não só da conjunção. “Como” pode indicar causa ou comparação."
+  ],
+  "por8": [
+   "A pontuação organiza a leitura. A regra de ouro: não se separa com vírgula o sujeito do verbo, nem o verbo do seu complemento.",
+   "“Os alunos que estudaram passaram” fala de alguns. “Os alunos, que estudaram, passaram” fala de todos."
+  ],
+  "por9": [
+   "Concordar é combinar. O verbo combina com o sujeito e o adjetivo combina com o nome: “as provas foram difíceis”.",
+   "“Haver” no sentido de existir fica no singular: “havia vagas”. O mesmo para tempo: “faz dois anos”."
+  ],
+  "por10": [
+   "Regência é a preposição que a palavra pede: quem gosta, gosta de; quem obedece, obedece a. A crase aparece quando esse “a” encontra o artigo “a”.",
+   "Troque por palavra masculina. Se virar “ao”, use crase: “fui ao mercado”, “fui à feira”."
+  ],
+  "inf1": [
+   "Windows e Linux são sistemas operacionais: os programas que comandam o computador e permitem rodar os outros. Aqui você revê pastas, atalhos, permissões e comandos.",
+   "No Linux, “Prova.txt” e “prova.txt” costumam ser arquivos diferentes."
+  ],
+  "inf2": [
+   "São os pacotes de escritório: textos, planilhas e apresentações. O Office é da Microsoft e o LibreOffice é gratuito. Fazem quase as mesmas coisas, com nomes e atalhos diferentes.",
+   "A banca troca de propósito os nomes: Word é Writer, Excel é Calc, PowerPoint é Impress."
+  ],
+  "inf3": [
+   "Word e Writer servem para criar documentos. O foco da prova está em estilos, quebras de página e de seção, sumário, revisão e formatos de arquivo.",
+   "Quebra de página só pula a folha. Quebra de seção permite mudar margens e cabeçalho."
+  ],
+  "inf4": [
+   "A planilha é uma tabela que faz contas. Cada célula tem um endereço, como B3, e as fórmulas começam com “=”.",
+   "O cifrão trava o endereço. Ao copiar, A1 muda e $A$1 não muda."
+  ],
+  "inf5": [
+   "PowerPoint e Impress criam slides. O slide mestre é o molde: o que você muda nele vale para os slides ligados a ele.",
+   "Transição acontece entre slides. Animação acontece com objetos dentro do slide."
+  ],
+  "inf6": [
+   "A internet é a rede mundial. A intranet usa a mesma tecnologia, mas só para dentro de uma organização, como um mural interno da empresa.",
+   "Intranet pode ser acessada de fora, com autorização. Estar “dentro” não significa ausência de tecnologia de internet."
+  ],
+  "inf7": [
+   "Navegador é o programa que abre sites, como Chrome e Firefox. Buscador é o site que procura páginas, como o Google. Aqui entram também cookies, cache e navegação privada.",
+   "A aba anônima não deixa você invisível. O provedor e os sites ainda podem ver o acesso."
+  ],
+  "inf8": [
+   "E-mail funciona como correio. Um protocolo envia (SMTP) e outros recebem (POP3 e IMAP). O IMAP mantém tudo sincronizado entre celular e computador.",
+   "Quem está em Cco recebe, mas os outros não veem. Em Cc, todos veem."
+  ],
+  "inf9": [
+   "São os espaços de conversa e compartilhamento: grupos, fóruns, listas e redes sociais. A prova cobra o uso, a privacidade e os cuidados.",
+   "Restringir quem vê uma publicação reduz o alcance, mas não impede que alguém copie."
+  ],
+  "inf10": [
+   "Nuvem é usar pela internet um computador que está em outro lugar, como guardar fotos no Drive. Você paga ou usa sem ter o equipamento em casa.",
+   "Sincronizar não é o mesmo que ter backup. Se apagar de um lado, pode apagar do outro."
+  ],
+  "adm1": [
+   "O Estado é a organização permanente. O governo é quem dirige por um tempo e define rumos. A administração é a máquina que executa, como escolas, hospitais e a própria PGE.",
+   "Governo decide a direção. Administração executa. A banca adora inverter."
+  ],
+  "adm2": [
+   "São os valores que todo agente público deve seguir. A palavra LIMPE ajuda: legalidade, impessoalidade, moralidade, publicidade e eficiência.",
+   "O particular pode fazer o que a lei não proíbe. O administrador só faz o que a lei autoriza."
+  ],
+  "adm3": [
+   "O Estado pode fazer sozinho ou criar entidades. Direta são os entes e seus órgãos. Indireta são autarquias, fundações, empresas públicas e sociedades de economia mista.",
+   "Órgão não tem personalidade própria. Entidade tem. Desconcentrar cria órgão. Descentralizar passa a outra pessoa."
+  ],
+  "adm4": [
+   "São as pessoas que trabalham para o Estado: servidores com cargo, empregados públicos, temporários, políticos e até mesários. Aqui se veem concurso, estabilidade e deveres.",
+   "Cargo efetivo exige concurso. Cargo em comissão é de livre nomeação e exoneração."
+  ],
+  "adm5": [
+   "São as ferramentas da administração: organizar chefias (hierárquico), punir faltas internas (disciplinar), limitar atividades pelo bem comum (de polícia) e detalhar leis (regulamentar).",
+   "Multar um restaurante é poder de polícia. Punir um servidor é poder disciplinar."
+  ],
+  "adm6": [
+   "Ato administrativo é uma decisão formal, como uma nomeação ou uma licença. Se nasceu ilegal, anula-se. Se é legal, mas deixou de convir, revoga-se.",
+   "Anulação, em regra, volta no tempo. Revogação vale dali para a frente. O Judiciário não revoga ato de outro Poder."
+  ],
+  "adm7": [
+   "É a fiscalização. A própria administração se corrige, o Judiciário verifica a legalidade quando acionado e o Legislativo fiscaliza com apoio do Tribunal de Contas.",
+   "O Judiciário controla a legalidade, e em regra não troca a escolha de conveniência do administrador."
+  ],
+  "adm8": [
+   "Se um agente público causa dano a alguém no serviço, o Estado paga. A vítima prova o dano e a ligação com o serviço, sem precisar provar culpa. Depois, o Estado cobra do agente se houve dolo ou culpa.",
+   "Contra o Estado, a responsabilidade é objetiva. Do agente, no regresso, é subjetiva."
+  ],
+  "adm9": [
+   "É a lei que organiza a Procuradoria-Geral do Estado do Rio, o órgão onde você quer trabalhar. A PGE defende o Estado na Justiça e dá orientação jurídica.",
+   "É leitura de lei. Marque quem faz o quê, porque a banca troca competências."
+  ],
+  "adm10": [
+   "É a lei do quadro de apoio da PGE-RJ, ou seja, da carreira que interessa a você: cargos, atribuições e regras dos servidores.",
+   "Pode ter sido alterada. Confira o texto atual quando sair o edital."
+  ],
+  "con1": [
+   "A Constituição é a regra máxima do país, e todas as leis precisam respeitá-la. Quem cria uma nova é o poder originário. Quem emenda é o derivado, que tem limites.",
+   "A Constituição de 1988 é rígida: muda, mas por um processo mais difícil que o das leis comuns."
+  ],
+  "con2": [
+   "Interpretar é descobrir o alcance da norma. Eficácia é a força que ela tem: algumas valem por inteiro desde já e outras dependem de uma lei para funcionar por completo.",
+   "Eficácia contida já vale por inteiro e pode ser restringida. Limitada depende de lei para produzir todos os efeitos."
+  ],
+  "con3": [
+   "São os primeiros artigos da Constituição: a base do país. Fundamentos (o que sustenta), objetivos (o que se busca) e princípios nas relações com outros países.",
+   "Objetivos começam com verbo: construir, garantir, erradicar, promover. Fundamentos, não."
+  ],
+  "con4": [
+   "É o artigo 5º, com suas proteções: liberdade, igualdade, propriedade, defesa. Também traz os remédios, como o habeas corpus, que protege a liberdade de ir e vir.",
+   "Direito líquido e certo pede mandado de segurança. Informação sobre a própria pessoa pede habeas data."
+  ],
+  "con5": [
+   "Direitos sociais são coisas como saúde, educação e trabalho. Nacionalidade é o vínculo com o país. Direitos políticos são votar e ser votado.",
+   "Voto é obrigatório de 18 a 70 anos e facultativo para analfabetos, maiores de 70 e jovens de 16 e 17."
+  ],
+  "con6": [
+   "O Brasil é uma federação: União, estados, Distrito Federal e municípios, cada um com autonomia. A Constituição divide quem cuida de quê.",
+   "Os entes são autônomos. Soberana é a República. Territórios não são entes autônomos."
+  ],
+  "con7": [
+   "O Executivo governa e administra. No plano federal, é o Presidente com os ministros. Aqui se estudam atribuições, substituição e responsabilidade.",
+   "Algumas atribuições podem ser delegadas a ministros. Leia a lista, porque a maioria não pode."
+  ],
+  "con8": [
+   "O Legislativo faz as leis e fiscaliza. O processo legislativo é o caminho da lei: alguém propõe, as Casas discutem e votam, o Presidente sanciona ou veta.",
+   "Emenda à Constituição não vai à sanção do Presidente. É promulgada pelas Mesas da Câmara e do Senado."
+  ],
+  "con9": [
+   "É o cuidado com o dinheiro público. O Congresso fiscaliza com a ajuda do Tribunal de Contas, e cada Poder mantém seu controle interno.",
+   "O TCU aprecia as contas do Presidente, com parecer. Quem julga essas contas é o Congresso."
+  ],
+  "con10": [
+   "O Judiciário resolve conflitos aplicando a lei. O STF guarda a Constituição e o STJ uniformiza a lei federal. O CNJ fiscaliza a administração e os deveres dos juízes.",
+   "O CNJ integra o Judiciário, mas não julga processos comuns. Seu controle é administrativo, financeiro e disciplinar."
+  ],
+  "ana1": [
+   "Requisito é o que o sistema precisa fazer ou respeitar. É como combinar a planta antes de construir a casa: quartos, tamanho, prazo e limites.",
+   "Funcional diz o que o sistema faz. Não funcional diz como deve ser: rápido, seguro, disponível."
+  ],
+  "ana2": [
+   "É olhar o problema como um conjunto de coisas que têm dados e ações. Um Pedido tem número e data, e pode ser enviado ou cancelado.",
+   "Na análise, pense no problema. Tecnologia e banco entram depois, no projeto."
+  ],
+  "ana3": [
+   "UML é uma linguagem de desenhos para explicar sistemas. Cada diagrama responde a uma pergunta: quem usa, quais partes existem, em que ordem as coisas acontecem.",
+   "Caso de uso: “include” é obrigatório, “extend” é opcional. Classe é estrutura. Sequência é comportamento."
+  ],
+  "ana4": [
+   "Arquitetura é a planta geral do sistema: quais são as partes grandes e como conversam. Boas escolhas aqui evitam reforma cara depois.",
+   "MVC separa dados, tela e controle. Isso não é a mesma coisa que ter três servidores."
+  ],
+  "ana5": [
+   "Testar é procurar falhas antes do usuário. Começa em pedaços pequenos (unidade), depois as partes juntas (integração), o sistema todo e a aceitação do cliente.",
+   "Verificação: estamos construindo certo? Validação: estamos construindo o produto certo?"
+  ],
+  "ana6": [
+   "É o jeito de organizar o trabalho. No cascata, uma fase segue a outra. Nos ágeis, como o Scrum, entregam-se partes em ciclos curtos e ajusta-se no caminho.",
+   "No Scrum, quem ordena o Product Backlog é o Product Owner, e não o Scrum Master."
+  ],
+  "des1": [
+   "Algoritmo é uma receita: passos em ordem para resolver um problema. Aqui você treina condições (se), repetições (enquanto) e a leitura do que o código faz.",
+   "Faça teste de mesa: anote no papel o valor de cada variável, linha por linha."
+  ],
+  "des2": [
+   "Classe é o molde e objeto é a peça feita com ele. A herança reaproveita, o encapsulamento protege e o polimorfismo permite respostas diferentes ao mesmo pedido.",
+   "Sobrecarga: mesmo nome com parâmetros diferentes. Sobrescrita: a filha redefine o método da mãe."
+  ],
+  "des3": [
+   "O navegador pede e o servidor responde. HTML é a estrutura, CSS é a aparência e JavaScript é o comportamento. API é o balcão por onde sistemas trocam pedidos.",
+   "GET busca. POST costuma criar. PUT repetido leva ao mesmo resultado, por isso é idempotente."
+  ],
+  "des4": [
+   "São soluções prontas para problemas que se repetem no código, como modelos de planta que arquitetos reaproveitam. Cada padrão tem um nome e uma intenção.",
+   "Grave a intenção, não o desenho. Strategy troca o algoritmo. Observer avisa os interessados."
+  ],
+  "des5": [
+   "Git guarda o histórico do código, como um “salvar” com versões. A integração contínua junta o trabalho da equipe com frequência e testa automaticamente.",
+   "Commit salva no seu repositório local. Push envia ao remoto."
+  ],
+  "des6": [
+   "É como os programas ficam no ar e conversam: servidores de aplicação, serviços, filas e contêineres. Uma fila é como senha de banco: segura os pedidos até alguém atender.",
+   "Contêiner compartilha o núcleo do sistema. Máquina virtual leva um sistema inteiro."
+  ],
+  "bd1": [
+   "O banco guarda dados em tabelas ligadas por chaves. Normalizar é evitar repetir a mesma informação em vários lugares, para não ter um endereço novo e outro velho.",
+   "2FN: nada depende de só parte da chave. 3FN: nada depende de outro campo que não é chave."
+  ],
+  "bd2": [
+   "SQL é a língua para conversar com o banco: buscar, incluir, alterar e apagar. “SELECT nome FROM cliente” quer dizer: mostre os nomes dos clientes.",
+   "WHERE filtra linhas antes de agrupar. HAVING filtra os grupos. NULL se testa com IS NULL."
+  ],
+  "bd3": [
+   "SGBD é o programa que cuida do banco, como Oracle, MySQL e PostgreSQL. Ele controla acesso, desempenho e segurança dos dados.",
+   "O banco são os dados. O SGBD é o programa que os gerencia."
+  ],
+  "bd4": [
+   "Transação é um pacote de operações: ou tudo acontece, ou nada. Numa transferência, não dá para tirar de uma conta e não colocar na outra.",
+   "ACID: atomicidade, consistência, isolamento e durabilidade. Tudo ou nada é atomicidade."
+  ],
+  "bd5": [
+   "É organizar dados para análise. No centro fica o fato, o que se mede, como vendas. Em volta ficam as dimensões, as perguntas: quando, onde, qual produto.",
+   "Estrela tem dimensões em tabela única. Floco de neve divide as dimensões em mais tabelas."
+  ],
+  "bd6": [
+   "Backup é a cópia de segurança. Recuperar é voltar a funcionar com ela. O completo copia tudo, e os outros copiam só o que mudou.",
+   "Incremental: desde o último backup. Diferencial: desde o último completo."
+  ],
+  "bi1": [
+   "BI é usar dados para decidir melhor. O data warehouse é o depósito que junta dados de vários sistemas, organizados por assunto e com histórico.",
+   "Sistema do dia a dia é OLTP. Análise é OLAP. O data warehouse serve à análise."
+  ],
+  "bi2": [
+   "ETL é extrair dados de vários lugares, transformar (limpar e padronizar) e carregar no destino. É como lavar e cortar os ingredientes antes de guardar.",
+   "No ELT, os dados são carregados primeiro e transformados já no destino."
+  ],
+  "bi3": [
+   "É desenhar os dados para responder perguntas rápido. Você escolhe o que cada linha representa, o chamado grão, e quais medidas e recortes terá.",
+   "Defina o grão antes de tudo. Média de médias costuma dar resultado errado."
+  ],
+  "bi4": [
+   "Indicador é um número que mostra se você está no rumo, como o ponteiro de combustível. O painel junta os principais para enxergar de uma vez.",
+   "Todo KPI é indicador, mas nem todo indicador é KPI. KPI é ligado a um objetivo importante."
+  ],
+  "bi5": [
+   "Mineração é procurar padrões em muitos dados, como notar que quem compra fralda também leva lenço. Há tarefas de classificar, agrupar, associar e prever.",
+   "Classificação usa rótulos conhecidos. Agrupamento descobre grupos sem rótulo."
+  ],
+  "seg1": [
+   "Segurança tem três pilares. Confidencialidade: só vê quem pode. Integridade: ninguém altera sem permissão. Disponibilidade: funciona quando se precisa.",
+   "Ataque que tira o site do ar atinge a disponibilidade, e não a confidencialidade."
+  ],
+  "seg2": [
+   "Identificar é dizer quem você é. Autenticar é provar, com senha ou digital. Autorizar é definir o que você pode fazer depois de entrar.",
+   "Senha mais PIN são o mesmo fator, algo que você sabe. Dois fatores exigem tipos diferentes."
+  ],
+  "seg3": [
+   "Criptografia embaralha a mensagem para só quem tem a chave ler. Na simétrica, a mesma chave fecha e abre. Na assimétrica, há um par: uma pública e uma privada.",
+   "Para sigilo, use a chave pública do destinatário. Para assinar, use a sua chave privada."
+  ],
+  "seg4": [
+   "Vulnerabilidade é a porta destrancada. Ameaça é o ladrão. Risco é a chance de ele entrar e o prejuízo que causa. Gerir risco é decidir o que fazer com isso.",
+   "Nenhum controle zera o risco. O que sobra se chama risco residual."
+  ],
+  "seg5": [
+   "É proteger o caminho dos dados. O firewall é o porteiro, o IDS é o alarme que avisa e o IPS é o que avisa e bloqueia. A VPN cria um túnel protegido.",
+   "IDS detecta. IPS detecta e pode bloquear. A banca troca os dois."
+  ],
+  "seg6": [
+   "É se preparar para o pior: ter cópias e um plano para voltar a funcionar após um incêndio, falha ou ataque.",
+   "RPO: quanto dado posso perder. RTO: em quanto tempo preciso voltar."
+  ],
+  "red1": [
+   "Hardware é a parte física: processador, memória e disco. O sistema operacional organiza tudo e divide os recursos entre os programas.",
+   "Memória RAM perde os dados sem energia. O disco mantém."
+  ],
+  "red2": [
+   "Virtualizar é fazer um computador se comportar como vários. A nuvem usa isso para alugar recursos pela internet, conforme a necessidade.",
+   "IaaS entrega infraestrutura, PaaS entrega plataforma e SaaS entrega o programa pronto."
+  ],
+  "red3": [
+   "Protocolos são regras de conversa entre computadores. O IP cuida do endereço, o TCP confere a entrega e o UDP envia mais rápido, sem conferir.",
+   "Conte as camadas: OSI tem 7. HTTPS usa por padrão a porta 443 e o DNS, a 53."
+  ],
+  "red4": [
+   "O switch liga aparelhos na mesma rede. O roteador liga redes diferentes e escolhe o caminho, como um GPS.",
+   "Switch comum trabalha com endereço MAC (camada 2). Roteador trabalha com IP (camada 3)."
+  ],
+  "red5": [
+   "Servidor é um computador que atende os outros. Aqui entram também formas de guardar dados, como RAID, que junta discos para ganhar velocidade ou segurança.",
+   "RAID 0 não protege nada. RAID 1 espelha. RAID 5 suporta a perda de um disco. RAID não é backup."
+  ],
+  "red6": [
+   "É cuidar da rede no dia a dia: endereços, nomes, usuários e configurações. O DHCP entrega endereços e o DNS traduz nomes de sites em números.",
+   "DHCP distribui a configuração de rede. DNS resolve nomes. Não troque um pelo outro."
+  ],
+  "red7": [
+   "Monitorar é acompanhar a saúde da rede para agir antes de cair. Troubleshooting é investigar o problema por partes, do mais simples ao mais complexo.",
+   "Ping sem resposta não prova que a máquina caiu. O bloqueio pode estar no caminho."
+  ],
+  "gov1": [
+   "Governança decide o rumo e cobra resultado. Gestão planeja e executa para chegar lá. É a diferença entre os donos do prédio em assembleia e o síndico.",
+   "Governança avalia, direciona e monitora. Gestão planeja, constrói, executa e monitora."
+  ],
+  "gov2": [
+   "São dois guias. O ITIL ajuda a entregar bons serviços de TI. O COBIT ajuda a governar a TI e alinhar com os objetivos da organização.",
+   "ITIL 4 fala em práticas e valor. COBIT 2019 separa governança de gestão."
+  ],
+  "gov3": [
+   "É atender bem quem usa a TI. Um incidente é algo que parou. Uma requisição é um pedido normal, como criar uma senha. O problema é a causa por trás dos incidentes.",
+   "Incidente: restaurar logo o serviço. Problema: achar e tratar a causa."
+  ],
+  "gov4": [
+   "Projeto tem começo e fim e entrega algo único, como construir uma casa. Processo se repete, como a limpeza dela. BPMN é o desenho dos processos.",
+   "Se é temporário e único, é projeto. Se é contínuo e repetitivo, é operação."
+  ],
+  "gov5": [
+   "Risco é a incerteza que pode afetar seus objetivos. Você identifica, avalia e decide: evitar, reduzir, dividir ou aceitar. Continuidade é manter o essencial funcionando.",
+   "Risco pode ser também oportunidade. Contratar seguro é compartilhar o risco."
+  ],
+  "ctr1": [
+   "Antes de comprar tecnologia, o órgão precisa provar que precisa. Primeiro vem o estudo técnico (ETP), que compara soluções. Depois, o termo de referência (TR), que detalha o que contratar.",
+   "ETP vem antes e estuda a necessidade. TR vem depois e define o objeto."
+  ],
+  "ctr2": [
+   "Assinado o contrato, alguém acompanha se a empresa entrega o combinado. O fiscal olha a execução e o gestor coordena o conjunto.",
+   "Uma empresa pode ajudar o fiscal, mas não substituí-lo na responsabilidade dele."
+  ],
+  "ctr3": [
+   "É a lei das compras públicas. Em regra, o governo faz licitação, uma disputa aberta, para escolher a melhor proposta. A Lei 14.133/2021 é a principal.",
+   "Inexigível: a disputa é inviável. Dispensável: a disputa é possível, mas a lei permite não fazer."
+  ],
+  "ctr4": [
+   "É combinar por escrito a qualidade esperada, como “resolver chamados em até 4 horas”, medir e pagar conforme o resultado.",
+   "SLA é o acordo. SLI é a medida. SLO é a meta daquela medida."
+  ],
+  "ia1": [
+   "É ensinar o computador com exemplos, em vez de escrever cada regra. Mostrando muitos e-mails marcados, ele aprende a reconhecer spam.",
+   "Supervisionado aprende com respostas marcadas. Não supervisionado procura padrões sem elas."
+  ],
+  "ia2": [
+   "Antes de treinar, é preciso limpar e conhecer os dados: valores faltando, erros e exageros. É como conferir os ingredientes antes de cozinhar.",
+   "Separe treino e teste antes de ajustar transformações, para não vazar informação."
+  ]
+ },
+ "videos": {
+  "por1": [
+   [
+    "alAXSk8ly-o",
+    "Interpretar ou compreender um texto, prof. Noslen"
+   ],
+   [
+    "vchp4LQJOtw",
+    "A diferença entre compreender e interpretar"
+   ]
+  ],
+  "por2": [
+   [
+    "FS0QVNnQP4w",
+    "Tipologia e gêneros: como identificar nas provas"
+   ],
+   [
+    "Yj0cJ3D9WUg",
+    "Tipos e gêneros textuais: como não errar mais"
+   ]
+  ],
+  "por3": [
+   [
+    "c9UCJzlFLkY",
+    "Acentuação gráfica, método simples"
+   ],
+   [
+    "5Jq0DGo9uh0",
+    "Como usar o hífen, passo a passo"
+   ]
+  ],
+  "por4": [
+   [
+    "f1vCAm294i8",
+    "Coesão e coerência: anáfora, catáfora e mais"
+   ],
+   [
+    "rxBtUORuZFY",
+    "Coesão textual para concursos"
+   ]
+  ],
+  "por5": [
+   [
+    "qd6N-Z1kjrk",
+    "Resumo: tempos e modos verbais"
+   ]
+  ],
+  "por6": [
+   [
+    "1MW2xcglKmE",
+    "As 10 classes gramaticais em 8 minutos"
+   ],
+   [
+    "PWsrFPy3IZg",
+    "Classes de palavras, aula completa"
+   ]
+  ],
+  "por7": [
+   [
+    "zRYeauBptu4",
+    "Orações coordenadas e subordinadas, resumão para concurso"
+   ],
+   [
+    "mXlFi4ZPUF0",
+    "Orações subordinadas, explicação fácil"
+   ]
+  ],
+  "por8": [
+   [
+    "mwesr5YGr9o",
+    "Uso da vírgula: as regras mais cobradas"
+   ],
+   [
+    "G8Stjzy-87k",
+    "Pontuação, aulão completo para concurso"
+   ]
+  ],
+  "por9": [
+   [
+    "qFYxm6HrNrM",
+    "Concordância verbal e nominal para concursos"
+   ],
+   [
+    "WWk4ef_x_sw",
+    "Concordância nominal, teoria e questões"
+   ]
+  ],
+  "por10": [
+   [
+    "Ul6rogRczCs",
+    "Regência verbal e nominal: teoria e questões"
+   ],
+   [
+    "94qslD786X8",
+    "Crase, sintaxe e regência"
+   ]
+  ],
+  "inf1": [
+   [
+    "Pk98075GVMM",
+    "Sistema operacional Windows para concursos"
+   ],
+   [
+    "jfxdfBnFEA4",
+    "Comandos básicos do Linux para concursos"
+   ]
+  ],
+  "inf2": [
+   [
+    "-B9NTKIOOIM",
+    "Microsoft Office e LibreOffice: semelhanças e diferenças"
+   ],
+   [
+    "4L2Kb9OmUeA",
+    "LibreOffice ou Microsoft Office: vantagens e desvantagens"
+   ]
+  ],
+  "inf3": [
+   [
+    "opZjg9hY-eQ",
+    "Word para concursos: o que você precisa saber"
+   ],
+   [
+    "xsr2KNPUvP0",
+    "Aulão de Word"
+   ]
+  ],
+  "inf4": [
+   [
+    "PH0616bnbYk",
+    "Fórmulas e funções do Excel para concursos, aula 1"
+   ],
+   [
+    "msIzT4vhpcI",
+    "Referência relativa, absoluta e mista"
+   ]
+  ],
+  "inf5": [
+   [
+    "EZ67pK7q2MA",
+    "PowerPoint 365: transições e animações"
+   ],
+   [
+    "AiqE4Az61oo",
+    "PowerPoint para concursos"
+   ]
+  ],
+  "inf6": [
+   [
+    "6G_onNf0IMc",
+    "Internet, intranet e extranet"
+   ],
+   [
+    "eEHZGYglxrI",
+    "Protocolos, internet, intranet e e-mail, aula completa"
+   ]
+  ],
+  "inf7": [
+   [
+    "LPpYUS1R-uI",
+    "Microsoft Edge para concursos, aula 1"
+   ],
+   [
+    "pzCho_OElSo",
+    "A janela anônima não é tão anônima assim"
+   ]
+  ],
+  "inf8": [
+   [
+    "InnXtD5_91E",
+    "Protocolos de e-mail: SMTP, POP e IMAP"
+   ],
+   [
+    "MmA0TxHoQpY",
+    "Correio eletrônico para concursos"
+   ]
+  ],
+  "inf9": [
+   [
+    "T0Ay9KyojHw",
+    "Redes sociais para concursos"
+   ],
+   [
+    "PWOb72uqQEE",
+    "Aula de redes sociais"
+   ]
+  ],
+  "inf10": [
+   [
+    "67qOUQtpsA0",
+    "Computação em nuvem: conceito"
+   ],
+   [
+    "epfdyp_Nn8w",
+    "Computação em nuvem: SaaS, PaaS e IaaS"
+   ]
+  ],
+  "adm1": [
+   [
+    "Uj_ec9qC7Qg",
+    "Estado, governo e administração pública"
+   ],
+   [
+    "I-VDRnPcij0",
+    "Conceitos, elementos, poderes e organização do Estado"
+   ]
+  ],
+  "adm2": [
+   [
+    "Qm4ernn3c9M",
+    "LIMPE, os princípios expressos, em animação"
+   ]
+  ],
+  "adm3": [
+   [
+    "R2NHZhQ3hFw",
+    "Administração direta e indireta"
+   ],
+   [
+    "gYgL1d5yaes",
+    "Autarquia, fundação, empresa pública e economia mista"
+   ]
+  ],
+  "adm4": [
+   [
+    "vJUy4QzLcjg",
+    "Cargo, emprego e função"
+   ],
+   [
+    "JYcRnyjEAIk",
+    "Agentes públicos, aula gratuita"
+   ]
+  ],
+  "adm5": [
+   [
+    "QzfnW_PMrX8",
+    "Poder disciplinar, hierárquico, discricionário e vinculado"
+   ],
+   [
+    "Ypg7i2_-JRo",
+    "Poder disciplinar e de polícia, resumido"
+   ]
+  ],
+  "adm6": [
+   [
+    "HxtYLsY0loM",
+    "Atos administrativos: requisitos, atributos e anulação"
+   ],
+   [
+    "_YpL889TD9s",
+    "Anulação ou revogação, sem erro"
+   ]
+  ],
+  "adm7": [
+   [
+    "Ca8Lv-vraCk",
+    "Controle administrativo, legislativo e judicial"
+   ],
+   [
+    "_iE0phNABzg",
+    "Controle da administração pública"
+   ]
+  ],
+  "adm8": [
+   [
+    "fS0LrjO5Wfs",
+    "Responsabilidade civil do Estado, prof. Flávia Campos"
+   ],
+   [
+    "tofF5y4qJYI",
+    "Teoria do risco administrativo"
+   ]
+  ],
+  "adm9": [
+   [
+    "5LxYuf7WtOU",
+    "Lei Orgânica da PGE-RJ"
+   ]
+  ],
+  "con1": [
+   [
+    "_vVmm0I3yXI",
+    "Poder constituinte: originário, reformador e decorrente"
+   ],
+   [
+    "4jhRSjjU03c",
+    "Poder originário e derivado: o que muda"
+   ]
+  ],
+  "con2": [
+   [
+    "puQS-DlC8Ys",
+    "Resumo: eficácia plena, contida e limitada"
+   ],
+   [
+    "a1bb14-8UYY",
+    "Aplicabilidade das normas constitucionais, aula gratuita"
+   ]
+  ],
+  "con3": [
+   [
+    "oIgS896wQ6I",
+    "Princípios fundamentais, art. 1º ao 4º"
+   ],
+   [
+    "ypNuEbiWysw",
+    "Princípios fundamentais da Constituição"
+   ]
+  ],
+  "con4": [
+   [
+    "-gtq-6y-dOg",
+    "Artigo 5º para concurso, simplificado"
+   ],
+   [
+    "D_AdM_M810Q",
+    "Direitos e garantias fundamentais"
+   ]
+  ],
+  "con5": [
+   [
+    "LlEKrSk0LFw",
+    "Direitos sociais, arts. 6º a 11"
+   ],
+   [
+    "KDIGn1IOIFs",
+    "Nacionalidade para concursos"
+   ]
+  ],
+  "con6": [
+   [
+    "2Tf4vSHKdwo",
+    "Organização político-administrativa, aula 1"
+   ],
+   [
+    "6cZ71bK7b4I",
+    "Organização do Estado e repartição de competências"
+   ]
+  ],
+  "con7": [
+   [
+    "NyPTbQbXBbQ",
+    "Poder Executivo para concursos"
+   ],
+   [
+    "PwDWkcFlcrE",
+    "Atribuições do Presidente da República"
+   ]
+  ],
+  "con8": [
+   [
+    "UnZcLJU2Ej0",
+    "Poder Legislativo, parte 1"
+   ],
+   [
+    "qwiyxHg-uRg",
+    "Processo legislativo: as leis"
+   ]
+  ],
+  "con9": [
+   [
+    "8qx3yQchgBg",
+    "Fiscalização contábil, financeira e orçamentária"
+   ],
+   [
+    "moHtIHahqdY",
+    "Da fiscalização contábil, financeira e orçamentária"
+   ]
+  ],
+  "con10": [
+   [
+    "2WB_6awWpWo",
+    "Órgãos do Poder Judiciário, art. 92"
+   ],
+   [
+    "lCBTKQJVD9c",
+    "Competências do STF e do STJ"
+   ]
+  ],
+  "ana1": [
+   [
+    "tvV7pnbvRas",
+    "Requisitos funcionais e não funcionais, TI para concursos"
+   ],
+   [
+    "J4cAcOds5w4",
+    "Engenharia de requisitos: principais conceitos"
+   ]
+  ],
+  "ana2": [
+   [
+    "1fXfDKtSip4",
+    "Os 4 grandes pilares da orientação a objetos"
+   ],
+   [
+    "DtFXaok0ocs",
+    "Conceitos de orientação a objetos, prof. Gabriel Pacheco"
+   ]
+  ],
+  "ana3": [
+   [
+    "0Awyex-hyOk",
+    "Diagrama de casos de uso em 15 minutos"
+   ],
+   [
+    "ciDlgZhD5Jg",
+    "UML para concursos, prof. Felipe Leite"
+   ]
+  ],
+  "ana4": [
+   [
+    "xPkr_k6qe2U",
+    "Microsserviços, monolito, camadas e MVC"
+   ],
+   [
+    "iSv2QNcRPxs",
+    "O que é MVC"
+   ]
+  ],
+  "ana5": [
+   [
+    "3TNm-aP45No",
+    "Testes de caixa branca e preta em minutos"
+   ],
+   [
+    "Bp4yX12t9lo",
+    "Testes de caixa preta, branca e cinza"
+   ]
+  ],
+  "ana6": [
+   [
+    "61jQPWgJbuA",
+    "Scrum em 5 minutos"
+   ],
+   [
+    "I206Q4IQMkA",
+    "O que é Scrum: pilares, papéis, eventos e artefatos"
+   ]
+  ],
+  "des1": [
+   [
+    "8mei6uVttho",
+    "Introdução a algoritmos, prof. Guanabara"
+   ],
+   [
+    "M2Af7gkbbro",
+    "Primeiro algoritmo, prof. Guanabara"
+   ]
+  ],
+  "des2": [
+   [
+    "KlIL63MeyMY",
+    "O que é programação orientada a objetos"
+   ],
+   [
+    "aRNe3G5s6oo",
+    "O que é POO"
+   ]
+  ],
+  "des3": [
+   [
+    "F9n1N8ThpF0",
+    "O que são APIs REST"
+   ],
+   [
+    "i6Vkl8VPjhM",
+    "API REST: recursos, verbos e JSON"
+   ]
+  ],
+  "des4": [
+   [
+    "BymcevzarQk",
+    "Padrões de projeto GoF"
+   ],
+   [
+    "RViQ4rBeres",
+    "Introdução aos padrões de projeto GoF"
+   ]
+  ],
+  "des5": [
+   [
+    "_BGPayFgzQ4",
+    "Git e GitHub para iniciantes, passo a passo"
+   ],
+   [
+    "hv-M8jLY_tI",
+    "O que é integração contínua"
+   ]
+  ],
+  "des6": [
+   [
+    "IvBl-9LkmN0",
+    "O que é mensageria"
+   ],
+   [
+    "BDtd4TaQc30",
+    "Contêiner, máquina virtual e Docker"
+   ]
+  ],
+  "bd1": [
+   [
+    "TOFZQ5wm1UI",
+    "Normalização: 1FN, 2FN e 3FN"
+   ],
+   [
+    "2RGpyryOAkM",
+    "O que é normalização, com exemplos simples"
+   ]
+  ],
+  "bd2": [
+   [
+    "mTJCZtspSVI",
+    "SQL para iniciantes: SELECT, JOIN e GROUP BY"
+   ],
+   [
+    "8fVgqvcni-M",
+    "Agrupando dados com GROUP BY e HAVING"
+   ]
+  ],
+  "bd3": [
+   [
+    "-AKSEKLUKTM",
+    "O que é um SGBD, explicação simples"
+   ],
+   [
+    "33l_2gaSnAs",
+    "Sistemas gerenciadores de banco de dados"
+   ]
+  ],
+  "bd4": [
+   [
+    "NtOBPtlnK8w",
+    "O que é ACID"
+   ],
+   [
+    "iFmL8Ys46Z0",
+    "Transações, ACID, COMMIT e ROLLBACK"
+   ]
+  ],
+  "bd5": [
+   [
+    "6VaX68aAztg",
+    "Introdução à modelagem dimensional"
+   ],
+   [
+    "lptq0Otlgsk",
+    "Modelagem dimensional para concursos de TI"
+   ]
+  ],
+  "bd6": [
+   [
+    "S7B8H_CuOvU",
+    "Backup completo, incremental e diferencial"
+   ],
+   [
+    "eUY4yy73pTQ",
+    "Backup e restauração de banco no SQL Server"
+   ]
+  ],
+  "bi1": [
+   [
+    "d85QJThmqVo",
+    "Características de um data warehouse, OLTP e OLAP"
+   ],
+   [
+    "abf6Chx6uKg",
+    "Processo de data warehousing para concursos de TI"
+   ]
+  ],
+  "bi2": [
+   [
+    "BxZdJ2Gwhw8",
+    "O que é ETL"
+   ],
+   [
+    "neNBMY3CshI",
+    "ETL e ELT, conceitos"
+   ]
+  ],
+  "bi3": [
+   [
+    "Td6HAAxiPLw",
+    "Modelagem dimensional, esquema estrela"
+   ],
+   [
+    "Tzsfod-nl4c",
+    "O que é slowly changing dimension"
+   ]
+  ],
+  "bi4": [
+   [
+    "KjGLL99iUGE",
+    "Eficiência, eficácia e efetividade para concursos"
+   ],
+   [
+    "OH5V8_l1ogQ",
+    "Indicadores de gestão, prof. Rennó"
+   ]
+  ],
+  "bi5": [
+   [
+    "lBk8051sV7k",
+    "Noções de mineração de dados"
+   ],
+   [
+    "fbXre-_mTDA",
+    "Data mining e CRISP-DM, TI para concursos"
+   ]
+  ],
+  "seg1": [
+   [
+    "uL92aKf-Osk",
+    "Confidencialidade, integridade, disponibilidade e autenticidade"
+   ],
+   [
+    "C8ZTng3xRiA",
+    "Princípios da segurança para concursos"
+   ]
+  ],
+  "seg2": [
+   [
+    "apvrjmYOzq8",
+    "O que é MFA, para concursos"
+   ],
+   [
+    "u5TKjD_4UF0",
+    "RBAC, controle de acesso por papéis"
+   ]
+  ],
+  "seg3": [
+   [
+    "DiuU3Hh1u9A",
+    "Chave simétrica e assimétrica para concursos"
+   ],
+   [
+    "dGZGaTaPg04",
+    "Criptografia, assinatura e certificado digital"
+   ]
+  ],
+  "seg4": [
+   [
+    "jxBEuDVCMgU",
+    "A diferença entre risco e ameaça"
+   ],
+   [
+    "DkhUBSlDuOo",
+    "Ameaças, vulnerabilidades e riscos de TI"
+   ]
+  ],
+  "seg5": [
+   [
+    "tab8UIC94Hk",
+    "IDS e IPS na segurança da informação"
+   ],
+   [
+    "dsx9FFfHbSY",
+    "O que é DMZ"
+   ]
+  ],
+  "seg6": [
+   [
+    "S7B8H_CuOvU",
+    "Backup completo, incremental e diferencial"
+   ],
+   [
+    "It_e4kASZ0U",
+    "RPO e RTO explicados na prática"
+   ]
+  ],
+  "red1": [
+   [
+    "1P1LIA0QeHw",
+    "Hardware para concursos"
+   ],
+   [
+    "afSN6zMBLfw",
+    "Sistemas operacionais: threads"
+   ]
+  ],
+  "red2": [
+   [
+    "BDtd4TaQc30",
+    "Contêiner, máquina virtual e Docker"
+   ],
+   [
+    "Co1xmcQS6Bw",
+    "Docker ou máquina virtual, qual a diferença"
+   ]
+  ],
+  "red3": [
+   [
+    "_ON8Bd6N808",
+    "Modelo TCP/IP explicado de forma didática"
+   ],
+   [
+    "DhqdUFt-g0k",
+    "TCP e UDP para concursos"
+   ]
+  ],
+  "red4": [
+   [
+    "4lT0XxgtMok",
+    "Protocolos de roteamento: do RIP ao BGP"
+   ],
+   [
+    "uH2T9SxtOl4",
+    "O que é VLAN"
+   ]
+  ],
+  "red5": [
+   [
+    "p1FwXxd-E_w",
+    "RAID 0, 1, 5, 6 e 10 de forma simples"
+   ],
+   [
+    "KYt0BmZK-XY",
+    "Qual RAID escolher"
+   ]
+  ],
+  "red6": [
+   [
+    "pgWbhD7sDz0",
+    "Introdução ao SNMP"
+   ],
+   [
+    "3dV1PSiUMmk",
+    "SNMP e o gerenciamento das redes"
+   ]
+  ],
+  "red7": [
+   [
+    "3wDTKXK_4So",
+    "Ping, tracert e telnet para testar a conexão"
+   ],
+   [
+    "_jENEG0ThZ8",
+    "Como usar os comandos ping e tracert"
+   ]
+  ],
+  "gov1": [
+   [
+    "n1BLvYT3KpM",
+    "Diferença entre governança e gestão de TI"
+   ]
+  ],
+  "gov2": [
+   [
+    "tu2W4zbLYHU",
+    "ITIL: sistema de valor de serviço"
+   ],
+   [
+    "sAYrajGEM6A",
+    "COBIT 2019, parte 1"
+   ]
+  ],
+  "gov3": [
+   [
+    "CFMOdquERic",
+    "Incidentes e problemas: como diferenciar"
+   ],
+   [
+    "3eYfluAG2iI",
+    "Incidentes e problemas"
+   ]
+  ],
+  "gov4": [
+   [
+    "y6oW9XVVdE0",
+    "Gestão de projetos, PMBOK, conceitos"
+   ],
+   [
+    "QCSNmMXnAbs",
+    "Gestão de projetos para o CNU"
+   ]
+  ],
+  "gov5": [
+   [
+    "YQeLsaD7wqk",
+    "Gestão de riscos na administração pública"
+   ],
+   [
+    "QCtqK32B5V4",
+    "Backup, RTO, RPO e continuidade de negócios"
+   ]
+  ],
+  "ctr1": [
+   [
+    "a7Blr0NTy_Q",
+    "Contratação de TIC, IN 94/2022, TI para concursos"
+   ],
+   [
+    "8QS1kObVAyU",
+    "Como elaborar o estudo técnico preliminar"
+   ]
+  ],
+  "ctr2": [
+   [
+    "yAFCGKn5_aY",
+    "O que faz o fiscal de contrato"
+   ],
+   [
+    "IlvIGK9UvtM",
+    "Quem pode ser gestor ou fiscal de contrato"
+   ]
+  ],
+  "ctr3": [
+   [
+    "obf61xFUcAs",
+    "Pregão, concorrência, leilão e diálogo competitivo"
+   ],
+   [
+    "q3i003wT3ds",
+    "Inexigibilidade ou dispensa, qual a diferença"
+   ]
+  ],
+  "ctr4": [
+   [
+    "3ueRon96070",
+    "O que é SLI, SLO e SLA"
+   ],
+   [
+    "FmHtyotP1I0",
+    "SLA: o que é"
+   ]
+  ],
+  "ia1": [
+   [
+    "JDDqP6IZ4NQ",
+    "Aprendizado supervisionado e não supervisionado"
+   ],
+   [
+    "ozerc6eoDd0",
+    "Aprendizado de máquina para concurso"
+   ]
+  ],
+  "ia2": [
+   [
+    "-TTDEiNYNdw",
+    "Dados ausentes: diagnóstico e tratamentos"
+   ],
+   [
+    "2Zue8s047nw",
+    "Outliers, boxplot e z-score"
+   ]
+  ]
+ },
+ "videosPorMateria": {
+  "por": [
+   [
+    "Português do zero para concursos, com questões (lista completa)",
+    "https://www.youtube.com/playlist?list=PLO3hBdfBc4pH9b8iGXGU0Syzogo0PsHBN",
+    []
+   ],
+   [
+    "Curso de interpretação de textos (lista completa)",
+    "https://www.youtube.com/playlist?list=PL-4cMc9KcAt5HuK2LF1jrxBZXl6Jpeqa8",
+    [
+     "por1"
+    ]
+   ]
+  ],
+  "inf": [
+   [
+    "Informática para concursos (lista completa)",
+    "https://www.youtube.com/playlist?list=PLO3hBdfBc4pFjZGW8G3SNXc1emC55qXwR",
+    []
+   ],
+   [
+    "Linux para concursos (aula completa)",
+    "https://www.youtube.com/watch?v=fplzqoPmSGM",
+    [
+     "inf1"
+    ]
+   ],
+   [
+    "Microsoft Office 365 para concursos (lista)",
+    "https://www.youtube.com/playlist?list=PLoV8oI6--TjW-6pdeJrbLkxdXN0DByYW-",
+    [
+     "inf2",
+     "inf3",
+     "inf4",
+     "inf5"
+    ]
+   ]
+  ],
+  "adm": [
+   [
+    "Direito Administrativo completo para concurso (lista)",
+    "https://www.youtube.com/playlist?list=PLO3hBdfBc4pETfgR6E9GeqF04fUZaVL_u",
+    []
+   ],
+   [
+    "Direito Administrativo do zero, prof. Herbert Almeida",
+    "https://www.youtube.com/watch?v=grclGajkRKg",
+    [
+     "adm1"
+    ]
+   ]
+  ],
+  "con": [
+   [
+    "Constitucional do zero (lista)",
+    "https://www.youtube.com/playlist?list=PLfqBFSA71Y7kVUycF3kNWMDvbTeB95pOb",
+    []
+   ],
+   [
+    "Direito Constitucional para concursos (lista)",
+    "https://www.youtube.com/playlist?list=PLbuo_BUvjP3MoVF_vLWPc0Qwqs6k9zSVm",
+    []
+   ]
+  ],
+  "ana": [
+   [
+    "UML, aula inaugural, prof. Gabriel Pacheco",
+    "https://www.youtube.com/watch?v=1BXFjKp8b7o",
+    [
+     "ana3"
+    ]
+   ],
+   [
+    "Conceitos de orientação a objetos, prof. Gabriel Pacheco",
+    "https://www.youtube.com/watch?v=DtFXaok0ocs",
+    [
+     "ana2"
+    ]
+   ],
+   [
+    "UML para concursos, prof. Felipe Leite",
+    "https://www.youtube.com/watch?v=ciDlgZhD5Jg",
+    [
+     "ana3"
+    ]
+   ]
+  ],
+  "des": [
+   [
+    "Curso de orientação a objetos em Java (lista)",
+    "https://www.youtube.com/playlist?list=PLHz_AreHm4dkqe2aR0tQK74m8SFe-aGsY",
+    [
+     "des2"
+    ]
+   ]
+  ],
+  "bd": [
+   [
+    "Banco de dados e SQL para concursos",
+    "https://www.youtube.com/watch?v=9EYaDyv95Zs",
+    [
+     "bd2"
+    ]
+   ],
+   [
+    "Normalização",
+    "https://www.youtube.com/watch?v=jsx3NlYq8Fo",
+    [
+     "bd1"
+    ]
+   ]
+  ],
+  "bi": [
+   [
+    "Modelagem dimensional para concursos de TI",
+    "https://www.youtube.com/watch?v=lptq0Otlgsk",
+    [
+     "bi3",
+     "bd5"
+    ]
+   ],
+   [
+    "Processo de data warehousing para concursos de TI",
+    "https://www.youtube.com/watch?v=abf6Chx6uKg",
+    [
+     "bi1",
+     "bi2"
+    ]
+   ]
+  ],
+  "seg": [
+   [
+    "ISO 27001 e 27002, questões Cespe comentadas (lista)",
+    "https://www.youtube.com/playlist?list=PLPmRk_xSwrYSMs2-d1rBn4skMQFc4YfB0",
+    [
+     "seg4"
+    ]
+   ],
+   [
+    "Segurança da informação para concursos, Rodrigo Schaeffer",
+    "https://www.youtube.com/watch?v=zxBf-6pkTIk",
+    []
+   ]
+  ],
+  "red": [
+   [
+    "Redes de computadores, curso universitário (lista)",
+    "https://www.youtube.com/playlist?list=PLxI8Can9yAHc-_dZ6nsfoon08i2-4OvEk",
+    []
+   ],
+   [
+    "Modelo OSI, aula 1",
+    "https://www.youtube.com/watch?v=W2MylmESvME",
+    [
+     "red3"
+    ]
+   ]
+  ],
+  "gov": [
+   [
+    "COBIT 2019, parte 1",
+    "https://www.youtube.com/watch?v=sAYrajGEM6A",
+    [
+     "gov2",
+     "gov1"
+    ]
+   ]
+  ],
+  "ctr": [
+   [
+    "Como elaborar o estudo técnico preliminar",
+    "https://www.youtube.com/watch?v=8QS1kObVAyU",
+    [
+     "ctr1"
+    ]
+   ],
+   [
+    "Contratações em TI, aula 1",
+    "https://www.youtube.com/watch?v=C-K1Dd82PeE",
+    []
+   ],
+   [
+    "Fiscalização de contratos",
+    "https://www.youtube.com/watch?v=IzbrJwrKeYQ",
+    [
+     "ctr2"
+    ]
+   ]
+  ],
+  "ia": [
+   [
+    "Inteligência artificial para concursos (lista)",
+    "https://www.youtube.com/playlist?list=PLbuo_BUvjP3OFyScnAN7tx-zGU1n0MOdX",
+    []
+   ]
+  ],
+  "gp": [
+   [
+    "Gestão da qualidade, estilo Cebraspe",
+    "https://www.youtube.com/watch?v=q7Y8AolP5H4",
+    []
+   ],
+   [
+    "Planejamento e estratégia no setor público",
+    "https://www.youtube.com/watch?v=mVMhB7vd1y4",
+    []
+   ]
+  ]
+ }
+}

@@ -1,0 +1,28 @@
+/* entrada e conta */
+body.porta #tabs,body.porta #tab,body.porta #pomo{display:none}
+body.porta #nav{justify-content:space-between}
+#nav a.autor{font-size:14px;margin-left:auto}
+@media(max-width:760px){body:not(.porta) #nav a.autor{display:none}}
+.porta .hero h1{font-size:clamp(34px,6vw,60px);max-width:14ch}
+.porta .hero .tx p{max-width:46ch;font-size:18px}
+.porta .hero.cena{height:auto;min-height:0;padding-bottom:300px}
+.porta .hero .tx{display:grid;gap:22px;padding-top:44px}.porta .hero .tx h1+p{margin-top:14px}
+.porta .hero .btn.ghost{background:#fff;border-color:#fff;color:#0b3a5e}
+.porta .hero .tx p.sm{font-size:16px}
+.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+.tres h2{font-size:21px;margin-bottom:8px}
+.convite{background:var(--deep);color:#fff}
+.convite .wrap{padding-block:48px;display:grid;gap:16px;justify-items:start}
+.convite p{max-width:58ch;color:#d5e4f0}
+.ficha{max-width:460px;margin:0 auto;display:grid;gap:18px}
+.ficha form{display:grid;gap:16px}
+.ficha label{display:grid;gap:6px;font-weight:600}
+.ficha small{font-weight:400;color:var(--mut);font-size:14px}
+.ficha input{width:100%}
+.ficha .btn.p{width:100%;min-height:52px}
+.olho{position:relative;display:block}.olho input{padding-right:92px}
+.olho button{position:absolute;right:4px;top:0;height:44px;border:0;background:none;color:var(--act);font-weight:600;padding:0 12px;cursor:pointer}
+.erro{color:var(--bad);background:var(--badbg);border-radius:10px;padding:12px 14px}.erro:empty{display:none}
+.bemf{color:var(--ok);background:var(--okbg);border-radius:10px;padding:12px 14px}
+.liga{background:none;border:0;padding:0;min-height:44px;color:var(--act);font-weight:600;text-decoration:underline;cursor:pointer}
+@media(max-width:760px){.tres{grid-template-columns:minmax(0,1fr);gap:22px}}

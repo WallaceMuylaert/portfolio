@@ -1,0 +1,385 @@
+@adm1
+# Três palavras parecidas
+- *Estado*: a organização política permanente. Tem povo, território e governo soberano.
+- *Governo*: quem dirige e define os rumos. É temporário.
+- *Administração Pública*: quem executa, no dia a dia.
+> O governo decide ampliar o atendimento digital. A administração contrata, treina e atende.
+# Dois sentidos de Administração
+- *Subjetivo, formal ou orgânico*: QUEM faz. Órgãos, entidades e agentes.
+- *Objetivo, material ou funcional*: O QUE se faz. A atividade.
+! Subjetivo é sujeito. Objetivo é objeto, a atividade.
+# Os três Poderes administram
+Cada Poder tem função típica e atípicas.
+- Legislativo legisla e fiscaliza, mas também faz concurso.
+- Judiciário julga, mas também contrata limpeza.
+- Executivo administra, mas também edita medida provisória.
+# Federação
+União, estados, DF e municípios são *autônomos*. Soberana é só a República Federativa do Brasil.
+! "O Estado do Rio é soberano" está errado: ele tem autonomia.
+? Quando um tribunal abre licitação, exerce que função? | Função administrativa, que é atípica para o Judiciário.
+@adm2
+# LIMPE
+Estão no art. 37 da Constituição e valem para a administração direta e indireta de todos os Poderes:
+- *Legalidade*: só faz o que a lei permite.
+- *Impessoalidade*: sem favorecer nem perseguir.
+- *Moralidade*: ética e boa-fé.
+- *Publicidade*: transparência.
+- *Eficiência*: bom resultado com bom uso de recursos (entrou com a EC 19/1998).
+# Fique com os exemplos
+- Nome do governador em placa de obra como promoção pessoal: fere a impessoalidade.
+- Nomear parente para cargo em comissão: nepotismo, fere moralidade e impessoalidade (Súmula Vinculante 13).
+- Sigilo só nos casos previstos, como segurança do Estado e intimidade.
+# Princípios fora do LIMPE
+- *Razoabilidade e proporcionalidade*: medida adequada, necessária e sem exagero.
+- *Autotutela*: a Administração revê os próprios atos.
+- *Continuidade*: o serviço não para.
+- *Segurança jurídica*: estabilidade e confiança.
+- *Motivação*: explicar as razões.
+# No Rio de Janeiro
+A Lei estadual 5.427/2009 regula o processo administrativo e lista dezoito princípios no art. 2º, em lista aberta.
+! Tema 698 do STF: o juiz pode intervir em política pública quando falta serviço essencial ou há falha grave. Em regra, aponta a finalidade e manda apresentar um plano.
+? Divulgar contratos no portal cumpre qual princípio? | Publicidade.
+@adm3
+# Desconcentrar ou descentralizar
+- *Desconcentração*: divide tarefas dentro da mesma pessoa jurídica, criando *órgãos*.
+- *Descentralização*: passa a tarefa para outra pessoa, a *entidade*.
+! DesCOncentração cria Órgão. DescEntralização cria Entidade.
+# Direta e indireta
+- *Direta*: União, estados, DF, municípios e seus órgãos. Órgão não tem personalidade própria.
+- *Indireta*: autarquia, fundação pública, empresa pública e sociedade de economia mista.
+Entre direta e indireta existe *vinculação* (supervisão), e não hierarquia.
+# As quatro entidades
+- *Autarquia*: direito público, criada por lei. Ex.: INSS.
+- *Fundação pública*: pode ser de direito público ou privado.
+- *Empresa pública*: direito privado, capital todo público. Ex.: Caixa.
+- *Sociedade de economia mista*: direito privado, sempre S.A., com capital misto e controle público. Ex.: Petrobras.
+! Lei *cria* autarquia. Lei *autoriza* as outras.
+# Quem fica de fora
+Organizações sociais, OSCIPs e serviços como o Sesc são parceiros do Estado (terceiro setor). Não fazem parte da administração indireta.
+? A secretaria abriu cinco postos regionais. Isso é o quê? | Desconcentração. Os postos são órgãos da mesma pessoa jurídica.
+@adm4
+# Quem é agente público
+Toda pessoa que exerce função pública, mesmo por pouco tempo ou sem salário. Mesário e jurado também são.
+- *Cargo*: regime estatutário (lei).
+- *Emprego*: regime da CLT.
+- *Função*: atribuições, como a de confiança ou a temporária.
+# Efetivo, comissão e confiança
+- *Cargo efetivo*: exige concurso.
+- *Cargo em comissão*: livre nomeação e exoneração. Pode ser alguém de fora.
+- *Função de confiança*: só para servidor efetivo.
+! As duas últimas servem apenas para direção, chefia e assessoramento.
+# Estabilidade
+Cargo efetivo por concurso, mais *3 anos* de exercício, mais avaliação especial.
+- Concurso vale até 2 anos e pode ser prorrogado uma vez, por igual período.
+- *Exoneração* não é punição. *Demissão* é punição.
+# Acumular cargos
+Em regra é proibido. Pode, com horários compatíveis:
+- dois cargos de professor;
+- professor com outro cargo de qualquer natureza (texto da EC 138/2025);
+- dois cargos da saúde com profissão regulamentada.
+! Antes de dezembro de 2025, o segundo caso exigia cargo técnico ou científico. Em questão antiga, use a regra antiga.
+? Pessoa sem concurso pode ocupar função de confiança? | Não. Ela é exclusiva de servidor efetivo. Poderia ocupar cargo em comissão.
+@adm5
+# Poder é dever
+Os poderes administrativos são ferramentas para cumprir o interesse público. O agente não pode simplesmente abrir mão deles.
+- *Vinculado*: a lei só deixa uma solução.
+- *Discricionário*: a lei deixa margem para escolher por conveniência e oportunidade.
+# Os quatro principais
+- *Hierárquico*: organizar, dar ordens, fiscalizar, delegar e avocar.
+- *Disciplinar*: punir servidor ou quem tem vínculo especial, como a empresa contratada.
+- *Regulamentar*: editar decretos para cumprir a lei.
+- *De polícia*: limitar direitos de particulares em geral, como interditar um restaurante.
+# Hierárquico, disciplinar ou polícia?
+- Multa de trânsito a motorista: *polícia*.
+- Multa a empresa contratada: *disciplinar*.
+- Suspensão de servidor: *disciplinar*.
+! Pergunte: a pessoa tem vínculo especial com o Estado? Se não tem, é polícia.
+# Abuso de poder
+- *Excesso*: passou do limite da competência.
+- *Desvio*: tinha competência, mas usou para outro fim.
+> Transferir servidor por vingança é desvio de finalidade.
+Polícia tem ciclo: ordem, consentimento, fiscalização e sanção. O STF (Tema 532) admite delegar o poder de polícia, por lei, a entidade estatal de direito privado de capital majoritariamente público, que preste só serviço público e sem concorrência.
+? Avocar é o quê? | O chefe chamar para si, por um tempo, uma tarefa do subordinado.
+@adm6
+# Os cinco elementos
+*COFIFOMOB*: competência, finalidade, forma, motivo e objeto.
+- Quem pode? Para quê? Como? Por quê? O que decide?
+> Multa: o fiscal (competência), proteger a saúde (finalidade), auto escrito (forma), alimento vencido (motivo), a multa (objeto).
+# Atributos: PATI
+- *Presunção de legitimidade*: vale até prova em contrário.
+- *Autoexecutoriedade*: executa sem ir ao juiz, quando a lei permite ou há urgência.
+- *Tipicidade*: segue o tipo previsto em lei.
+- *Imperatividade*: impõe obrigação.
+! Presunção e tipicidade estão em todos os atos. Os outros dois, não.
+# Anular ou revogar
+- *Anular*: o ato é ilegal. Pode a Administração ou o juiz. Em regra, volta ao começo (ex tunc).
+- *Revogar*: o ato é legal, mas deixou de ser conveniente. Só a Administração. Vale dali em diante (ex nunc).
+O prazo geral para anular ato que beneficia alguém de boa-fé é de *5 anos*.
+# Convalidar
+É consertar o defeito e aproveitar o ato, sem prejuízo ao interesse público nem a terceiros. Costuma valer para competência (não exclusiva) e forma (não essencial).
+! No RJ, a Lei 5.427/2009, art. 52, também admite tratar vício de objeto quando ele é *plúrimo*, isto é, tem partes separáveis.
+? O juiz pode revogar um ato do Executivo por achá-lo inconveniente? | Não. Conveniência é mérito. O juiz só anula por ilegalidade.
+@adm7
+# Quem controla
+- *Administrativo*: a própria Administração (autotutela).
+- *Legislativo*: o Parlamento, com ajuda do Tribunal de Contas.
+- *Judicial*: o juiz, quando alguém provoca. Olha a legalidade, não a conveniência.
+# Quando controla
+- Prévio: antes do ato.
+- Concomitante: durante.
+- Posterior: depois.
+Controle *interno* é do mesmo Poder. *Externo* é de um Poder sobre outro.
+# Caminhos do cidadão
+- Reconsideração: pede a quem decidiu.
+- Recurso: pede à autoridade superior.
+- Mandado de segurança: protege direito líquido e certo, em até *120 dias* da ciência do ato.
+- Ação popular: qualquer cidadão, contra ato lesivo ao patrimônio público.
+! Em regra não é preciso esgotar a via administrativa para ir ao juiz.
+# Tribunal de Contas
+- Contas do chefe do Executivo: o tribunal dá *parecer* em 60 dias e o Legislativo julga.
+- Contas dos demais administradores: o tribunal *julga*.
+No RJ: o TCE-RJ dá o parecer e a ALERJ julga as contas do governador.
+! CPI investiga, mas não condena.
+? Quem julga as contas de um diretor de autarquia estadual? | O Tribunal de Contas do Estado.
+@adm8
+# A regra do art. 37, § 6º
+O Estado responde pelos danos que seus agentes causam a terceiros. A responsabilidade é *objetiva*: não precisa provar culpa.
+A vítima prova três coisas: *conduta*, *dano* e *nexo* (a ligação entre os dois).
+# Quem responde assim
+- Pessoas jurídicas de direito público.
+- Empresas privadas que prestam serviço público, como a de ônibus, mesmo diante de quem não era passageiro.
+# E o agente?
+Ele responde em *ação de regresso*, só com dolo ou culpa.
+! Tema 940 do STF: a vítima processa o Estado, e não o servidor. Depois o Estado cobra do servidor.
+> Motorista da prefeitura bate no seu carro. Você processa o município. O município cobra do motorista, se ele teve culpa.
+# O que afasta ou diminui
+- Culpa exclusiva da vítima, ou fato de terceiro, rompe o nexo.
+- Culpa concorrente diminui a indenização.
+- Omissão genérica: em geral se discute a falha do serviço.
+Isso é o *risco administrativo*. No risco integral, que é exceção, não há essas desculpas.
+? Precisa provar que o agente teve culpa para o Estado indenizar? | Não. A culpa só importa depois, no regresso contra o agente.
+@adm9
+# O que a PGE faz
+A Procuradoria Geral do Estado é o "escritório de advocacia" do estado. A LC 15/1980 é a sua lei orgânica.
+- Representa o estado nos processos.
+- Dá consultoria jurídica e controla a legalidade.
+- Inscreve e cobra a dívida ativa.
+# Quem é quem
+- *Procurador-Geral*: chefia a PGE e preside o Conselho.
+- *Subprocuradoria-Geral*: apoia a direção.
+- *Conselho*: assessora o Procurador-Geral.
+- *Corregedoria*: fiscaliza a atuação e faz correições.
+# O Procurador-Geral
+Nomeado pelo *Governador*, entre membros das duas classes finais da carreira, com mais de 35 anos de idade e mais de 10 anos de carreira.
+! Não é eleito, nem escolhido pela ALERJ.
+# Prazos da carreira
+- Posse: 30 dias da nomeação, prorrogáveis por até 60.
+- Exercício: 10 dias da posse.
+- Estágio confirmatório: 3 anos.
+- Ingresso: concurso de provas e títulos, na terceira categoria, com a OAB em todas as fases.
+! Essas regras são dos *Procuradores*. O seu cargo, de apoio, está na Lei 4.720/2006.
+? Quem cobra na Justiça a dívida ativa do estado do Rio? | A PGE-RJ.
+@adm10
+# A lei do seu cargo
+A Lei 4.720/2006 organiza o Quadro de Apoio da PGE-RJ. Não trata dos Procuradores.
+- *Grupo I*: nível superior. Aqui está o Analista de Sistemas e Métodos.
+- *Grupo II*: nível médio. Técnicos.
+- *Grupo III*: nível fundamental.
+# Como se entra
+Concurso de provas, ou de provas e títulos, sempre na posição *inicial* da carreira. O diploma precisa ser da área exigida, e o edital pode pedir mais.
+# Classe e padrão
+- São quatro classes, de A a D, com quatro padrões cada.
+- *Progressão*: muda de padrão na mesma classe. A II para A III.
+- *Promoção*: muda de classe. A IV para B I.
+# O que mudou em 2025
+A Lei 11.048/2025 encurtou os prazos e passou a exigir resultado mínimo na avaliação:
+- Progressão: antes 2 anos, agora 1 ano.
+- Promoção: antes 3 anos, agora 2 anos.
+! Se a questão falar em 2022, use os prazos antigos. O Procurador-Geral instaura sindicâncias e processos disciplinares.
+? Passar de B II para B III é promoção? | Não, é progressão, porque continua na classe B.
+@con1
+# O que é a Constituição
+É a lei maior: organiza o Estado, divide poderes e protege direitos. Três sentidos clássicos:
+- *Sociológico* (Lassalle): soma dos fatores reais de poder.
+- *Político* (Schmitt): decisão política fundamental.
+- *Jurídico* (Kelsen): norma superior do sistema.
+# A nossa é PRA FE D
+- *P*romulgada, *R*ígida, *A*nalítica, *F*ormal, *E*scrita, *D*ogmática.
+Rígida quer dizer: mudar a Constituição é mais difícil do que mudar uma lei comum.
+# Poder constituinte
+- *Originário*: cria uma Constituição nova. É inicial, ilimitado juridicamente e incondicionado.
+- *Derivado reformador*: faz emendas, dentro dos limites.
+- *Derivado decorrente*: estados fazem suas constituições.
+# Emenda
+- Propõem: 1/3 da Câmara ou do Senado, o Presidente, ou mais da metade das Assembleias.
+- Aprova: *3/5*, em *2 turnos*, em *cada* Casa. Não tem sanção do Presidente.
+- Cláusulas pétreas: federação, voto direto, secreto, universal e periódico, separação dos Poderes, direitos individuais.
+! Lei antiga compatível com a nova Constituição continua valendo: é a *recepção*.
+? O Presidente pode vetar uma emenda? | Não. Emenda é promulgada pelas Mesas da Câmara e do Senado.
+@con2
+# Três tipos de eficácia
+- *Plena*: já vale por inteiro. Ex.: os Poderes são independentes e harmônicos.
+- *Contida*: já vale, mas a lei pode restringir. Ex.: liberdade de profissão.
+- *Limitada*: depende de lei para produzir todos os efeitos.
+! Contida: nasce grande e pode diminuir. Limitada: nasce pequena e precisa de lei para crescer.
+# Limitada não é inútil
+Mesmo sem lei, ela já revoga normas contrárias, impede leis em sentido oposto e orienta a interpretação.
+# Quando falta a lei
+- *Mandado de injunção*: caso concreto, para quem não consegue exercer um direito.
+- *ADO*: controle em abstrato, para declarar a omissão.
+# Como interpretar
+- *Unidade*: ler a Constituição como um todo, sem contradição.
+- *Concordância prática*: harmonizar direitos em conflito, sem sacrificar um por completo.
+- *Máxima efetividade*: dar o maior efeito possível.
+- *Interpretação conforme*: entre vários sentidos possíveis, ficar com o compatível. Se o texto for claro em sentido contrário, não dá.
+? "É livre o exercício de qualquer trabalho, atendidas as qualificações que a lei estabelecer." Qual eficácia? | Contida. A liberdade já existe, e a lei pode exigir qualificação.
+@con3
+# Fundamentos: SO-CI-DI-VA-PLU (art. 1º)
+- *SO*berania, *CI*dadania, *DI*gnidade da pessoa humana, *VA*lores sociais do trabalho e da livre iniciativa, *PLU*ralismo político.
+# Objetivos (art. 3º): verbos
+- *Construir* uma sociedade livre, justa e solidária.
+- *Garantir* o desenvolvimento nacional.
+- *Erradicar* a pobreza e *reduzir* desigualdades.
+- *Promover* o bem de todos.
+! Começou com verbo? É objetivo. A banca adora trocar com fundamento.
+# Relações internacionais (art. 4º)
+São dez, como independência nacional, prevalência dos direitos humanos, não intervenção, igualdade entre os Estados, defesa da paz, repúdio ao terrorismo e ao racismo e concessão de asilo político.
+O Brasil busca a integração da *América Latina*.
+# Palavras-chave
+- Forma de Estado: federação.
+- Forma de governo: república.
+- Sistema de governo: presidencialismo.
+- Regime: democracia. O poder vem do povo, por representantes ou diretamente.
+! Pluralismo *político* não é só ter vários partidos. É respeitar ideias diferentes.
+? "Garantir o desenvolvimento nacional" é fundamento? | Não, é objetivo fundamental. Tem verbo.
+@con4
+# Direitos que mais caem (art. 5º)
+- *Casa*: entra com consentimento, em flagrante, desastre ou socorro a qualquer hora. Com ordem judicial, só de *dia*.
+- *Reunião*: pacífica, sem armas, sem pedir autorização. Só avisa antes.
+- *Pensamento*: livre, mas o *anonimato* é proibido.
+- *Associação*: para ser dissolvida, precisa de decisão judicial definitiva.
+# Remédios constitucionais
+- *Habeas corpus*: liberdade de ir e vir. Gratuito, sem advogado.
+- *Habeas data*: informações sobre *você* em bancos públicos. Gratuito.
+- *Mandado de segurança*: direito líquido e certo, quando não cabe HC nem HD.
+- *Mandado de injunção*: falta de lei que impede um direito.
+- *Ação popular*: cidadão defende o patrimônio público e a moralidade.
+# Processo e pena
+- Ninguém é culpado até a decisão final.
+- A lei penal só volta no tempo para *beneficiar* o réu.
+- Prova ilícita não vale.
+- Preso tem direito ao silêncio.
+# Racismo e outros crimes
+- Racismo e ação de grupos armados contra a ordem constitucional: inafiançáveis e *imprescritíveis*.
+- Tortura, tráfico, terrorismo e hediondos: inafiançáveis e sem graça ou anistia, mas prescrevem.
+? Um órgão nega certidão sobre outra pessoa, de seu interesse legítimo. Cabe habeas data? | Não. Habeas data é para dados do próprio impetrante. Em geral, cabe mandado de segurança.
+@con5
+# Direitos sociais
+Educação, saúde, alimentação, trabalho, moradia, transporte, lazer, segurança, previdência, proteção à maternidade e à infância e assistência aos desamparados.
+- Hora extra: no mínimo *50%* a mais.
+- Aviso prévio: no mínimo 30 dias.
+- Jornada: até 8 horas por dia e 44 por semana.
+# Nacionalidade
+- *Nato*: nasceu no Brasil (salvo pais estrangeiros a serviço do país deles), ou no exterior de pai ou mãe brasileiros, nas condições do art. 12.
+- *Naturalizado*: pediu e obteve.
+! Só para natos: Presidente e Vice, presidentes da Câmara e do Senado, ministro do STF, diplomata, oficial das Forças Armadas e ministro da Defesa.
+# Voto e idades
+- Obrigatório dos 18 aos 70. Facultativo para 16 e 17, maiores de 70 e analfabetos.
+- Idade mínima: *35* Presidente e senador, *30* governador, *21* deputado e prefeito, *18* vereador.
+! Analfabeto pode votar, mas não pode ser eleito.
+# Participação direta
+- *Plebiscito*: consulta *antes*.
+- *Referendo*: consulta *depois*, para confirmar.
+- Cassar direitos políticos é proibido. Pode haver perda ou suspensão.
+A EC 131/2023 mudou a regra: adquirir outra nacionalidade não faz mais, por si só, perder a brasileira.
+? Senador pode ter 30 anos? | Não. O mínimo é 35.
+@con6
+# Os entes
+União, estados, DF e municípios: todos *autônomos*. Territórios pertencem à União e não são entes.
+# Quem faz o quê
+- *Privativa da União* (art. 22): legislar sobre direito civil, penal, processual, trabalho, trânsito, informática. Lei complementar pode autorizar estados em pontos específicos.
+- *Concorrente* (art. 24): União faz normas *gerais*, estados e DF completam. Ex.: tributário, financeiro, educação.
+- *Comum* (art. 23): todos *executam*. Ex.: saúde, meio ambiente.
+- *Municípios*: assuntos de interesse local.
+! CAPACETE de PM para a privativa: Civil, Agrário, Penal, Aeronáutico, Comercial, Eleitoral, Trabalho, Espacial, Processual, Marítimo.
+# Se a União não legislar
+Na concorrente, o estado faz a lei completa. Se depois vier a lei federal geral, ela *suspende* a parte contrária da estadual. Não revoga.
+# Intervenção
+É exceção.
+- Federal: União nos estados e no DF.
+- Estadual: estado nos seus municípios.
+A União só intervém em município localizado em Território.
+O DF acumula as competências de estado e de município e não pode se dividir em municípios.
+? Município pode legislar sobre horário do comércio local? | Sim. É interesse local (Súmula Vinculante 38).
+@con7
+# Quem é
+O Presidente é chefe de Estado e de governo, auxiliado pelos ministros. Mandato de *4 anos*, com uma reeleição seguida. A posse é em 5 de janeiro.
+# Se o Presidente falta
+- Impedimento é temporário: o Vice *substitui*.
+- Vaga é definitiva: o Vice *sucede*.
+- Depois do Vice: presidente da Câmara, do Senado e do STF, nessa ordem.
+Vagos os dois cargos: nos dois primeiros anos, eleição direta em 90 dias. Nos dois últimos, eleição pelo Congresso em 30 dias.
+# Decretos
+- *Regulamentar*: detalha a lei.
+- *Autônomo*: organiza a administração sem aumentar despesa nem criar ou extinguir órgão, ou extingue cargo *vago*.
+! O Presidente pode delegar três coisas: decreto autônomo, indulto e prover cargos. A quem? Ministros, PGR e AGU.
+# Crimes
+A Câmara autoriza o processo por *2/3*.
+- Crime comum: julga o *STF*.
+- Crime de responsabilidade: julga o *Senado*.
+Condenado pelo Senado, por 2/3: perde o cargo e fica 8 anos inabilitado.
+Ministro de Estado: brasileiro com mais de 21 anos.
+? O Presidente pode extinguir por decreto um cargo ocupado? | Não. Por decreto, só cargo vago.
+@con8
+# As duas Casas
+- *Câmara*: representa o povo, sistema proporcional, 4 anos. São 513 deputados.
+- *Senado*: representa estados e DF, três cada, sistema majoritário, 8 anos. São 81 senadores.
+# Quóruns
+- Lei ordinária: maioria *simples* (dos presentes).
+- Lei complementar: maioria *absoluta* (257 na Câmara).
+- Emenda: *3/5* em 2 turnos (308 e 49).
+! Lei complementar não é superior à ordinária. Ela trata de matéria reservada.
+# Caminho da lei
+Iniciativa, Casa iniciadora, Casa revisora, sanção ou veto, promulgação e publicação.
+- O Presidente tem *15 dias úteis* para vetar. Se ficar calado, sancionou.
+- O Congresso derruba o veto por maioria absoluta, em sessão conjunta.
+- Projeto do Presidente começa pela Câmara.
+# Medida provisória
+Relevância e urgência. Vale 60 dias, mais 60. Tem força de lei na hora. Não pode tratar de direito penal, processual nem de matéria de lei complementar.
+*CPI*: pedido de 1/3, fato determinado e prazo certo. Investiga, mas não pune. Não pode mandar interceptar telefone.
+? A MP perdeu a validade sem votação. Pode ser reeditada no mesmo ano? | Na mesma sessão legislativa, não.
+@con9
+# O que se fiscaliza
+*COFOP*: contábil, orçamentária, financeira, operacional e patrimonial. Olha legalidade, legitimidade e economicidade.
+! Economicidade não é só o menor preço. É o melhor custo para o resultado.
+# Externo e interno
+- *Externo*: feito pelo Congresso, com auxílio do *TCU*.
+- *Interno*: cada Poder tem o seu, integrado com os outros.
+Quem é do controle interno e sabe de irregularidade deve avisar o TCU, ou responde junto.
+# TCU: aprecia ou julga
+- Contas do Presidente: *aprecia* e dá parecer em 60 dias. O Congresso julga.
+- Contas dos demais administradores: *julga*.
+- Aposentadorias e admissões: aprecia para registro, exceto nomeação em comissão.
+Multa ou débito do TCU vale como título executivo.
+# Sustar
+- *Ato*: o próprio TCU susta, se o órgão não corrigir.
+- *Contrato*: a sustação cabe ao Congresso. Se em 90 dias ninguém agir, o TCU decide.
+O TCU tem 9 ministros. Tribunais de Contas dos estados têm 7 conselheiros. Tem de prestar contas quem lida com dinheiro público, mesmo empresa privada.
+? O TCU é órgão do Judiciário? | Não. Ele auxilia o Congresso e tem autonomia. Não exerce jurisdição como um juiz.
+@con10
+# Órgãos
+STF, CNJ, STJ, TST, tribunais e juízes federais, do trabalho, eleitorais, militares e dos estados.
+! Não são do Judiciário: Ministério Público, Defensoria, Tribunal de Contas, PGE.
+# STF e STJ
+- *STF*: guarda a Constituição. 11 ministros. Recurso *extraordinário*.
+- *STJ*: uniformiza a lei federal. No mínimo 33 ministros. Recurso *especial*.
+Os dois: escolha do Presidente, aprovação da maioria absoluta do Senado, mais de 35 e menos de 70 anos.
+# Garantias do juiz
+- *Vitaliciedade*: no primeiro grau, após 2 anos.
+- *Inamovibilidade*: não é removido, salvo interesse público.
+- *Irredutibilidade* de subsídio.
+Quinto constitucional: 1/5 das vagas de certos tribunais é para advogados e membros do MP.
+# CNJ
+Tem 15 membros, com mandato de 2 anos. O presidente é o do STF. Controla a parte administrativa, financeira e disciplinar.
+! O CNJ faz parte do Judiciário, mas não muda sentença nem julga recurso.
+? O CNJ pode reformar uma sentença injusta? | Não. Ele não exerce jurisdição. A parte deve recorrer ao tribunal.
