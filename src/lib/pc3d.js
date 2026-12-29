@@ -57,7 +57,7 @@ export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false 
   poe(caixa(L, 0.16, P, 0.06), metal, 0, A / 2, 0);
   poe(caixa(0.12, A, P, 0.04), metal, -L / 2 + 0.06, 0, 0);
   poe(caixa(L, A, 0.08, 0.03), metal, 0, 0, -P / 2 + 0.04);
-  poe(caixa(0.1, A, 0.1, 0.03), metal, L / 2 - 0.05, 0, -P / 2 + 0.06);
+  for (const z of [-P / 2 + 0.06, P / 2 - 0.06]) poe(caixa(0.12, A, 0.1, 0.03), metal, L / 2 - 0.06, 0, z);
   for (const x of [-1.6, 1.6]) for (const z of [-0.8, 0.8]) poe(caixa(0.5, 0.14, 0.3, 0.05), preto, x, -A / 2 - 0.14, z);
   poe(caixa(L - 0.2, 0.6, P - 0.35, 0.04), placa, -0.02, -A / 2 + 0.38, -0.1); // cobertura da fonte
   poe(new PlaneGeometry(L - 0.12, A - 0.16), vidro, 0, 0, P / 2 - 0.02);
@@ -65,7 +65,6 @@ export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false 
   frente.rotation.y = Math.PI / 2;
   // friso de luz na base
   poe(caixa(L - 0.3, 0.025, 0.02, 0.01), luz, 0, -A / 2 + 0.11, P / 2 + 0.005);
-  poe(caixa(0.02, 0.025, P - 0.3, 0.01), luz, L / 2 + 0.005, -A / 2 + 0.11, 0);
   // grade do topo
   const furos = new InstancedMesh(new BoxGeometry(0.05, 0.02, P - 0.6), preto, 44);
   for (let i = 0; i < 44; i++) furos.setMatrixAt(i, new Matrix4().makeTranslation(-1.75 + i * 0.081, A / 2 + 0.081, 0));
@@ -111,40 +110,39 @@ export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false 
     helices.push(h);
     return g;
   };
-  // três na lateral da frente, viradas para dentro do vidro, e uma atrás
+  // todas de frente para quem olha: três à direita e uma à esquerda
   for (let i = 0; i < 3; i++) ventoinha(1.42, 1.36 - i * 1.14, -P / 2 + 0.28, 0, 1.1);
-  ventoinha(-L / 2 + 0.26, 1.3, -0.15, Math.PI / 2, 1.1);
+  ventoinha(-1.42, 1.36, -P / 2 + 0.28, 0, 1.1);
 
   // placa-mãe e peças
   poe(caixa(2.5, 2.85, 0.05, 0.02), placa, -0.55, 0.42, -P / 2 + 0.14);
-  poe(caixa(0.42, 1.15, 0.3, 0.05), metal, -1.55, 1.1, -P / 2 + 0.3);
-  poe(caixa(1.1, 0.26, 0.26, 0.05), metal, -0.75, 1.68, -P / 2 + 0.28);
+    poe(caixa(0.95, 0.24, 0.26, 0.05), metal, -0.3, 1.68, -P / 2 + 0.28);
   poe(caixa(1.5, 0.22, 0.1, 0.04), metalClaro, -0.55, -0.55, -P / 2 + 0.22);
   // bomba do processador, com tela redonda acesa
-  const bomba = poe(new CylinderGeometry(0.4, 0.43, 0.34, 56), metal, -0.75, 1.02, -P / 2 + 0.36);
+  const bomba = poe(new CylinderGeometry(0.4, 0.43, 0.34, 56), metal, -0.38, 1.02, -P / 2 + 0.36);
   bomba.rotation.x = Math.PI / 2;
-  poe(new TorusGeometry(0.33, 0.018, 10, 72), luz, -0.75, 1.02, -P / 2 + 0.535);
-  const face = poe(new CylinderGeometry(0.3, 0.3, 0.01, 56), new MeshPhysicalMaterial({ color: '#05070a', roughness: 0.08, clearcoat: 1 }), -0.75, 1.02, -P / 2 + 0.535);
+  poe(new TorusGeometry(0.33, 0.018, 10, 72), luz, -0.38, 1.02, -P / 2 + 0.535);
+  const face = poe(new CylinderGeometry(0.3, 0.3, 0.01, 56), new MeshPhysicalMaterial({ color: '#05070a', roughness: 0.08, clearcoat: 1 }), -0.38, 1.02, -P / 2 + 0.535);
   face.rotation.x = Math.PI / 2;
   // memórias
   for (let i = 0; i < 4; i++) {
-    poe(caixa(0.075, 1.12, 0.3, 0.02), metalClaro, 0.12 + i * 0.13, 1.02, -P / 2 + 0.32);
-    poe(caixa(0.06, 1.1, 0.05, 0.02), luz, 0.12 + i * 0.13, 1.02, -P / 2 + 0.49);
+    poe(caixa(0.075, 1.12, 0.3, 0.02), metalClaro, 0.36 + i * 0.12, 1.02, -P / 2 + 0.32);
+    poe(caixa(0.06, 1.1, 0.05, 0.02), luz, 0.36 + i * 0.12, 1.02, -P / 2 + 0.49);
   }
   // mangueiras até o topo
   const mangueira = (a, b, c, d) => poe(new TubeGeometry(new CatmullRomCurve3([a, b, c, d]), 48, 0.062, 12), preto, 0, 0, 0);
-  mangueira(new Vector3(-0.6, 1.3, -0.78), new Vector3(-0.35, 1.62, -0.35), new Vector3(0.2, 1.86, -0.2), new Vector3(0.75, 2.1, -0.25));
-  mangueira(new Vector3(-0.88, 1.32, -0.78), new Vector3(-0.7, 1.75, -0.25), new Vector3(0, 1.98, 0), new Vector3(0.5, 2.12, -0.05));
+  mangueira(new Vector3(-0.23, 1.3, -0.78), new Vector3(0.02, 1.62, -0.35), new Vector3(0.57, 1.86, -0.2), new Vector3(1.12, 2.1, -0.25));
+  mangueira(new Vector3(-0.51, 1.32, -0.78), new Vector3(-0.33, 1.75, -0.25), new Vector3(0.37, 1.98, 0), new Vector3(0.87, 2.12, -0.05));
   // radiador no topo
   poe(caixa(3.1, 0.2, 1.1, 0.04), preto, 0.1, 1.98, -0.15);
   // placa de vídeo
-  poe(caixa(2.75, 0.5, 1.12, 0.07), metal, -0.45, -0.28, -0.46);
-  poe(caixa(2.76, 0.03, 1.0, 0.012), metalClaro, -0.45, -0.015, -0.46);
-  poe(caixa(1.5, 0.05, 0.02, 0.01), luz, -0.75, -0.28, 0.106);
-  poe(caixa(0.5, 0.2, 0.02, 0.02), metalClaro, 0.55, -0.28, 0.106);
+  poe(caixa(2.5, 0.5, 1.12, 0.07), metal, -0.6, -0.28, -0.46);
+  poe(caixa(2.51, 0.03, 1.0, 0.012), metalClaro, -0.6, -0.015, -0.46);
+  poe(caixa(1.4, 0.05, 0.02, 0.01), luz, -0.95, -0.28, 0.106);
+  poe(caixa(0.5, 0.2, 0.02, 0.02), metalClaro, 0.26, -0.28, 0.106);
   // cabos encapados da placa de vídeo
   for (let i = 0; i < 6; i++) {
-    const x = 0.98 + i * 0.045;
+    const x = 0.72 + i * 0.045;
     poe(new TubeGeometry(new CatmullRomCurve3([new Vector3(x - 0.5, -0.05, -0.35), new Vector3(x - 0.42, 0.2, -0.45), new Vector3(x - 0.2, 0.05, -0.8), new Vector3(x - 0.18, -0.5, -0.95)]), 28, 0.02, 7), i % 2 ? metalClaro : preto, 0, 0, 0);
   }
 
@@ -162,7 +160,8 @@ export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false 
 
   // cafezinho na frente do PC: caneca com </> aceso e fumaça
   const cafe = new Group();
-  cafe.position.set(-0.75, -A / 2 - 0.2, 2.2);
+  cafe.position.set(-1.5, -A / 2 - 0.2, 1.8);
+  cafe.scale.setScalar(0.86);
   cena.add(cafe);
   const louca = new MeshPhysicalMaterial({ color: '#3a444f', roughness: 0.32, clearcoat: 0.7, clearcoatRoughness: 0.2, side: DoubleSide });
   const perfil = [[0, 0], [0.36, 0], [0.42, 0.03], [0.45, 0.1], [0.45, 0.94], [0.435, 0.965], [0.41, 0.965], [0.395, 0.94], [0.395, 0.12], [0, 0.1]].map(([a, b]) => new Vector2(a, b));
@@ -183,7 +182,7 @@ export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false 
   texRotulo.colorSpace = SRGBColorSpace;
   const matRotulo = new MeshBasicMaterial({ map: texRotulo, transparent: true, depthWrite: false, toneMapped: false });
   const abre = 1.7;
-  poe(new CylinderGeometry(0.454, 0.454, 0.38, 40, 1, true, 0.45 - abre / 2, abre), matRotulo, 0, 0.5, 0, cafe);
+  poe(new CylinderGeometry(0.454, 0.454, 0.38, 40, 1, true, -abre / 2, abre), matRotulo, 0, 0.5, 0, cafe);
   const fumaca = new ShaderMaterial({
     transparent: true, depthWrite: false, blending: AdditiveBlending,
     uniforms: { t: { value: 3 }, cor: { value: new Color(cor) } },
@@ -230,7 +229,7 @@ export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false 
 
   let ligado = 1, forca = quieto ? 1 : 0, giro = 0, vel = 0, extra = 0, alvoX = 0, alvoY = 0, olhaX = 0, olhaY = 0, fim = false, quadro = 0, antes = 0;
   const alvoCor = new Color(cor), atual = new Color(cor);
-  const mira = new Vector3(...(vista?.alvo ?? [0, -0.12, 0]));
+  const mira = new Vector3(...(vista?.alvo ?? [0, -0.3, 0]));
   const enquadra = () => {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
@@ -257,9 +256,9 @@ export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false 
     luzes.forEach((p) => { p.color.copy(atual); p.intensity = p.userData.f * forca; });
     olhaX = MathUtils.damp(olhaX, alvoX, 3, dt);
     olhaY = MathUtils.damp(olhaY, alvoY, 3, dt);
-    const ang = (vista?.angulo ?? 0.62) + (quieto ? 0 : Math.sin(t * 0.35) * 0.1) + olhaX * 0.35;
+    const ang = (vista?.angulo ?? 0) + olhaX * 0.22;
     const d = (vista?.distancia ?? 12.2) * Math.max(1, 0.86 / cam.aspect);
-    cam.position.set(mira.x + Math.sin(ang) * d, mira.y + (vista?.altura ?? 1.7) - olhaY * 0.9, mira.z + Math.cos(ang) * d);
+    cam.position.set(mira.x + Math.sin(ang) * d, mira.y + (vista?.altura ?? 0.55) - olhaY * 0.6, mira.z + Math.cos(ang) * d);
     cam.lookAt(mira);
     vapor.rotation.y = ang; // a fumaça fica sempre de frente
     composer.render(dt);

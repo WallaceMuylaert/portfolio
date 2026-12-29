@@ -92,7 +92,8 @@ main > .entrada { padding: 0; overflow: clip; }
 @media (max-width: 860px) {
   .entrada-grade { grid-template-columns: 1fr; }
   .entrada-texto { padding: 44px 0 0; }
-  .pc { margin: -14px -20px 0; }
+  .pc { margin: -14px -20px 0; padding-bottom: 28px; }
+  .cores { bottom: 8px; }
 }
 
 /* Cenas: terminal */
