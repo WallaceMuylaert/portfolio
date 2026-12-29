@@ -1,0 +1,383 @@
+@por1
+# Duas perguntas diferentes
+Toda questão de texto pede uma destas duas coisas:
+- *Compreender*: achar o que o texto diz, mesmo com outras palavras. O enunciado costuma trazer "segundo o texto", "o autor afirma".
+- *Interpretar*: concluir algo a partir de pistas do texto. O enunciado traz "infere-se", "conclui-se", "depreende-se".
+# Exemplo
+> "Apesar da chuva, a audiência foi mantida."
+- Compreensão: a audiência aconteceu ou foi confirmada mesmo com chuva.
+- Inferência aceita: a chuva poderia ter atrapalhado (a pista é "apesar de").
+- Extrapolação: "o juiz é rigoroso". O texto não dá pista disso.
+# Os três erros da banca
+- *Extrapolar*: ir além do texto.
+- *Reduzir*: trocar o todo por uma parte.
+- *Contradizer*: inverter o que foi dito, às vezes com um "não" discreto.
+! Cuidado com "sempre", "nunca", "todos" e "somente". Confira se o texto disse exatamente isso.
+# Como resolver
+- Leia o item antes do texto, para saber o que procurar.
+- Ache a linha que sustenta a resposta.
+- Se você não consegue apontar a linha ou a pista, o item provavelmente está errado.
+? O texto diz "alguns servidores aderiram". O item diz "os servidores aderiram". Certo ou errado? | Errado. O item generalizou: "alguns" virou "os" (todos).
+@por2
+# Tipo não é gênero
+- *Tipo* é o jeito de organizar a linguagem. São só cinco.
+- *Gênero* é o formato usado na vida real: e-mail, notícia, ata, receita, charge, ofício. São muitos.
+> Uma notícia é um gênero. Dentro dela aparece narração, exposição e descrição.
+# Os cinco tipos
+- *Narrar*: contar fatos no tempo. "O sistema caiu às 9h e voltou às 10h."
+- *Descrever*: mostrar características. "A sala é ampla e silenciosa."
+- *Expor*: explicar, informar. "Fila é o conjunto de pedidos à espera."
+- *Argumentar*: defender uma opinião com razões.
+- *Instruir* (injunção): orientar uma ação. "Clique em Salvar."
+# A pista de cada um
+- Mudança no tempo indica narração.
+- Muitos adjetivos e estado parado indicam descrição.
+- Tese mais "porque" indica argumentação.
+- Imperativo ou infinitivo com ordem indica instrução.
+# Pegadinha
+Um texto pode misturar tipos. A banca pergunta qual *predomina*, ou seja, qual é a finalidade principal.
+! Não classifique pelo assunto. O mesmo tema cabe em uma notícia, em um manual ou em uma opinião.
+? "Confira os anexos e envie até sexta" é de que tipo? | Instrução (injunção). Os verbos no imperativo orientam a ação do leitor.
+@por3
+# Acentos que mais caem
+- *Oxítonas* (última sílaba forte): acento em a, e, o, em, ens. Café, também.
+- *Paroxítonas* (penúltima): não levam acento quando terminam em a, e, o, em, ens. Levam nas outras terminações e em ditongo: fácil, júri, história.
+- *Proparoxítonas*: todas têm acento. Médico, sílaba.
+# O que mudou no Acordo
+- Sem acento em *ei* e *oi* abertos de paroxítonas: ideia, heroico.
+- Continua nas oxítonas: herói, papéis.
+- Sem trema: frequente. Sem acento em voo, leem, creem.
+- Ficaram os diferenciais *pôde/pode* e *pôr/por*. E "eles têm", "eles vêm".
+# Hífen e porquês
+- Vogais iguais: usa hífen, micro-ondas. Vogais diferentes: junta, autoescola.
+- Antes de h, usa hífen: anti-higiênico. Com r ou s depois de vogal, dobra: antissocial.
+- *Por que*: por qual motivo. *Por quê*: no fim da frase. *Porque*: resposta. *O porquê*: substantivo.
+# Pares perigosos
+- *Mal* é o contrário de bem. *Mau* é o contrário de bom.
+- *Há* indica tempo passado. *A* indica futuro ou distância.
+- *Mas* é porém. *Mais* é quantidade.
+- *Sessão* é reunião, *seção* é setor, *cessão* é ato de ceder.
+? "O prazo venceu a três dias." Está correto? | Não. Tempo passado pede "há": venceu há três dias.
+@por4
+# O que é coesão
+Coesão é a *costura* do texto: palavras que ligam uma parte à outra. Coerência é o *sentido* fazer lógica no todo.
+> "A equipe publicou o manual. Ele tem exemplos." O "ele" costura as duas frases.
+# Retomar ideias
+- *Anáfora*: aponta para trás. "O manual saiu. Ele é curto."
+- *Catáfora*: aponta para a frente. "O aviso é este: não haverá aula."
+- Também se retoma por sinônimo ou palavra mais geral: ofício, depois "o documento".
+# Conectores e sentido
+- Oposição: mas, porém, contudo, entretanto.
+- Concessão: embora, ainda que, apesar de.
+- Causa: porque, já que, visto que.
+- Conclusão: logo, portanto, por isso.
+- Condição: se, caso, desde que.
+# O truque da troca
+A banca pergunta se dá para trocar um conector por outro. Teste duas coisas: o *sentido* continua igual? A *gramática* continua certa?
+! "Mas" por "embora" mantém o contraste, mas obriga a mudar a frase e o verbo. "Embora tenha chovido", e não "embora choveu".
+? Em "Estudou muito, logo passou", dá para trocar "logo" por "porém"? | Não. "Logo" conclui, "porém" opõe. O sentido mudaria.
+@por5
+# Os três modos
+- *Indicativo*: apresenta como fato. "Ele estuda."
+- *Subjuntivo*: hipótese, desejo, dúvida. "Espero que ele estude."
+- *Imperativo*: ordem ou pedido. "Estude!"
+# Os passados
+- *Perfeito*: ação terminada. "Revisei."
+- *Imperfeito*: ação que durava ou se repetia. "Revisava."
+- *Mais-que-perfeito*: passado antes de outro passado. "Já revisara" é igual a "já tinha revisado".
+# Combinação de tempos
+- Se *houvesse* tempo, *faria*. (hipótese)
+- Se *houver* tempo, *farei*. (futuro possível)
+- Espero que *faça*. Esperava que *fizesse*.
+! Misturar "se houvesse" com "farei" é erro clássico.
+# Pegadinhas
+- Presente nem sempre é agora: "Amanhã viajo" é futuro. "A Terra gira" é verdade geral.
+- "Se eu *vir* o chefe" é do verbo ver. "Se eu *vier*" é do verbo vir.
+- "Se ele *mantiver*", "quando *puser*": derivados seguem ter e pôr.
+? "Tenho revisado relatórios" indica ação única ou repetida? | Repetida, que vem do passado até agora. É o perfeito composto.
+@por6
+# As dez classes
+Variam: *substantivo* (nome), *artigo*, *adjetivo* (qualidade), *numeral*, *pronome* e *verbo*. Não variam: *advérbio*, *preposição*, *conjunção* e *interjeição*.
+! A classe depende da frase, e não da palavra sozinha.
+# O teste do "muito"
+- "Muitas pessoas": acompanha substantivo e varia. É pronome.
+- "Muito cansadas": acompanha adjetivo e não varia. É advérbio.
+- O mesmo vale para bastante, pouco e meio. "Meio cansada", e não "meia cansada".
+# O teste do "que"
+- Troque por "o qual". Deu certo? É *pronome relativo*. "O livro que li."
+- Troque a oração por "isso". Deu certo? É *conjunção integrante*. "Disse que viria" vira "disse isso".
+# Classe não é função
+- Classe é o que a palavra é: substantivo, pronome.
+- Função é o que ela faz na frase: sujeito, objeto.
+> "Ela revisou o texto." A classe de "ela" é pronome. A função é sujeito.
+? Em "O técnico chegou", a palavra "técnico" é adjetivo? | Não, é substantivo, porque o artigo "o" o transforma em nome. Em "parecer técnico" seria adjetivo.
+@por7
+# Conte as orações
+Cada verbo ou locução verbal costuma formar uma oração. Uma oração é período simples. Duas ou mais formam período composto.
+- *Coordenadas*: independentes entre si. "Cheguei e saí."
+- *Subordinadas*: uma completa ou modifica a outra. "Quero que você venha."
+# Coordenadas
+- Aditiva: e, nem.
+- Adversativa: mas, porém.
+- Alternativa: ou, ora... ora.
+- Conclusiva: logo, portanto.
+- Explicativa: pois, porque. "Leve casaco, pois vai esfriar."
+# Subordinadas
+- *Substantiva*: cabe "isso" no lugar. "É preciso que venha" vira "isso é preciso".
+- *Adjetiva*: qualifica um nome, com "que" igual a "o qual".
+- *Adverbial*: indica causa, tempo, condição, concessão, finalidade.
+# A vírgula muda tudo
+> "Os alunos que estudaram passaram." Só os que estudaram (restritiva).
+> "Os alunos, que estudaram, passaram." Todos estudaram (explicativa).
+! Tirar ou pôr essas vírgulas muda o sentido, mesmo que a gramática continue correta.
+? "Embora estivesse cansado, estudou." Qual é a relação? | Concessão. O cansaço era um obstáculo, mas não impediu.
+@por8
+# A regra de ouro
+Nunca separe com uma vírgula só:
+- o sujeito do verbo: "Os servidores da PGE, chegaram" está errado;
+- o verbo do seu complemento: "Entregou, o relatório" está errado.
+# Quando usar vírgula
+- Lista: "prazos, custos e riscos".
+- Chamamento: "Maria, venha cá."
+- Explicação no meio: "O parecer, documento opinativo, foi revisto."
+- Expressão longa deslocada para o começo: "Durante a reunião de ontem, decidimos."
+- Antes de mas, porém e logo.
+# Outros sinais
+- *Dois-pontos*: anunciam lista, fala ou explicação.
+- *Ponto e vírgula*: separa partes longas ou que já têm vírgulas.
+- *Travessões e parênteses*: isolam comentário e podem substituir o par de vírgulas.
+# Facultativa ou não
+Expressão curta no começo pode ficar sem vírgula: "Ontem a equipe respondeu". Expressão no *meio* pede duas vírgulas ou nenhuma.
+! Se o item trocar vírgulas por travessões numa explicação intercalada, em geral está certo.
+? "O diretor, saiu cedo." Está correta? | Não. A vírgula separou sujeito e verbo.
+@por9
+# Ache o núcleo
+O verbo concorda com o *núcleo do sujeito*, e não com a palavra mais próxima.
+> "O conjunto de relatórios *chegou*." O núcleo é "conjunto".
+# Haver e fazer
+- *Haver* no sentido de existir: sempre singular. "Havia três chamados." "Deve haver erros."
+- *Fazer* indicando tempo: singular. "Faz dois meses."
+- *Existir* concorda: "Existiam três chamados." "Devem existir erros."
+! Esta é a regra de concordância que mais cai.
+# A partícula "se"
+- "Vendem-se casas": casas são vendidas. O verbo concorda.
+- "Precisa-se de técnicos": tem preposição. O verbo fica no singular.
+# Casos nominais
+- "É proibido entrada", mas "é proibida *a* entrada".
+- "Seguem *anexos* os documentos", "segue *anexa* a carta".
+- "Ela está *meio* cansada", "meio-dia e *meia*".
+? "Houveram muitas falhas no sistema." Certo ou errado? | Errado. Haver com sentido de existir fica no singular: houve muitas falhas.
+@por10
+# O que é regência
+É a preposição que a palavra pede. Quem obedece, obedece *a* algo. Quem precisa, precisa *de* algo.
+# Verbos que mais caem
+- *Assistir a* é ver: "assisti ao jogo". Sem preposição é ajudar: "assistiu o doente".
+- *Visar a* é ter como objetivo. *Visar o* é mirar ou pôr visto.
+- *Aspirar a* é desejar. *Aspirar o* é respirar.
+- *Implicar* no sentido de causar não pede "em": "implica gastos".
+- *Preferir* isto *a* aquilo, sem "do que".
+# Crase em um passo
+Crase é a preposição *a* mais o artigo *a*. Troque a palavra feminina por uma masculina: se virar "ao", tem crase.
+> "Fui à reunião" vira "fui ao encontro". Tem crase.
+# Onde não há crase
+- Antes de verbo: "começou a chover".
+- Antes de masculino: "a prazo".
+- Entre palavras repetidas: "dia a dia".
+- Antes de "ela", "esta" e "uma".
+! É facultativa antes de nome próprio feminino, de possessivo feminino no singular e depois de "até".
+? "A norma que o setor obedece" está certa? | Não. Quem obedece, obedece a: "a norma a que o setor obedece".
+@inf1
+# Para que serve o sistema
+O sistema operacional administra processador, memória, discos e programas. O *kernel* é o núcleo dele. Linux é o nome do kernel, e uma distribuição (Ubuntu, Debian) junta o kernel com ferramentas.
+# Windows em 5 atalhos
+- Windows + E: Explorador de Arquivos.
+- Windows + L: bloquear a tela.
+- Alt + Tab: trocar de janela.
+- Ctrl + Shift + Esc: Gerenciador de Tarefas.
+- Shift + Delete: apagar sem passar pela Lixeira.
+! Copiar e colar cria outro arquivo. Recortar e colar muda de lugar.
+# Linux em 8 comandos
+- *pwd*: onde estou. *ls*: listar. *cd*: mudar de pasta.
+- *cp*: copiar. *mv*: mover ou renomear. *rm*: apagar.
+- *grep*: procura texto dentro do arquivo. *find*: procura arquivos.
+Tudo começa na raiz */*. Maiúsculas e minúsculas são diferentes.
+# Permissões
+Leitura *r = 4*, escrita *w = 2*, execução *x = 1*. São três grupos: dono, grupo e outros.
+> chmod 754: dono 7 (4+2+1), grupo 5 (4+1), outros 4 (só leitura).
+? O que chmod 640 permite? | Dono lê e escreve (6), grupo só lê (4), outros não têm acesso (0).
+@inf2
+# Quem é quem
+- Texto: *Word* e *Writer*.
+- Planilha: *Excel* e *Calc*.
+- Apresentação: *PowerPoint* e *Impress*.
+Microsoft 365 é pago por assinatura. LibreOffice é livre e gratuito.
+# Extensões
+- Microsoft: .docx, .xlsx, .pptx.
+- LibreOffice (padrão ODF): .odt, .ods, .odp.
+- Com macro: .docm, .xlsm, .pptm.
+! Um abre o arquivo do outro, mas a aparência pode mudar. "Fica sempre idêntico" é errado.
+# Salvar e colaborar
+- *Salvamento Automático* do Microsoft 365 funciona com o arquivo na nuvem (OneDrive ou SharePoint).
+- Várias pessoas podem editar ao mesmo tempo, com histórico de versões.
+- *Controlar alterações* registra quem mudou o quê, para aceitar ou rejeitar.
+# Atalhos iguais nos dois
+- Ctrl + C, V, X, Z: copiar, colar, recortar, desfazer.
+- Ctrl + P: imprimir.
+! Salvar é Ctrl + B no Word em português e Ctrl + S no LibreOffice. A banca gosta dessa diferença.
+? Um arquivo .ods é de qual tipo? | Planilha do LibreOffice Calc. O Excel também consegue abrir.
+@inf3
+# Parágrafo, linha e página
+- *Enter*: novo parágrafo.
+- *Shift + Enter*: nova linha no mesmo parágrafo.
+- *Ctrl + Enter*: nova página.
+A quebra de *seção* permite partes com margens, orientação ou cabeçalho diferentes.
+# Estilos
+Estilo é um pacote de formatação com nome, como "Título 1". Mudou o estilo, mudaram todos os trechos que o usam.
+! O sumário automático depende dos estilos de título, e não de texto em negrito. Depois de editar, é preciso *atualizar* o sumário.
+# Recursos cobrados
+- *Pincel de Formatação*: copia a aparência, não o texto.
+- *Mala direta*: um modelo e uma lista geram várias cartas.
+- *Controlar alterações*: marca inclusões e exclusões.
+- *Localizar e substituir*: troca em todo o documento.
+# Seleção com o mouse
+- Dois cliques: palavra.
+- Três cliques: parágrafo no Word. No Writer, três cliques selecionam a frase.
+- Ctrl + clique, no Word: frase.
+? Só uma página do documento precisa ficar na horizontal. Que recurso usar? | Quebra de seção antes e depois da página, e orientação paisagem só naquela seção.
+@inf4
+# Fórmula começa com =
+- Ordem das contas: parênteses, potência (^), multiplicação e divisão, soma e subtração.
+- *A1:A5* é de A1 até A5 (cinco células). *A1;A5* são só as duas.
+> =2+3*4 dá 14, e não 20.
+# O cifrão trava
+- *A1*: muda ao copiar.
+- *$A$1*: não muda.
+- *$A1*: trava a coluna. *A$1*: trava a linha.
+> =A1*2 copiada uma linha abaixo vira =A2*2. Já =$A$1*2 continua igual.
+# Funções essenciais
+- SOMA, MÉDIA, MÁXIMO, MÍNIMO.
+- *CONT.NÚM* conta números. *CONT.VALORES* conta não vazias. *CONT.SE* conta com condição.
+- *SE(teste; se verdade; se falso)*.
+- *PROCV* procura na primeira coluna e devolve outra da mesma linha. O último argumento FALSO pede busca exata.
+# Erros e tabelas
+- #DIV/0!: divisão por zero. #N/D: não encontrou. #REF!: referência apagada.
+- *Filtro* esconde linhas, não apaga.
+- *Tabela dinâmica* resume muitos dados sem mudar a origem.
+? Qual é o resultado de =SE(5>3;"sim";"não")? | sim. O teste é verdadeiro, então vale a segunda parte.
+@inf5
+# Três coisas parecidas
+- *Tema*: cores, fontes e efeitos.
+- *Layout*: a posição dos espaços em um slide.
+- *Slide mestre*: a matriz que controla todos os slides.
+> Para pôr o logotipo em todos os slides de uma vez, use o slide mestre.
+# Transição e animação
+- *Transição*: passagem de um slide para outro.
+- *Animação*: movimento de um objeto dentro do slide.
+! A banca troca as duas o tempo todo.
+# Apresentar
+- *F5*: começa do primeiro slide.
+- *Shift + F5*: começa do slide atual.
+- *Esc*: encerra.
+- *Modo do Apresentador*: mostra notas e próximo slide só para quem fala.
+# Formatos
+- .pptx: apresentação normal. .ppsx: abre direto na exibição. .potx: modelo.
+- .odp: LibreOffice Impress.
+- PDF mantém a aparência, mas perde animações.
+? Um slide oculto é apagado do arquivo? | Não. Ele só é pulado na apresentação normal e continua no arquivo.
+@inf6
+# Internet, intranet e extranet
+- *Internet*: rede mundial pública.
+- *Intranet*: rede interna da organização, com as mesmas tecnologias.
+- *Extranet*: parte da intranet liberada para pessoas de fora, como fornecedores.
+! Internet é a rede. Web é só um serviço dela, assim como o e-mail.
+# Quem faz o quê
+- *IP*: endereço do aparelho. IPv4 tem 32 bits, IPv6 tem 128.
+- *DNS*: troca nome por IP, como uma agenda.
+- *DHCP*: entrega o IP automaticamente.
+- *NAT*: permite vários aparelhos usarem um IP público.
+# Protocolos e portas
+- HTTP 80, HTTPS 443 (com criptografia).
+- FTP 21: arquivos. SSH 22: acesso remoto seguro.
+- SMTP 25: envio de e-mail. DNS 53.
+# Conexão segura
+- O cadeado indica conexão *criptografada*. Não garante que o site seja honesto.
+- *VPN* cria um túnel protegido por uma rede pública, para acessar a rede do trabalho.
+- *Proxy* é um intermediário que pode filtrar acessos.
+? O site não abre pelo nome, mas abre pelo IP. Quem é o suspeito? | O DNS, que traduz nomes em endereços.
+@inf7
+# Navegador não é buscador
+- *Navegador*: o programa. Chrome, Firefox, Edge.
+- *Buscador*: o site que pesquisa. Google, Bing.
+# O que o navegador guarda
+- *Histórico*: páginas visitadas.
+- *Cache*: cópias de arquivos, para abrir mais rápido.
+- *Cookies*: pequenos dados do site, como login e preferências.
+- *Favoritos*: endereços que você salvou.
+# Navegação anônima
+Ao fechar, não guarda histórico nem cookies *no aparelho*.
+! Não esconde você do provedor, da empresa nem do site. E os downloads e favoritos continuam lá.
+# Pesquisar melhor
+- "frase exata" entre aspas.
+- *-palavra* exclui.
+- *site:gov.br* só naquele domínio.
+- *filetype:pdf* só aquele tipo de arquivo.
+> edital "PGE-RJ" site:gov.br filetype:pdf
+Atalhos: Ctrl + T abre guia, Ctrl + Shift + T reabre a fechada, Ctrl + F procura na página.
+? A guia anônima impede a empresa de ver os sites acessados na rede dela? | Não. Ela só evita guardar rastros no próprio aparelho.
+@inf8
+# Envio e recebimento
+- *SMTP*: envia.
+- *IMAP*: recebe e mantém tudo no servidor, sincronizado entre aparelhos.
+- *POP3*: baixa para o aparelho e, em geral, tira do servidor.
+! SMTP só *S*ai. IMAP é para quem usa celular e computador.
+# Para, Cc e Cco
+- *Para*: destinatário principal.
+- *Cc*: cópia, todos veem.
+- *Cco*: cópia oculta, os outros não veem.
+"Responder a todos" inclui Para e Cc. Encaminhar mantém os anexos. Responder, em geral, não.
+# Anexos e organização
+- *MIME* é o padrão que permite anexos e acentos.
+- Arquivo grande demais? Envie um link da nuvem.
+- Filtros e regras movem mensagens sozinhos.
+# Golpes
+- *Phishing*: mensagem falsa que tenta roubar dados.
+- O nome exibido do remetente pode ser falsificado. Confira o endereço e o link.
+- Spam é mensagem não solicitada. Nem todo spam é golpe.
+? Quem está em Cc vê quem está em Cco? | Não. Esse é justamente o papel da cópia oculta.
+@inf9
+# Grupo ou rede social
+- *Grupo ou lista de discussão*: pessoas reunidas por um assunto. A mensagem chega a todos os membros.
+- *Rede social*: perfis ligados entre si, com publicações, curtidas e seguidores.
+# Tipos de rede
+- Pessoal: Facebook, Instagram.
+- Profissional: LinkedIn.
+- Vídeo: YouTube.
+- Mensagens: WhatsApp e Telegram, que também têm grupos e canais.
+# Alcance e privacidade
+- Publicação *pública*: qualquer pessoa pode ver.
+- Conta *privada* limita, mas não impede captura de tela.
+- *Moderador* aprova membros e remove conteúdo. Administrador tem mais poderes.
+- Alcance é quantas pessoas viram. Engajamento é quantas interagiram.
+# Segurança e trabalho
+- Ative a verificação em duas etapas e desconfie de links.
+- Antes de compartilhar, confira a fonte e a data.
+- Perfil institucional deve ser impessoal e não pode expor dado sigiloso.
+? Apagar uma publicação garante que ela sumiu da internet? | Não. Alguém pode ter copiado, compartilhado ou fotografado a tela.
+@inf10
+# A ideia
+Usar computação pela internet, sob demanda, sem comprar o equipamento. O NIST lista cinco características:
+- autosserviço; acesso amplo pela rede; recursos compartilhados; elasticidade rápida; serviço medido.
+# IaaS, PaaS e SaaS
+- *IaaS*: aluga a infraestrutura (máquina virtual). Você cuida do sistema e dos programas.
+- *PaaS*: aluga a plataforma para rodar o seu código.
+- *SaaS*: usa o programa pronto, como um webmail.
+! Pizza: no IaaS você aluga a cozinha, no PaaS recebe a massa pronta, no SaaS a pizza chega em casa.
+# Onde a nuvem fica
+- *Pública*: aberta ao público, de um provedor.
+- *Privada*: só para uma organização.
+- *Comunitária*: grupo com interesses comuns.
+- *Híbrida*: junta duas ou mais.
+# Cuidados
+- Sincronizar não é o mesmo que backup: se você apaga, apaga nos dois lugares.
+- A segurança é dividida: o provedor cuida da base, você cuida das suas contas e dados.
+? Um órgão cria uma VM e instala o Linux nela. Qual é o modelo? | IaaS, porque ele recebe infraestrutura e cuida do sistema operacional.

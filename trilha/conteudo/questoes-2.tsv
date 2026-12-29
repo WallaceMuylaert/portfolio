@@ -1,0 +1,188 @@
+ana1|C|"O sistema deve funcionar em 99,9% do tempo" é um requisito não funcional.|Descreve uma qualidade, a disponibilidade, e não uma função.
+ana1|E|"A tela deve ser agradável" é um bom exemplo de requisito testável.|"Agradável" não tem medida. Um requisito testável permite dizer se foi atendido ou não.
+ana1|C|Entrevista e observação são técnicas de elicitação.|Elicitar é descobrir necessidades com as pessoas e no ambiente de trabalho.
+ana1|E|Na técnica MoSCoW, "Could" marca o que é essencial.|"Must" é o essencial. "Could" é o desejável, que pode esperar.
+ana2|C|Na frase "gerente é um funcionário", há uma relação de herança.|O teste do "é um" indica herança: Gerente herda de Funcionário.
+ana2|E|Dois objetos da mesma classe têm sempre os mesmos valores nos atributos.|Eles têm os mesmos atributos, mas cada um guarda os próprios valores.
+ana2|C|A análise se preocupa com o problema, e o projeto com a forma de construir a solução.|Na análise ainda não se escolhe tecnologia.
+ana2|E|Polimorfismo é esconder os dados de um objeto.|Isso é encapsulamento. Polimorfismo é a mesma mensagem com respostas diferentes.
+ana3|C|O diagrama de sequência destaca a ordem das mensagens no tempo.|O de comunicação mostra a mesma troca com destaque para os vínculos.
+ana3|E|O diagrama de casos de uso é um diagrama estrutural.|É comportamental: mostra o que o sistema oferece aos atores.
+ana3|E|No relacionamento include, o caso incluído acontece só às vezes.|O include sempre acontece. Quem é condicional é o extend.
+ana3|C|Um ator em um caso de uso pode ser outro sistema.|Ator é tudo o que interage de fora: pessoa, sistema ou equipamento.
+ana4|C|O circuit breaker para de chamar por um tempo um serviço que está falhando.|Evita gastar recursos e dá chance para o serviço se recuperar.
+ana4|E|Microsserviços são sempre mais simples de operar do que um monólito.|Dão autonomia, mas trazem rede, monitoramento e implantação mais complexos.
+ana4|C|Na arquitetura hexagonal, o banco de dados se liga ao negócio por adaptadores.|O negócio fica no centro e não depende da tecnologia das pontas.
+ana4|E|CQRS é uma técnica para juntar escrita e leitura no mesmo modelo.|É o contrário: ele separa o modelo de escrita do modelo de leitura.
+ana5|C|Um campo aceita idade de 18 a 60. Testar 17, 18, 60 e 61 é usar análise de valor-limite.|A técnica testa as bordas do intervalo, onde os erros são comuns.
+ana5|E|O teste de caixa-branca olha só as entradas e as saídas.|Isso é caixa-preta. A caixa-branca olha o código por dentro.
+ana5|C|O teste de aceitação verifica se o usuário aprova o sistema.|É o nível mais próximo da necessidade de quem vai usar.
+ana5|E|O teste de estresse usa a quantidade normal de usuários.|Isso é teste de carga. O estresse passa do limite para ver como o sistema reage.
+ana6|C|A Sprint do Scrum dura no máximo um mês.|Prazos curtos permitem ajustar o rumo com frequência.
+ana6|E|O Kanban exige sprints de duas semanas.|O Kanban trabalha em fluxo contínuo, com limite de trabalho em andamento.
+ana6|C|A programação em par é uma prática do XP.|Duas pessoas trabalham no mesmo código, trocando de papel.
+ana6|E|O Scrum Master define a prioridade dos itens do Product Backlog.|Quem define é o Product Owner. O Scrum Master ajuda o time a usar bem o Scrum.
+des1|C|Uma fila atende primeiro quem chegou primeiro.|É a regra FIFO, como na fila do banco.
+des1|E|A negação de "chove e faz frio" é "não chove e não faz frio".|A negação troca o "e" por "ou": não chove ou não faz frio.
+des1|C|O laço "enquanto" pode não executar nenhuma vez.|Ele testa a condição antes. Se já começar falsa, não entra.
+des1|E|Uma função recursiva dispensa um caso de parada.|Sem caso de parada, ela se chama sem fim até estourar a pilha.
+des2|C|Em Java, uma classe pode implementar várias interfaces.|O limite de uma só vale para a herança de classes.
+des2|E|Uma classe abstrata pode ser criada diretamente com new.|Ela não pode ser instanciada. É preciso uma subclasse concreta.
+des2|C|Na sobrescrita, a subclasse refaz um método herdado com a mesma assinatura.|A versão usada é decidida na execução, conforme o objeto.
+des2|E|Um atributo static tem uma cópia separada em cada objeto.|Ele pertence à classe e é compartilhado por todos os objetos.
+des3|C|O código 403 indica que o acesso não foi permitido.|O servidor entendeu o pedido, mas recusou por falta de permissão.
+des3|E|O método POST é idempotente por definição.|Repetir um POST pode criar registros repetidos. Idempotentes são GET, PUT e DELETE.
+des3|C|Em REST, cada pedido traz as informações necessárias para ser atendido.|É a característica de não guardar estado entre os pedidos.
+des3|E|Toda API REST é obrigada a usar JSON.|JSON é o mais comum, mas outros formatos são possíveis.
+des4|C|O padrão Facade oferece uma entrada simples para um conjunto complexo de classes.|É um padrão estrutural, como a recepção de um prédio.
+des4|E|O Observer é um padrão criacional.|É comportamental: avisa os interessados quando algo muda.
+des4|C|O Strategy permite trocar o algoritmo usado, como diferentes formas de calcular o frete.|Cada cálculo fica em uma classe e pode ser escolhido na execução.
+des4|E|O MVC é um dos 23 padrões do livro do GoF.|O MVC é um padrão de arquitetura e não está entre os 23.
+des5|C|O comando git add prepara as mudanças para o próximo commit.|Ele leva os arquivos para o staging, também chamado de index.
+des5|E|No Git, só o servidor guarda o histórico do projeto.|O Git é distribuído: cada clone tem o histórico.
+des5|C|Na entrega contínua, a publicação em produção depende de uma decisão humana.|Se publicar sozinho depois dos testes, é implantação contínua.
+des5|E|O git revert apaga da história o commit desfeito.|Ele cria um novo commit que desfaz a mudança. A história é preservada.
+des6|C|Uma imagem de contêiner pode dar origem a vários contêineres.|A imagem é o pacote. Cada contêiner é uma execução dela.
+des6|E|É boa prática guardar a senha do banco dentro do código.|Segredos ficam fora do código, em cofre ou configuração protegida.
+des6|C|Se a mensagem pode ser entregue mais de uma vez, o consumidor deve ser idempotente.|Assim, processar de novo não duplica o efeito.
+des6|E|O teste de readiness decide se o contêiner deve ser reiniciado.|Quem indica reinício é o liveness. O readiness diz se já pode receber pedidos.
+bd1|C|Uma tabela com vários telefones na mesma célula fere a 1FN.|A primeira forma normal pede um valor por célula.
+bd1|E|A chave primária pode aceitar valores nulos.|A integridade de entidade proíbe: sem valor não há como identificar a linha.
+bd1|C|Se um atributo depende só de parte da chave composta, a tabela fere a 2FN.|É a dependência parcial, eliminada na segunda forma normal.
+bd1|E|Tupla é o nome da coluna no modelo relacional.|Tupla é a linha. A coluna se chama atributo.
+bd2|C|O comando GRANT concede permissões.|Ele é da família DCL. O REVOKE retira.
+bd2|E|A condição WHERE nota = NULL encontra as linhas sem nota.|Nada é "igual" a nulo. O certo é WHERE nota IS NULL.
+bd2|C|UNION ALL mantém as linhas repetidas.|O UNION simples é que elimina as repetições.
+bd2|E|DELETE sem WHERE apaga a tabela e a sua estrutura.|Apaga todas as linhas, mas a tabela continua. Quem remove a tabela é o DROP.
+bd3|C|O EXPLAIN mostra o plano escolhido para executar a consulta.|Ajuda a entender se o banco vai usar um índice ou ler a tabela toda.
+bd3|E|Criar um índice deixa as inserções mais rápidas.|O índice também precisa ser atualizado, o que torna a escrita mais lenta.
+bd3|C|No PostgreSQL, o VACUUM limpa versões antigas das linhas.|O MVCC guarda versões, e as que ninguém usa mais precisam ser limpas.
+bd3|E|MySQL é um banco de dados, e InnoDB é outro SGBD concorrente.|InnoDB é o motor de armazenamento padrão do próprio MySQL.
+bd4|C|Durabilidade quer dizer que o que foi confirmado permanece, mesmo após uma queda.|O log permite refazer o que já tinha recebido COMMIT.
+bd4|E|No deadlock, as transações terminam mais rápido.|Uma espera pela outra e nenhuma anda. O SGBD precisa cancelar uma delas.
+bd4|C|Vários usuários podem ter bloqueio compartilhado sobre o mesmo dado para leitura.|O bloqueio exclusivo, de escrita, é que não admite companhia.
+bd4|E|ROLLBACK confirma as mudanças da transação.|Ele desfaz. Quem confirma é o COMMIT.
+bd5|C|No esquema estrela, a tabela fato fica no centro.|As dimensões ficam em volta, ligadas ao fato.
+bd5|E|No esquema floco de neve, as dimensões são desnormalizadas em uma só tabela.|Isso é a estrela. No floco, as dimensões são normalizadas em mais tabelas.
+bd5|C|O saldo de uma conta é uma medida semiaditiva.|Pode ser somado entre contas, mas não ao longo dos meses.
+bd5|E|O grão deve ser escolhido depois de todas as medidas.|O grão vem antes das dimensões e dos fatos. Ele diz o que cada linha representa.
+bd6|C|Para restaurar com backup diferencial, bastam o completo e o último diferencial.|Cada diferencial guarda tudo o que mudou desde o completo.
+bd6|E|O backup lógico é uma cópia exata dos arquivos físicos do banco.|O lógico exporta comandos ou dados. A cópia dos arquivos é o físico.
+bd6|C|Um RPO de 15 minutos aceita perder no máximo 15 minutos de dados.|RPO olha para trás: quanto dado se pode perder.
+bd6|E|O backup quente exige desligar o banco.|Quente é com o banco ligado. Desligado é o backup frio.
+bi1|C|Fixar o ano de 2025 em um cubo e analisar o resto é fazer slice.|O slice corta o cubo em um valor de uma dimensão.
+bi1|E|Um data warehouse guarda só os dados do dia atual.|Ele guarda histórico, porque é variável no tempo.
+bi1|C|O data mart atende a uma área específica, como o financeiro.|É um recorte do ambiente de análise para um assunto.
+bi1|E|Um sistema de caixa de supermercado é um exemplo de OLAP.|Registrar vendas é operação do dia a dia, portanto OLTP.
+bi2|C|Unificar "RJ" e "R. Janeiro" em um só código acontece na transformação.|Padronizar e limpar é o "T" do ETL.
+bi2|E|O ETL apaga os dados do sistema de origem depois de extrair.|Ele copia os dados. A origem continua funcionando.
+bi2|C|O CDC captura as mudanças ocorridas na origem.|Muitas vezes ele lê o log do banco para saber o que mudou.
+bi2|E|A staging area é o painel final visto pelos gestores.|É a área temporária onde os dados são preparados.
+bi3|C|Uma tabela que só registra a presença em aula pode ser um fato sem fato.|Não há medida numérica, só o registro de que aconteceu.
+bi3|E|A dimensão junk guarda os dados que devem ser apagados.|Ela reúne indicadores soltos, como sim ou não, em uma só dimensão.
+bi3|C|Usar a mesma dimensão de data como "data do pedido" e "data da entrega" é role-playing.|A dimensão é uma só e faz papéis diferentes.
+bi3|E|O snapshot acumulado cria uma linha nova a cada etapa do processo.|Ele tem uma linha por processo, atualizada conforme as etapas acontecem.
+bi4|C|Subir de 20% para 30% é um aumento de 10 pontos percentuais.|Em termos relativos, o aumento é de 50%.
+bi4|E|Eficiência é gerar impacto real na vida das pessoas.|Isso é efetividade. Eficiência é usar bem os recursos.
+bi4|C|Para mostrar a evolução mês a mês, o gráfico de linhas é uma boa escolha.|A linha deixa clara a passagem do tempo.
+bi4|E|Atingir a meta de atendimentos é prova de economicidade.|Atingir a meta é eficácia. Economicidade olha o gasto sem perder qualidade.
+bi5|C|Prever o valor de um imóvel é uma tarefa de regressão.|A saída é um número.
+bi5|E|O agrupamento precisa de exemplos já rotulados.|Ele junta itens parecidos sem rótulo. É não supervisionado.
+bi5|C|O CRISP-DM permite voltar a etapas anteriores.|O processo é um ciclo: a avaliação pode mostrar que falta preparar melhor os dados.
+bi5|E|Um modelo com overfitting acerta mais nos dados novos do que no treino.|Ele decora o treino e erra nos dados novos.
+seg1|C|O hash ajuda a verificar se um arquivo foi alterado.|Se o conteúdo muda, o resumo muda. Isso apoia a integridade.
+seg1|E|Um ataque que tira o site do ar fere principalmente a confidencialidade.|O serviço deixou de estar acessível: é a disponibilidade.
+seg1|C|O não repúdio impede que o autor negue o que fez.|A assinatura digital é um exemplo de recurso que ajuda nisso.
+seg1|E|Uma câmera que grava uma invasão é um controle corretivo.|Ela percebe e registra: é detectivo. O corretivo conserta depois.
+seg2|C|Digital e senha juntas formam autenticação de dois fatores.|Uma é o que sou, a outra é o que sei: fatores diferentes.
+seg2|E|Autorizar é provar quem a pessoa é.|Isso é autenticar. Autorizar é definir o que ela pode fazer.
+seg2|C|Pelo menor privilégio, cada pessoa recebe só o acesso necessário ao trabalho.|Menos acesso significa menos estrago se a conta for invadida.
+seg2|E|O OAuth 2.0 foi criado para ser um diretório de usuários.|Ele trata de autorização. Consulta a diretório é papel do LDAP.
+seg3|C|Na criptografia simétrica, a mesma chave cifra e decifra.|O desafio é entregar essa chave com segurança para a outra pessoa.
+seg3|E|Para assinar um documento, uso a chave pública do destinatário.|Assino com a minha chave privada. A pública do destinatário serve para sigilo.
+seg3|C|O certificado digital liga uma chave pública a uma identidade.|Quem garante essa ligação é a Autoridade Certificadora.
+seg3|E|Base64 é um método seguro de criptografia.|É só uma codificação. Qualquer pessoa consegue reverter, sem chave.
+seg4|C|O risco que sobra depois dos controles se chama risco residual.|Quase sempre sobra algum, que precisa ser aceito ou tratado de novo.
+seg4|E|O CVE é uma nota de 0 a 10 para a gravidade.|A nota é o CVSS. O CVE identifica uma vulnerabilidade específica.
+seg4|C|Um falso negativo é um problema real que passou sem alarme.|É o mais perigoso, porque ninguém fica sabendo.
+seg4|E|O teste de invasão pode ser feito sem autorização, desde que seja bem-intencionado.|Precisa de autorização e escopo definidos antes. Sem isso, pode ser crime.
+seg5|C|O WAF protege aplicações web contra ataques como injeção de SQL.|Ele analisa o tráfego HTTP, o que o firewall comum não faz a fundo.
+seg5|E|Em uma rede Wi-Fi, o WEP é mais seguro do que o WPA3.|O WEP é antigo e inseguro. Prefira WPA3 ou WPA2.
+seg5|C|No modelo Zero Trust, estar na rede interna não basta para ser confiável.|O acesso é verificado sempre, venha de onde vier.
+seg5|E|O DNSSEC deixa as consultas de DNS secretas.|Ele garante autenticidade e integridade da resposta, mas não sigilo.
+seg6|C|Uma cópia offline ajuda contra ransomware.|O que está desconectado não pode ser criptografado pelo ataque.
+seg6|E|O site frio está pronto para assumir a operação em minutos.|O frio tem só o espaço. O pronto para assumir é o quente.
+seg6|C|Uma réplica em tempo real também copia uma exclusão feita por engano.|Por isso réplica não substitui backup.
+seg6|E|O PRD trata só do atendimento ao público, sem relação com a TI.|O plano de recuperação de desastres cuida justamente de recuperar a TI.
+red1|C|As threads de um mesmo processo compartilham a memória dele.|Cada uma tem a própria pilha, mas os dados do processo são comuns.
+red1|E|A memória cache é maior e mais lenta do que a RAM.|É menor e mais rápida, e fica perto da CPU.
+red1|C|No round-robin, cada processo usa a CPU por um pequeno tempo e passa a vez.|Isso dá resposta equilibrada a vários processos.
+red1|E|O sistema de arquivos padrão das instalações atuais do Windows é o ext4.|O Windows usa NTFS. O ext4 é comum no Linux.
+red2|C|Contêineres no mesmo servidor compartilham o kernel do hospedeiro.|Por isso são mais leves do que máquinas virtuais.
+red2|E|O VirtualBox é um hipervisor do tipo 1.|Ele roda sobre um sistema comum, portanto é do tipo 2.
+red2|C|No Kubernetes, o pod é a menor unidade que se implanta.|Um pod pode ter um ou mais contêineres.
+red2|E|Elasticidade é só a capacidade de crescer, sem diminuir.|Ela inclui diminuir quando a demanda cai.
+red3|C|O TCP abre a conexão com SYN, SYN-ACK e ACK.|É o aperto de mão em três passos.
+red3|E|O ARP descobre o endereço IP a partir do nome do site.|Isso é DNS. O ARP descobre o MAC a partir do IP.
+red3|C|Uma rede /26 tem 62 endereços para máquinas.|São 64 endereços, menos o da rede e o de broadcast.
+red3|E|O endereço 192.168.0.10 é um endereço público na internet.|A faixa 192.168.x.x é privada e usada dentro das redes locais.
+red4|C|VLANs diferentes precisam de roteamento para conversar.|Cada VLAN é uma rede lógica separada.
+red4|E|Entre duas rotas que servem, o roteador escolhe a de prefixo mais curto.|Escolhe a mais específica, com o prefixo mais longo.
+red4|C|O OSPF calcula o menor custo com o algoritmo de Dijkstra.|Ele é um protocolo de estado de enlace.
+red4|E|O STP serve para aumentar a velocidade da internet.|Ele evita laços entre switches.
+red5|C|O RAID 6 suporta a falha de dois discos.|Ele usa dupla paridade e precisa de no mínimo quatro discos.
+red5|E|Quatro discos de 1 TB em RAID 1+0 oferecem 4 TB úteis.|Metade vai para o espelho. Sobram 2 TB.
+red5|C|A SAN entrega blocos, que o servidor enxerga como um disco.|A NAS, diferente dela, entrega arquivos.
+red5|E|A replicação assíncrona garante perda zero de dados.|Ela confirma antes de copiar. Pode perder as últimas gravações.
+red6|C|O registro CNAME cria um apelido para outro nome.|O registro A é que aponta um nome para um IPv4.
+red6|E|A primeira mensagem do DHCP é o Offer.|A ordem é Discover, Offer, Request e Acknowledge.
+red6|C|O SNMPv3 acrescenta autenticação e criptografia.|As versões 1 e 2c usam comunidade em texto claro.
+red6|E|O NTP serve para enviar e-mails de alerta.|O NTP acerta os relógios, o que ajuda a comparar registros.
+red7|C|Se o site abre pelo IP e não pelo nome, o DNS é um bom suspeito.|O servidor responde, mas o nome não está sendo traduzido.
+red7|E|Se o ping não responde, o servidor está com certeza desligado.|O firewall pode bloquear o ICMP com o servidor funcionando.
+red7|C|P95 de 3 segundos quer dizer que 95% dos pedidos levaram até 3 segundos.|O percentil mostra o que a média costuma esconder.
+red7|E|Ao resolver um problema, o melhor é mudar várias coisas ao mesmo tempo.|Uma por vez, para saber o que resolveu.
+gov1|C|O comitê de TI ajuda a priorizar investimentos com as áreas de negócio.|Assim a escolha segue os objetivos do órgão, e não só a visão da TI.
+gov1|E|Governança de TI é responsabilidade só do técnico de suporte.|É papel da alta administração, que responde pelo rumo e pelo resultado.
+gov1|C|Comprar tecnologia sem necessidade do negócio contraria a boa governança.|Governança busca valor, com risco e recursos sob controle.
+gov1|E|A ISO/IEC 38500 é uma linguagem de programação.|É a norma internacional de governança de TI.
+gov2|C|No ITIL 4, a garantia indica que o serviço funciona como combinado.|A utilidade indica que ele serve para a necessidade.
+gov2|E|No COBIT 2019, o domínio DSS cuida da avaliação feita pela alta direção.|DSS é entregar, servir e suportar. A direção está no EDM.
+gov2|C|"Comece onde você está" é um dos princípios do ITIL 4.|A ideia é aproveitar o que já existe antes de criar do zero.
+gov2|E|COBIT e ITIL se excluem: a organização deve escolher só um.|Eles se completam. Um foca governança e controle, o outro serviços.
+gov3|C|Pedir acesso a uma pasta é uma requisição de serviço.|É um pedido normal: nada parou de funcionar.
+gov3|E|Uma solução de contorno elimina a causa do problema.|Ela só alivia o efeito enquanto a causa não é resolvida.
+gov3|C|O acordo entre duas equipes internas é chamado de OLA.|O SLA é o acordo com o cliente.
+gov3|E|A CMDB registra as férias da equipe.|Ela registra os itens de configuração e as relações entre eles.
+gov4|C|O portfólio ajuda a escolher quais projetos fazer.|Ele reúne o que apoia a estratégia e define prioridades.
+gov4|E|Na estrutura funcional, o gerente do projeto tem mais poder do que o chefe da área.|Na funcional o poder é do chefe da área. Na projetizada é do gerente do projeto.
+gov4|C|A EAP divide o trabalho do projeto em partes menores.|Fica mais fácil estimar, distribuir e acompanhar.
+gov4|E|Atender chamados todos os dias é um projeto.|É operação: rotina contínua, sem fim definido.
+gov5|C|Contratar um seguro é uma forma de compartilhar o risco.|Parte do impacto financeiro passa para a seguradora.
+gov5|E|Risco inerente é o que sobra depois dos controles.|Esse é o residual. O inerente existe antes dos controles.
+gov5|C|Na avaliação, o nível do risco é comparado com os critérios definidos.|A comparação mostra se é preciso tratar e com que prioridade.
+gov5|E|Um plano de continuidade pronto não precisa ser testado.|Sem teste e atualização, ele pode falhar na hora em que é necessário.
+ctr1|C|O custo total de propriedade inclui suporte e migração, além da compra.|O barato na compra pode sair caro no uso.
+ctr1|E|O termo de referência vem antes do estudo técnico preliminar.|O ETP vem primeiro e compara soluções. O TR detalha a escolhida.
+ctr1|C|O integrante requisitante representa a área que tem a necessidade.|O técnico cuida da TI, e o administrativo, das regras da contratação.
+ctr1|E|O gerenciamento de riscos acontece só depois da assinatura do contrato.|Ele acompanha todas as fases, desde o planejamento.
+ctr2|C|O fiscal técnico confere a quantidade e a qualidade do que foi entregue.|Os documentos da empresa ficam com o fiscal administrativo.
+ctr2|E|Glosa e multa são a mesma coisa.|Glosa é desconto pelo não entregue. Multa é punição e exige processo com defesa.
+ctr2|C|O recebimento definitivo confirma que o objeto atende ao contrato.|O provisório é uma primeira conferência.
+ctr2|E|Depois do recebimento definitivo, a empresa não responde mais por defeitos.|O recebimento não tira a responsabilidade pela qualidade do que foi entregue.
+ctr3|C|A concorrência pode ser usada para contratar obras.|É a modalidade para obras e para bens e serviços especiais.
+ctr3|E|A Lei 14.133/2021 mantém as modalidades convite e tomada de preços.|As duas acabaram. Entrou o diálogo competitivo.
+ctr3|C|Em regra, a habilitação vem depois do julgamento das propostas.|Assim se conferem primeiro os documentos do vencedor.
+ctr3|E|Contratação direta dispensa qualquer processo ou justificativa.|Dispensa e inexigibilidade exigem processo, justificativa e preço compatível.
+ctr4|C|O MTTR mede o tempo médio para restaurar o serviço.|Quanto menor, mais rápida é a recuperação.
+ctr4|E|Um serviço ficou 432 minutos parado em um mês de 43.200 minutos. A disponibilidade foi de 99,9%.|432 é 1% de 43.200. A disponibilidade foi de 99%.
+ctr4|C|Medir os chamados reabertos ajuda a perceber atendimentos encerrados sem solução.|Só contar encerrados pode premiar quem fecha sem resolver.
+ctr4|E|Uma equipe fez 45 de 50 e outra fez 5 de 10. O resultado conjunto é 70%.|O certo é somar: 50 de 60, cerca de 83,3%. Média de percentuais engana.
+ia1|C|Prever se uma mensagem é spam ou não é classificação.|A saída é uma categoria.
+ia1|E|Quando só 1% dos casos é fraude, acurácia de 99% prova que o modelo é bom.|Dizer sempre "não é fraude" já dá 99%. Olhe também precisão e recall.
+ia1|C|No aprendizado por reforço, o sistema aprende com recompensas e punições.|Ele tenta, recebe um retorno e ajusta as próximas ações.
+ia1|E|O conjunto de teste deve ser usado para treinar o modelo.|O teste fica guardado para a avaliação final, com dados que o modelo não viu.
+ia2|C|Com salários muito altos na amostra, a mediana é melhor do que a média para preencher faltas.|A mediana quase não é afetada por valores extremos.
+ia2|E|Todo outlier é um erro e deve ser apagado.|Pode ser o caso mais importante, como uma fraude. Investigue antes.
+ia2|C|"Baixo, médio e alto" pode virar 1, 2 e 3, porque existe ordem.|É a codificação ordinal. Sem ordem, use one-hot.
+ia2|E|O min-max deixa os dados com média 0 e desvio 1.|Isso é o z-score. O min-max coloca os valores entre 0 e 1.

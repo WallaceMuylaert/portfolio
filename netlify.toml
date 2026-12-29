@@ -20,6 +20,12 @@
   to = "/tributo/"
   status = 301
 
+# Trilha (app de estudos com conta) fica em /trilha/
+[[redirects]]
+  from = "/trilha"
+  to = "/trilha/"
+  status = 301
+
 # Redirect all routes to index.html for client-side routing
 [[redirects]]
   from = "/*"

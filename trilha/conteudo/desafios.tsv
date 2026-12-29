@@ -1,0 +1,174 @@
+por1|E|Se o texto diz "Apesar da chuva, a audiência foi mantida", pode-se inferir que o juiz é rigoroso.|O texto não dá pista nenhuma sobre o juiz. Isso é extrapolar.
+por1|C|Trocar "alguns" por "todos" ao repetir uma ideia do texto torna o item errado.|A troca generaliza e muda o que o texto disse.
+por2|E|Notícia, ata e e-mail são exemplos de tipos textuais.|São gêneros. Os tipos são cinco: narrar, descrever, expor, argumentar e instruir.
+por2|C|Um mesmo texto pode ter trechos narrativos e descritivos e ainda assim ter um tipo predominante.|Os tipos se misturam. A banca quer saber qual predomina.
+por3|C|Todas as palavras proparoxítonas são acentuadas.|É a regra mais simples: médico, sílaba, lâmpada.
+por3|E|Está correta a frase: "A reunião aconteceu a duas semanas".|Tempo passado pede "há": aconteceu há duas semanas.
+por4|C|Em "O aviso é este: não haverá aula", a palavra "este" aponta para algo que ainda vai aparecer.|Isso é catáfora. A anáfora aponta para trás.
+por4|E|"Portanto" e "contudo" podem ser trocados sem mudar o sentido.|"Portanto" conclui. "Contudo" opõe.
+por5|C|Em "Espero que ele estude", o verbo "estude" está no subjuntivo.|Expressa um desejo, e não um fato.
+por5|E|Está correta a frase: "Se eu ver o chefe amanhã, aviso".|O certo é "se eu vir". É o futuro do subjuntivo do verbo ver.
+por6|E|Em "Elas estão meia cansadas", a palavra "meia" está correta.|Aqui é advérbio e não varia: "meio cansadas".
+por6|C|Em "O livro que li é bom", o "que" é pronome relativo.|Dá para trocar por "o qual": o livro o qual li.
+por7|C|"Cheguei cedo, mas não entrei" tem duas orações coordenadas.|Dois verbos e um "mas" ligando partes independentes.
+por7|E|Retirar as vírgulas de "Os alunos, que estudaram, passaram" não muda o sentido.|Sem vírgulas, só passam os que estudaram. Com vírgulas, todos estudaram.
+por8|E|Está correta a frase: "Os documentos do processo, foram entregues".|A vírgula separou o sujeito do verbo.
+por8|C|Travessões podem substituir as duas vírgulas que isolam uma explicação.|Os dois sinais isolam o comentário no meio da frase.
+por9|E|Está correta a frase: "Haviam muitos processos na sala".|Haver no sentido de existir fica no singular: havia muitos processos.
+por9|C|Está correta a frase: "Vendem-se computadores usados".|Computadores são vendidos, então o verbo vai para o plural.
+por10|C|No sentido de ver, o verbo "assistir" pede a preposição "a".|Assisti ao jogo, assisti à aula.
+por10|E|Há crase em "Começou à chover".|Não se usa crase antes de verbo.
+inf1|C|No Windows, Shift + Delete apaga o arquivo sem passar pela Lixeira.|Só Delete manda para a Lixeira.
+inf1|E|No Linux, a permissão 4 significa execução.|4 é leitura, 2 é escrita e 1 é execução.
+inf2|E|Um documento .docx sempre fica idêntico no Word e no Writer.|O Writer abre, mas a aparência pode mudar.
+inf2|C|O Salvamento Automático do Microsoft 365 trabalha com o arquivo na nuvem.|Ele precisa do OneDrive ou do SharePoint.
+inf3|C|Para o sumário automático funcionar, os títulos devem usar estilos.|Texto só em negrito não entra no sumário.
+inf3|E|O Pincel de Formatação copia o texto selecionado para outro lugar.|Ele copia só a aparência, e não o conteúdo.
+inf4|E|O resultado de =2+3*4 é 20.|A multiplicação vem antes: 3 vezes 4, mais 2, dá 14.
+inf4|C|Um filtro esconde linhas, mas não apaga os dados.|Basta limpar o filtro para as linhas voltarem.
+inf5|E|Transição é o movimento de um objeto dentro do slide.|Isso é animação. Transição é a passagem entre slides.
+inf5|C|Shift + F5 inicia a apresentação a partir do slide atual.|Só F5 começa do primeiro.
+inf6|C|O DNS traduz nomes de sites em endereços IP.|Ele funciona como uma agenda de contatos.
+inf6|E|O cadeado no navegador garante que o site é honesto.|Ele indica conexão criptografada. Um site de golpe também pode ter cadeado.
+inf7|C|O cache guarda cópias de arquivos para as páginas abrirem mais rápido.|Já os cookies guardam pequenos dados do site.
+inf7|E|A navegação anônima apaga os arquivos baixados quando a janela é fechada.|Downloads e favoritos continuam no aparelho.
+inf8|C|O SMTP é usado para enviar mensagens.|Para receber, usam-se IMAP ou POP3.
+inf8|E|O nome exibido do remetente prova quem enviou a mensagem.|O nome pode ser falsificado. Confira o endereço e o link.
+inf9|C|Em uma lista de discussão, a mensagem chega a todos os membros.|É a ideia central da lista.
+inf9|E|Conta privada impede que alguém copie a sua publicação.|Um seguidor ainda pode fazer captura de tela.
+inf10|E|No SaaS, o cliente precisa instalar e cuidar do sistema operacional.|No SaaS ele só usa o programa pronto.
+inf10|C|Nuvem híbrida junta dois ou mais modelos, como pública e privada.|É essa combinação que a define.
+adm1|C|No sentido subjetivo, Administração Pública é o conjunto de órgãos, entidades e agentes.|Subjetivo é sujeito: quem faz.
+adm1|E|Os estados brasileiros são soberanos.|Eles são autônomos. Soberana é a República Federativa do Brasil.
+adm2|C|Usar o nome do governador em placa de obra, como promoção pessoal, fere a impessoalidade.|A obra é do Estado, e não da pessoa.
+adm2|E|Autotutela é o poder do juiz de rever os atos da Administração.|Autotutela é a própria Administração revendo os seus atos.
+adm3|E|A desconcentração cria uma nova pessoa jurídica.|Ela cria órgãos na mesma pessoa jurídica. Quem cria entidade é a descentralização.
+adm3|C|A sociedade de economia mista é sempre uma sociedade anônima.|Já a empresa pública pode ter outras formas.
+adm4|C|A função de confiança só pode ser exercida por servidor efetivo.|Já o cargo em comissão pode ser de alguém de fora.
+adm4|E|Exoneração é uma punição aplicada ao servidor.|A punição é a demissão.
+adm5|E|A multa aplicada a uma empresa contratada decorre do poder de polícia.|Há vínculo especial, o contrato. Então é poder disciplinar.
+adm5|C|Transferir um servidor por vingança é desvio de finalidade.|A autoridade tinha competência, mas usou para outro fim.
+adm6|C|A presunção de legitimidade está presente em todos os atos administrativos.|O ato vale até prova em contrário.
+adm6|E|Um ato ilegal deve ser revogado.|Ato ilegal é anulado. Revogar é para ato legal que deixou de ser conveniente.
+adm7|E|O juiz pode controlar a conveniência de um ato administrativo.|Ele olha a legalidade, e não a conveniência.
+adm7|C|O prazo do mandado de segurança é de 120 dias, contados da ciência do ato.|Passou disso, ainda cabem outras ações.
+adm8|E|A vítima precisa provar a culpa do agente para o Estado indenizar.|A responsabilidade é objetiva: basta conduta, dano e nexo.
+adm8|C|O agente responde em ação de regresso só se agiu com dolo ou culpa.|O Estado paga a vítima e depois cobra do agente culpado.
+adm9|C|A PGE-RJ representa o estado nos processos e cobra a dívida ativa.|Ela funciona como o escritório de advocacia do estado.
+adm9|E|O Procurador-Geral do Estado é eleito pela ALERJ.|Ele é nomeado pelo Governador.
+adm10|C|O cargo de Analista de Sistemas e Métodos está no Grupo I, de nível superior.|O Grupo II é de nível médio.
+adm10|E|Passar da classe A para a classe B é progressão.|Mudar de classe é promoção. Progressão muda só o padrão.
+con1|C|A Constituição de 1988 é rígida, porque mudá-la é mais difícil do que mudar uma lei comum.|A emenda exige 3/5, em dois turnos, em cada Casa.
+con1|E|O Presidente da República sanciona as emendas constitucionais.|Emenda não tem sanção nem veto.
+con2|E|A norma de eficácia limitada não produz nenhum efeito antes da lei.|Ela já impede leis contrárias e orienta a interpretação.
+con2|C|O mandado de injunção é usado quando a falta de lei impede alguém de exercer um direito.|Ele resolve o caso concreto.
+con3|E|"Erradicar a pobreza" é fundamento da República.|Tem verbo, então é objetivo fundamental.
+con3|C|A forma de governo do Brasil é a república.|Federação é a forma de Estado. Presidencialismo é o sistema.
+con4|E|Com ordem judicial, a polícia pode entrar na casa a qualquer hora.|Com ordem judicial, só durante o dia.
+con4|C|A lei penal pode voltar no tempo para beneficiar o réu.|Para prejudicar, nunca.
+con5|C|A hora extra vale no mínimo 50% a mais do que a hora normal.|É o piso da Constituição.
+con5|E|Referendo é a consulta feita ao povo antes da criação da lei.|Antes é plebiscito. Referendo vem depois, para confirmar.
+con6|C|Legislar sobre trânsito é competência privativa da União.|Está no art. 22 da Constituição.
+con6|E|A lei federal geral que chega depois revoga a lei estadual contrária.|Ela suspende a eficácia da parte contrária. Não revoga.
+con7|C|No impedimento do Presidente, o Vice substitui. Na vaga, ele sucede.|Impedimento é temporário. Vaga é definitiva.
+con7|E|O crime de responsabilidade do Presidente é julgado pelo STF.|Quem julga é o Senado. O STF julga o crime comum.
+con8|E|O Senado representa o povo, e a Câmara representa os estados.|É o contrário: Câmara, povo. Senado, estados e DF.
+con8|C|Se o Presidente não se manifesta em 15 dias úteis, o projeto está sancionado.|O silêncio vale como sanção.
+con9|C|O controle externo é feito pelo Congresso Nacional, com auxílio do TCU.|Na esfera federal, o titular é o Congresso.
+con9|E|O TCU julga as contas do Presidente da República.|Ele dá parecer. Quem julga é o Congresso.
+con10|E|A Defensoria Pública é órgão do Poder Judiciário.|Ela é função essencial à Justiça, fora do Judiciário.
+con10|C|O presidente do STF preside também o CNJ.|O CNJ cuida da parte administrativa e disciplinar.
+ana1|C|"Emitir um número de protocolo" é um requisito funcional.|Diz o que o sistema faz.
+ana1|E|Verificar é perguntar ao usuário se o sistema atende à necessidade dele.|Isso é validar. Verificar é comparar com a especificação.
+ana2|C|Encapsular é proteger os dados e permitir o uso só por operações.|Quem está de fora não mexe direto nos atributos.
+ana2|E|O ideal é ter baixa coesão e alto acoplamento.|É o contrário: coesão alta e acoplamento baixo.
+ana3|E|UML é uma metodologia de desenvolvimento.|É uma linguagem visual de modelagem.
+ana3|C|Na composição, o losango é cheio e a parte depende do todo.|Na agregação, o losango é vazio.
+ana4|C|No MVC, as regras do negócio ficam no Model.|A View mostra e o Controller recebe a ação.
+ana4|E|Colocar mais servidores iguais é escalar na vertical.|Mais máquinas é horizontal. Vertical é aumentar a mesma máquina.
+ana5|E|Se todos os testes passaram, está provado que o programa não tem defeito.|O teste mostra que existem defeitos, mas não prova que não existem.
+ana5|C|No TDD, o teste é escrito antes do código.|O ciclo é vermelho, verde e refatorar.
+ana6|C|O Product Owner decide as prioridades do Product Backlog.|É a responsabilidade central dele.
+ana6|E|Na Retrospectiva, o time mostra o produto aos interessados.|Isso é a Review. A Retrospectiva olha o jeito de trabalhar.
+des1|E|"Se p então q" é falso sempre que p é falso.|Só é falso quando p é verdadeiro e q é falso.
+des1|C|A busca binária exige que a lista esteja ordenada.|Ela descarta metade da lista a cada passo.
+des2|C|Em Java, um atributo private só é acessado diretamente dentro da própria classe.|De fora, usa-se um método.
+des2|E|Em Java, uma classe pode herdar de várias classes ao mesmo tempo.|Herda de uma só, mas pode implementar várias interfaces.
+des3|C|O CSS cuida da aparência da página.|HTML é a estrutura e JavaScript é o comportamento.
+des3|E|O código 404 indica erro interno do servidor.|404 é recurso não encontrado. O erro interno é 500.
+des4|C|O Singleton garante uma única instância da classe.|É um padrão criacional.
+des4|E|O Adapter avisa vários objetos quando algo muda.|Isso é o Observer. O Adapter liga interfaces diferentes.
+des5|E|O comando git commit envia as mudanças para o servidor remoto.|Ele grava no seu repositório local. Quem envia é o git push.
+des5|C|O git fetch busca as novidades sem alterar o seu trabalho atual.|Já o git pull busca e integra.
+des6|E|Se a tela já valida os dados, o servidor não precisa validar.|A tela pode ser burlada. O servidor sempre valida.
+des6|C|Com uma fila, quem envia não precisa esperar o processamento terminar.|É a comunicação assíncrona.
+bd1|C|A chave estrangeira pode ser nula, se a regra permitir.|Quem nunca pode ser nula é a chave primária.
+bd1|E|A seleção da álgebra relacional escolhe colunas.|Seleção escolhe linhas. Projeção escolhe colunas.
+bd2|E|O HAVING filtra as linhas antes do agrupamento.|Esse é o WHERE. O HAVING filtra os grupos.
+bd2|C|No LEFT JOIN, aparecem todas as linhas da tabela da esquerda.|Onde não há par, a direita vem com nulo.
+bd3|C|O redo serve para refazer mudanças, e o undo para desfazer.|Os dois ajudam na recuperação.
+bd3|E|O banco usa um índice sempre que ele existe.|O otimizador escolhe. Em tabela pequena, ler tudo pode ser melhor.
+bd4|C|Atomicidade quer dizer tudo ou nada.|Se uma parte falha, tudo é desfeito.
+bd4|E|O nível Read committed permite leitura suja.|Ele evita. Quem permite é o Read uncommitted.
+bd5|C|Em "valor recebido por setor", o setor é uma dimensão.|O valor é o fato, aquilo que se mede.
+bd5|E|O SCD tipo 1 guarda todo o histórico das mudanças.|Ele troca o valor e perde o antigo. Quem guarda é o tipo 2.
+bd6|E|RPO é o tempo máximo para o sistema voltar.|Esse é o RTO. O RPO é quanto dado se pode perder.
+bd6|C|Um backup só merece confiança depois de testada a restauração.|Cópia que não restaura não serve.
+bi1|C|O OLTP cuida das transações do dia a dia.|O OLAP cuida da análise.
+bi1|E|Passar de "por mês" para "por ano" é drill-down.|Isso é resumir: roll-up. Drill-down detalha.
+bi2|E|No ETL, os dados são carregados no destino antes de serem transformados.|Essa ordem é a do ELT.
+bi2|C|A carga incremental traz só o que mudou.|A completa traz tudo de novo.
+bi3|C|O fato transacional guarda uma linha por evento.|O snapshot periódico guarda uma foto por período.
+bi3|E|A chave substituta é o CPF do cliente.|Ela é um número criado no DW, sem significado no negócio.
+bi4|E|Todo indicador é um KPI.|KPI é só o indicador ligado a um objetivo importante.
+bi4|C|Quando há um valor muito extremo, a mediana costuma representar melhor do que a média.|O extremo puxa a média, mas mexe pouco na mediana.
+bi5|C|Prever se uma compra é fraude ou não é uma tarefa de classificação.|A saída é uma categoria.
+bi5|E|Se quem compra A costuma comprar B, então A causa B.|Associação não prova causa.
+seg1|C|O vazamento de uma lista de clientes fere a confidencialidade.|Quem não podia ver, viu.
+seg1|E|Autenticidade é uma das três letras da sigla CID.|CID é confidencialidade, integridade e disponibilidade.
+seg2|E|Senha mais PIN é autenticação de múltiplos fatores.|Os dois são algo que se sabe. É preciso misturar fatores.
+seg2|C|No RBAC, o acesso depende do papel da pessoa na organização.|R de role, que é papel.
+seg3|C|Para enviar uma mensagem secreta a Bia, uso a chave pública dela.|Só a chave privada de Bia abre.
+seg3|E|É possível recuperar a senha original a partir do hash dela.|O hash não volta ao original. O atacante só consegue tentar adivinhar.
+seg4|C|Uma porta destrancada é uma vulnerabilidade.|É a fraqueza. O ladrão é a ameaça.
+seg4|E|Contratar um seguro é um exemplo de evitar o risco.|É compartilhar ou transferir. Evitar é deixar de fazer a atividade.
+seg5|C|A DMZ é uma área intermediária para serviços públicos, como o site.|Ela separa a internet da rede interna.
+seg5|E|O IDS fica no caminho e bloqueia o ataque.|Quem bloqueia é o IPS. O IDS detecta e avisa.
+seg6|E|RAID substitui o backup.|Ele protege contra falha de disco, e não contra exclusão ou ransomware.
+seg6|C|A BIA ajuda a descobrir quais processos são críticos.|É a análise de impacto no negócio.
+red1|C|A memória RAM perde o conteúdo quando o computador é desligado.|Por isso é chamada de volátil.
+red1|E|Um page fault sempre indica defeito no computador.|É normal: a página pedida só não estava na RAM.
+red2|C|O hipervisor tipo 1 roda direto no hardware.|O tipo 2 roda sobre um sistema comum.
+red2|E|No serverless, não existe servidor nenhum.|Existe, mas quem cuida dele é o provedor.
+red3|E|O UDP garante a entrega e a ordem dos dados.|Quem garante é o TCP. O UDP é leve e não confirma.
+red3|C|O HTTPS usa, por padrão, a porta 443.|O HTTP usa a 80.
+red4|E|O switch de camada 2 decide o caminho pelo endereço IP.|Ele usa o MAC. Quem usa o IP é o roteador.
+red4|C|O BGP é usado entre sistemas autônomos.|É o protocolo de rotas da internet.
+red5|C|A NAS entrega arquivos pela rede.|A SAN entrega blocos.
+red5|E|O RAID 0 continua funcionando se um disco falhar.|Ele não tem proteção. Perdeu um disco, perdeu tudo.
+red6|C|No SNMP, o agente fica no equipamento e responde ao gerente.|E pode avisar sozinho, com o trap.
+red6|E|O registro MX do DNS indica um endereço IPv6.|MX é do e-mail. O IPv6 fica no AAAA.
+red7|E|Jitter é a quantidade de pacotes perdidos.|Jitter é a variação da demora.
+red7|C|Um computador com endereço 169.254.x.x provavelmente não recebeu IP do DHCP.|É o endereço que a máquina dá a si mesma nesse caso.
+gov1|C|Avaliar, direcionar e monitorar são tarefas da governança.|A gestão planeja, constrói e executa.
+gov1|E|O PDTIC é uma lista de computadores a comprar.|É o plano diretor, com necessidades, metas, ações e orçamento.
+gov2|E|O ITIL 4 é formado por 34 processos.|São 34 práticas. Processos eram da versão 3.
+gov2|C|No COBIT 2019, o domínio EDM é o de governança.|Os outros quatro são de gestão.
+gov3|C|O objetivo diante de um incidente é restaurar o serviço rápido.|Investigar a causa é tratar o problema.
+gov3|E|A prioridade de um incidente depende só da ordem de chegada.|Ela vem do impacto mais a urgência.
+gov4|E|Um projeto precisa durar menos de um ano.|Ele é temporário, mas pode durar vários anos.
+gov4|C|Um atraso no caminho crítico atrasa o projeto.|É a sequência que define a duração total.
+gov5|C|Risco pode ser também uma oportunidade.|Para a ISO 31000, é o efeito da incerteza sobre os objetivos.
+gov5|E|O RTO pode ser maior do que o tempo máximo tolerável de parada.|Se for maior, o processo volta tarde demais.
+ctr1|E|O planejamento da contratação deve começar pela escolha da marca.|Começa pela necessidade.
+ctr1|C|O ETP compara soluções e conclui se a contratação é viável.|O termo de referência vem depois e detalha o objeto.
+ctr2|E|O preposto é o servidor que representa o órgão público.|Ele representa a empresa contratada.
+ctr2|C|A glosa é o desconto pelo que não foi entregue como combinado.|Ela não é uma multa.
+ctr3|C|O pregão serve para bens e serviços comuns.|Obras e objetos especiais vão para a concorrência.
+ctr3|E|Quando existe só um fornecedor possível, o caso é de dispensa.|Competição impossível é inexigibilidade.
+ctr4|C|Se a meta é 99,9% em um mês de 30 dias, o máximo parado é de 43,2 minutos.|São 43.200 minutos no mês, e 0,1% disso.
+ctr4|E|Se o sistema não mediu nada, a disponibilidade foi de 100%.|Falta de dado não é o mesmo que falta de falha.
+ia1|C|Deep learning é uma parte do aprendizado de máquina.|E o aprendizado de máquina é uma parte da IA.
+ia1|E|Um modelo com overfitting vai mal no treino e bem nos dados novos.|É o contrário: ótimo no treino, ruim no novo.
+ia2|E|Se duas variáveis têm correlação alta, uma causa a outra.|Correlação não é causa.
+ia2|C|A média usada para padronizar os dados deve ser calculada só no treino.|Usar o teste vaza informação para o modelo.

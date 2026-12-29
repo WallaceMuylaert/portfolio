@@ -1,0 +1,478 @@
+@ana1
+# O que é um requisito
+É algo que o sistema precisa ter ou fazer. Dois tipos:
+- *Funcional*: o que ele FAZ. "Emitir um número de protocolo."
+- *Não funcional*: COMO ele se comporta. "Responder em até 2 segundos", segurança, disponibilidade.
+Regra de negócio vem da organização: "só o titular pode cancelar".
+# As etapas
+- *Elicitar*: descobrir, com entrevista, observação, questionário, workshop, protótipo.
+- *Analisar*: organizar e resolver conflitos.
+- *Especificar*: escrever.
+- *Validar*: conferir com o usuário.
+- *Gerenciar*: controlar mudanças.
+# Um bom requisito
+É claro, completo, sem contradição e *testável*.
+> Ruim: "o sistema deve ser rápido". Bom: "95% das consultas em até 2 segundos".
+MoSCoW prioriza: Must (essencial), Should (importante), Could (desejável), Won't (não agora).
+# Verificar ou validar
+- *Verificação*: fizemos certo, conforme a especificação?
+- *Validação*: fizemos a coisa certa para o usuário?
+- *Rastreabilidade*: liga cada requisito à origem, ao código e ao teste.
+? "O sistema deve funcionar 24 horas por dia" é funcional? | Não. É não funcional, de disponibilidade.
+@ana2
+# Classe e objeto
+- *Classe* é o molde. *Objeto* é o que sai do molde.
+> Classe: Requerimento. Objeto: o requerimento nº 101, com data e situação.
+Objeto tem identidade, estado (atributos) e comportamento (operações).
+# Os pilares
+- *Abstração*: ficar só com o que importa.
+- *Encapsulamento*: proteger os dados e usar por operações.
+- *Herança*: classe filha recebe da mãe. É a relação "é um".
+- *Polimorfismo*: a mesma mensagem, respostas diferentes.
+# Análise ou projeto
+- *Análise*: entende o problema, sem pensar em tecnologia.
+- *Projeto*: define como construir.
+Para achar classes, procure os substantivos do cenário e pergunte: quem sabe? quem faz? O cartão *CRC* registra Classe, Responsabilidade e Colaboradores.
+# Qualidade
+- *Coesão alta*: cada classe cuida de um assunto só.
+- *Acoplamento baixo*: classes dependem pouco umas das outras.
+! Coesão alta e acoplamento baixo. A banca inverte.
+? Uma classe que calcula imposto, envia e-mail e imprime tem alta coesão? | Não, tem baixa coesão. Faz coisas sem relação.
+@ana3
+# O que é UML
+Linguagem visual para modelar sistemas. *Não* é metodologia nem linguagem de programação. Tem 14 diagramas em dois grupos.
+# Estrutura e comportamento
+- *Estruturais*: classes, objetos, componentes, implantação, pacotes, estrutura composta, perfis.
+- *Comportamentais*: casos de uso, atividades, máquina de estados e os quatro de interação: sequência, comunicação, tempo e visão geral.
+! Sequência destaca a *ordem no tempo*. Comunicação destaca os *vínculos* entre participantes.
+# Casos de uso
+- *Ator*: quem usa, pessoa ou sistema.
+- *include*: sempre acontece. A seta vai do base para o incluído.
+- *extend*: acontece em certas condições. A seta vai do extensor para o base.
+> Sacar inclui "validar senha". "Imprimir recibo" estende sacar.
+# Diagrama de classes
+- Associação: linha simples.
+- *Agregação*: losango vazio, a parte vive sem o todo.
+- *Composição*: losango cheio, a parte depende do todo.
+- Herança: seta de triângulo vazio, apontando para a mãe.
+- 0..* quer dizer nenhum ou vários.
+Visibilidade: + pública, - privada, # protegida.
+? Pedido e itens do pedido: agregação ou composição? | Composição, porque o item não faz sentido sem o pedido.
+@ana4
+# O que é arquitetura
+São as grandes decisões: quais partes existem, como conversam e como atendem a qualidades (desempenho, segurança, disponibilidade).
+# Estilos principais
+- *Camadas*: apresentação, negócio e dados.
+- *Cliente-servidor*: um pede, outro responde.
+- *MVC*: Model (dados e regras), View (tela), Controller (recebe a ação).
+- *Hexagonal*: o negócio no centro, tecnologia nas pontas, por portas e adaptadores.
+- *Eventos*: um publica, outros reagem.
+# Monólito ou microsserviços
+- *Monólito*: tudo implantado junto. Simples de começar.
+- *Microsserviços*: partes independentes, cada uma cuida dos seus dados. Dão autonomia, mas são mais difíceis de operar.
+! Microsserviço não é sempre melhor. É uma troca.
+# Resiliência
+- *Timeout*: limite de espera.
+- *Retry*: tentar de novo.
+- *Circuit breaker*: para de chamar um serviço que está falhando.
+Escala *vertical* aumenta a máquina. Escala *horizontal* coloca mais máquinas.
+*CQRS* separa escrita e leitura.
+? No MVC, onde fica a regra "pedido cancelado não pode ser enviado"? | No Model.
+@ana5
+# Para que testar
+Testar mostra que *existem* defeitos. Não prova que não existem.
+- *Erro* humano gera *defeito* no código, que pode causar *falha* na execução.
+# Níveis
+- *Unidade*: uma parte pequena.
+- *Integração*: partes juntas.
+- *Sistema*: tudo.
+- *Aceitação*: o usuário aprova.
+# Caixa-preta e caixa-branca
+- *Preta*: olha só entrada e saída. Partição de equivalência, valor-limite, tabela de decisão.
+- *Branca*: olha o código. Cobertura de instruções e de desvios.
+> Arquivo de 1 a 10 MB. Valores-limite: 0, 1, 10 e 11.
+# Termos que caem
+- *Reteste*: conferir se o defeito foi corrigido.
+- *Regressão*: conferir se a mudança estragou outra coisa.
+- *Carga*: uso esperado. *Estresse*: acima do limite.
+- *TDD*: escreve o teste antes. Vermelho, verde, refatorar.
+- *BDD*: cenários em linguagem comum: Dado, Quando, Então.
+! 100% de cobertura não garante software sem defeito.
+? Corrigi um erro no login e testei de novo o cadastro. Que teste é esse? | Regressão.
+@ana6
+# Jeitos de desenvolver
+- *Cascata*: uma fase depois da outra. Bom quando tudo é conhecido.
+- *Iterativo*: melhora em ciclos. *Incremental*: entrega em pedaços.
+- *Espiral*: foco em riscos.
+- *RUP*: concepção, elaboração, construção e transição.
+# Scrum: quem
+- *Product Owner*: decide prioridades do Product Backlog.
+- *Scrum Master*: ajuda o time a usar bem o Scrum.
+- *Developers*: constroem.
+# Scrum: quando
+A *Sprint* dura até 1 mês. Dentro dela, com limites para um mês:
+- Planning: até 8 h. Daily: 15 min. Review: até 4 h, mostra o produto. Retrospective: até 3 h, melhora o time.
+Artefatos: Product Backlog, Sprint Backlog e Incremento.
+! Review olha o *produto*. Retrospectiva olha o *processo*.
+# Outros
+- *XP*: programação em par, TDD, integração contínua.
+- *Kanban*: quadro visual e limite de trabalho em andamento (WIP). Não tem sprint obrigatória.
+- *DevOps*: aproxima desenvolvimento e operação.
+- CMMI vai do nível 1 ao 5. MPS.BR vai de G até A.
+? Quem pode cancelar uma Sprint? | Só o Product Owner.
+@des1
+# Os três blocos
+Todo algoritmo combina:
+- *Sequência*: um passo depois do outro.
+- *Seleção*: se... então... senão.
+- *Repetição*: enquanto, repita, para.
+! "Enquanto" testa antes e pode rodar zero vezes. "Repita até" testa depois e roda pelo menos uma.
+# Lógica
+- *E*: só é verdade se os dois forem.
+- *OU*: basta um.
+- *Se p então q*: só é falso quando p é verdadeiro e q é falso.
+- Negar "A e B" dá "não A ou não B".
+# Estruturas
+- *Vetor*: acesso direto pela posição. Com índice a partir de 0, o último é n-1.
+- *Pilha*: último a entrar, primeiro a sair (LIFO).
+- *Fila*: primeiro a entrar, primeiro a sair (FIFO).
+- *Recursão*: a função chama a si mesma e precisa de caso de parada.
+# Busca, ordem e custo
+- Busca linear: O(n). *Busca binária*: O(log n), mas exige lista *ordenada*.
+- Bubble, insertion e selection: O(n²) no pior caso.
+- Merge sort: O(n log n) sempre. Quicksort: O(n log n) em média, O(n²) no pior caso.
+? Pilha recebe 1, 2, 3. Qual sai primeiro? | O 3, que foi o último a entrar.
+@des2
+# Do molde ao objeto
+> Aluno a = new Aluno("Ana");
+"Aluno" é a classe, "a" é a referência, e *new* cria o objeto chamando o *construtor*. O construtor tem o nome da classe e não declara retorno.
+# Visibilidade em Java
+- *private*: só a classe.
+- sem palavra: o mesmo pacote.
+- *protected*: pacote e subclasses.
+- *public*: todos.
+Encapsular é deixar o dado privado e oferecer métodos que validam.
+# Sobrescrita e sobrecarga
+- *Sobrescrita* (override): a filha refaz o método da mãe, com a mesma assinatura. Decide na *execução*.
+- *Sobrecarga* (overload): mesmo nome, parâmetros diferentes. Decide na *compilação*.
+! Sobrescrever é escrever por cima. Sobrecarregar é ter várias versões.
+# Interface e abstrata
+- *Classe abstrata*: não pode ser instanciada e pode ter atributos e métodos prontos.
+- *Interface*: um contrato. Em Java, a classe implementa várias interfaces, mas herda de uma classe só.
+- *static*: pertence à classe, não ao objeto.
+- *final*: não muda, não é sobrescrito, não é herdado.
+? soma(int, int) e soma(double, double) na mesma classe: o que é? | Sobrecarga.
+@des3
+# Os três da página
+- *HTML*: estrutura. *CSS*: aparência. *JavaScript*: comportamento.
+No CSS, o seletor de id (#) vence o de classe (.), que vence o de elemento.
+# Métodos HTTP
+- *GET*: buscar. *POST*: criar ou processar. *PUT*: substituir. *PATCH*: mudar uma parte. *DELETE*: apagar.
+- *Seguro*: não pede mudança (GET, HEAD).
+- *Idempotente*: repetir tem o mesmo efeito (GET, PUT, DELETE). POST, em regra, não é.
+# Códigos de resposta
+- 2xx deu certo: 200, 201 criado, 204 sem conteúdo.
+- 3xx redirecionou.
+- 4xx erro do cliente: 400 pedido ruim, *401* não autenticado, *403* sem permissão, 404 não encontrado.
+- 5xx erro do servidor: 500, 503.
+! 401 é "quem é você?". 403 é "sei quem você é, mas não pode".
+# REST
+- Recursos com endereço próprio: GET /protocolos/42.
+- *Sem estado*: cada pedido traz tudo o que precisa.
+- JSON é comum, mas não é obrigatório.
+- *CORS* é o servidor autorizando outra origem no navegador.
+? Mandar o mesmo PUT três vezes cria três registros? | Não. PUT é idempotente: o resultado final é o mesmo.
+@des4
+# O que são
+Soluções conhecidas para problemas que se repetem. O livro clássico (GoF) tem *23*, em três grupos:
+- *Criacionais* (5): como criar.
+- *Estruturais* (7): como montar.
+- *Comportamentais* (11): como conversar.
+# Criacionais
+- *Singleton*: uma instância só.
+- *Factory Method*: a subclasse decide o que criar.
+- *Abstract Factory*: cria famílias de objetos.
+- *Builder*: monta por partes. *Prototype*: copia.
+# Estruturais
+- *Adapter*: tomada adaptadora entre interfaces.
+- *Facade*: entrada simples para algo complexo.
+- *Decorator*: acrescenta função sem mudar a classe.
+- *Proxy*: representante que controla o acesso.
+- *Composite*: árvore de parte e todo. E ainda Bridge e Flyweight.
+# Comportamentais
+- *Observer*: avisa os interessados quando algo muda.
+- *Strategy*: troca o algoritmo.
+- *State*: muda o comportamento conforme o estado.
+- *Command*: transforma um pedido em objeto.
+- *Template Method*: esqueleto fixo, passos variáveis.
+! MVC, DAO e Repository não estão entre os 23 do GoF.
+? Várias telas precisam atualizar quando um dado muda. Qual padrão? | Observer.
+@des5
+# Para que serve
+Guardar a história do código e permitir trabalho em equipe. O Git é *distribuído*: cada pessoa tem o histórico na própria máquina.
+# As três áreas
+- *Working tree*: seus arquivos.
+- *Staging* (index): o que vai no próximo commit.
+- *Repositório*: os commits.
+> git add leva para o staging. git commit grava. git push envia.
+# Comandos parecidos
+- *fetch*: busca, sem mexer no seu trabalho. *pull*: busca e integra.
+- *merge*: junta e preserva a história. *rebase*: reaplica os commits sobre outra base e muda a história.
+- *revert*: cria um commit que desfaz. *reset*: move o branch para trás.
+! Não faça rebase nem reset em história já compartilhada.
+# CI e CD
+- *Integração contínua*: juntar código com frequência e testar automaticamente.
+- *Entrega contínua*: sempre pronto para publicar, com decisão humana.
+- *Implantação contínua*: publica sozinho se passar nos testes.
+? Qual comando desfaz um commit já publicado sem apagar a história? | git revert.
+@des6
+# Partes de uma aplicação
+- *Apresentação*: tela.
+- *Aplicação*: coordena o caso de uso.
+- *Domínio*: regras do negócio.
+- *Infraestrutura*: banco, fila, e-mail.
+! A regra precisa ser validada no *servidor*, mesmo que a tela já valide.
+# Síncrono e assíncrono
+- *Síncrono*: chama e espera, como em uma API HTTP.
+- *Assíncrono*: deixa a mensagem em uma fila e segue. Quem recebe processa depois.
+Fila divide trabalho entre consumidores. *Tópico* (publicação e assinatura) avisa todos os assinantes.
+# Mensagem repetida
+- No máximo uma vez: pode perder.
+- *Pelo menos uma vez*: pode repetir. Por isso o consumidor deve ser *idempotente*, ou seja, repetir sem efeito duplicado.
+Em sistemas divididos, a *saga* faz passos locais e desfaz com compensações.
+# Contêiner e operação
+- *Imagem* é o pacote. *Contêiner* é a imagem rodando.
+- *Liveness*: está vivo? Se não, reinicia. *Readiness*: pode receber pedidos?
+- Observabilidade: *logs*, *métricas* e *rastros*.
+- Senhas e chaves não ficam no código.
+? O serviço de e-mail caiu. Com fila, o cadastro para? | Não. A mensagem fica guardada e é enviada quando ele voltar.
+@bd1
+# Vocabulário
+- *Relação* é a tabela. *Tupla* é a linha. *Atributo* é a coluna. *Domínio* são os valores permitidos.
+# Chaves
+- *Superchave*: identifica a linha, mesmo com atributos sobrando.
+- *Candidata*: superchave mínima.
+- *Primária*: a candidata escolhida. Não aceita nulo.
+- *Estrangeira*: aponta para a chave de outra tabela. Pode ser nula, se permitido.
+! Integridade de entidade: chave primária sem nulo. Integridade referencial: a estrangeira aponta para algo que existe.
+# Formas normais
+- *1FN*: um valor por célula, sem listas.
+- *2FN*: nada depende só de *parte* da chave composta.
+- *3FN*: nada depende de atributo que não é chave (sem transitividade).
+- *FNBC*: todo determinante é superchave.
+> Tabela com CEP e cidade: cidade depende do CEP, e não da chave. Fere a 3FN.
+# Álgebra relacional
+- *Seleção* (σ): escolhe linhas. *Projeção* (π): escolhe colunas.
+- *Junção*: combina tabelas.
+Normalizar reduz repetição e erros de atualização, mas pode exigir mais junções.
+? Tabela com chave simples e na 1FN já está na 2FN? | Sim. Sem chave composta, não há dependência parcial.
+@bd2
+# Famílias de comandos
+- *DDL*: estrutura. CREATE, ALTER, DROP.
+- *DML*: dados. INSERT, UPDATE, DELETE.
+- *DCL*: permissões. GRANT, REVOKE.
+- *TCL*: transação. COMMIT, ROLLBACK.
+# A consulta
+> SELECT setor, COUNT(*) FROM processo WHERE status='ABERTO' GROUP BY setor HAVING COUNT(*)>5 ORDER BY setor;
+Ordem lógica: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY.
+! WHERE filtra *linhas*, antes de agrupar. HAVING filtra *grupos*, depois.
+# JOIN
+- *INNER*: só o que combina.
+- *LEFT*: tudo da esquerda, com nulo onde não há par.
+- *RIGHT*: tudo da direita. *FULL*: tudo dos dois lados.
+UNION tira repetidos. UNION ALL mantém.
+# Nulo e contagem
+- Nulo não é zero nem vazio. Use *IS NULL*, nunca = NULL.
+- COUNT(*) conta linhas. COUNT(coluna) ignora nulos.
+- LIKE 'A%': começa com A. O _ vale um caractere.
+- DELETE sem WHERE apaga todas as linhas, mas a tabela continua. DROP remove a tabela.
+? Quero setores com mais de 10 processos. WHERE ou HAVING? | HAVING, porque o filtro é sobre a contagem do grupo.
+@bd3
+# O que faz um SGBD
+É o programa que cuida do banco: guarda, protege, controla acesso simultâneo e recupera após falha. Oracle, MySQL, PostgreSQL e SQL Server são exemplos.
+- *Banco*: os dados. *SGBD*: o programa.
+- *Catálogo* (dicionário): dados sobre os dados, os metadados.
+# Oracle em três ideias
+- *Instância*: memória e processos. *Banco*: arquivos no disco.
+- *SGA*: memória compartilhada. *PGA*: memória de cada processo.
+- *Redo*: refaz. *Undo*: desfaz e mantém a visão antiga.
+Organização: tablespace, segmento, extensão, bloco.
+# MySQL e PostgreSQL
+- MySQL escolhe o *motor* da tabela. O padrão, InnoDB, tem transações e guarda os dados na ordem da chave primária.
+- PostgreSQL guarda versões das linhas (MVCC), e o *VACUUM* limpa as antigas.
+# Índice
+Funciona como o índice de um livro: acelera a busca, mas ocupa espaço e deixa a escrita mais lenta.
+- O *otimizador* escolhe o plano. *EXPLAIN* mostra esse plano.
+! Índice não é usado sempre. Em tabela pequena, ler tudo pode ser mais barato.
+- Replicação não substitui backup: um apagão de dados também se replica.
+? Mais índices sempre deixam o banco mais rápido? | Não. Cada índice também precisa ser atualizado nas escritas.
+@bd4
+# Transação
+É um conjunto de operações que vale por inteiro ou não vale.
+> Transferir R$ 100: tirar de uma conta e pôr na outra. Metade não serve.
+# ACID
+- *Atomicidade*: tudo ou nada.
+- *Consistência*: respeita as regras.
+- *Isolamento*: uma não atrapalha a outra.
+- *Durabilidade*: confirmado, fica.
+COMMIT confirma, ROLLBACK desfaz, SAVEPOINT marca um ponto de volta.
+# Problemas e isolamento
+- *Leitura suja*: ler o que ainda não foi confirmado.
+- *Não repetível*: reler e achar valor diferente.
+- *Fantasma*: aparecem linhas novas.
+Níveis no padrão SQL:
+- Read uncommitted: permite os três.
+- Read committed: evita a suja.
+- Repeatable read: evita também a não repetível.
+- Serializable: evita todos.
+# Bloqueios
+- *Compartilhado* (S): vários leem. *Exclusivo* (X): um escreve.
+- *2PL*: fase de pegar bloqueios e fase de soltar. Garante serialização, mas pode dar deadlock.
+- *Deadlock*: A espera B, e B espera A. O SGBD cancela uma.
+- *MVCC*: cada um lê uma versão, então leitura e escrita se atrapalham menos.
+? Falta de luz logo após o COMMIT. Os dados somem? | Não. A durabilidade garante, com ajuda do log.
+@bd5
+# Para que serve
+Organizar dados para *análise*, e não para o dia a dia.
+- *Fato*: o que se mede. Valor, quantidade.
+- *Dimensão*: por onde se olha. Tempo, setor, cliente.
+> "Valor recebido por mês e por setor": valor é fato, mês e setor são dimensões.
+# Grão
+É o que cada linha do fato representa. *Decida primeiro.*
+Ordem de Kimball: processo, grão, dimensões, fatos.
+# Estrela e floco
+- *Estrela*: fato no centro, dimensões simples e desnormalizadas.
+- *Floco de neve*: dimensões normalizadas em mais tabelas.
+- *Constelação*: vários fatos dividem dimensões.
+Dimensão *conformada* é a mesma em vários fatos.
+# Somar e guardar história
+- *Aditiva*: soma em tudo (valor). *Semiaditiva*: não soma no tempo (saldo). *Não aditiva*: não soma (percentual).
+Mudança em dimensão (SCD):
+- Tipo 1: troca o valor e perde a história.
+- *Tipo 2*: cria nova linha e guarda a história.
+- Tipo 3: guarda o anterior em outra coluna.
+? Posso somar o saldo de janeiro com o de fevereiro? | Não. Saldo é semiaditivo no tempo.
+@bd6
+# Dois números
+- *RPO*: quanto dado posso perder. Olha para trás.
+- *RTO*: em quanto tempo preciso voltar. Olha para a frente.
+> RPO de 1 hora pede cópia ou log pelo menos a cada hora.
+# Tipos de cópia
+- *Completa*: tudo.
+- *Diferencial*: tudo o que mudou desde a *completa*.
+- *Incremental*: o que mudou desde o *último backup*.
+! Restaurar diferencial: completa mais a última. Restaurar incremental: completa mais todas, em ordem.
+# Lógico, físico e log
+- *Lógico*: comandos ou dados exportados (dump). Portável.
+- *Físico*: os arquivos do banco. Mais rápido em bases grandes.
+- *Restore* traz a cópia. *Recovery* aplica os logs.
+- *PITR*: volta a um instante exato, com backup físico e logs.
+Quente (online) é com o banco ligado. Frio, desligado.
+# Boas práticas
+- Regra 3-2-1: três cópias, dois meios, uma fora do local.
+- *Teste a restauração.* Backup nunca testado é só esperança.
+- Guarde as chaves de criptografia em separado.
+? Completa no domingo e incrementais todo dia. Falhou na quarta à noite, depois do backup. O que restaurar? | A de domingo e as de segunda, terça e quarta, nessa ordem.
+@bi1
+# BI
+Business Intelligence transforma dados em informação para decidir. O caminho: sistemas de origem, ETL, data warehouse, OLAP e painéis.
+# OLTP ou OLAP
+- *OLTP*: operação do dia a dia. Muitas transações pequenas, dados atuais.
+- *OLAP*: análise. Consultas grandes, dados históricos.
+# Data warehouse (Inmon)
+- *Orientado a assunto*, *integrado*, *não volátil* e *variável no tempo*.
+! Não volátil: em regra, os dados entram e são consultados, sem alteração constante.
+*Data mart* é um recorte para uma área.
+- *Inmon*: começa pelo DW corporativo (de cima para baixo).
+- *Kimball*: começa por processos, com dimensões conformadas (de baixo para cima).
+# Navegar no cubo
+- *Drill-down*: mais detalhe. Ano para mês.
+- *Roll-up* (drill-up): mais resumo.
+- *Slice*: fixa um valor de uma dimensão. *Dice*: corta em várias.
+- *Pivot*: gira linhas e colunas.
+ROLAP usa banco relacional, MOLAP usa cubo e HOLAP mistura.
+? Sair de "vendas por ano" para "vendas por mês" é o quê? | Drill-down.
+@bi2
+# As letras
+- *E*xtrair: buscar na origem.
+- *T*ransformar: limpar, padronizar, juntar.
+- *L*oad: carregar no destino.
+# ETL ou ELT
+- *ETL*: transforma *antes* de carregar.
+- *ELT*: carrega primeiro e transforma *dentro* do destino, que precisa ter força, como na nuvem.
+A *staging area* é a área temporária de preparação.
+# Carga
+- *Completa*: tudo de novo.
+- *Incremental*: só o que mudou.
+- *CDC*: captura as mudanças, muitas vezes pelo log do banco.
+- *Watermark*: marca até onde já li.
+# Qualidade
+- Tratar repetidos, nulos, formatos e códigos diferentes. Ex.: "RJ", "Rio" e "R. Janeiro" viram um só.
+- Processo *idempotente*: rodar de novo não duplica.
+- Rejeitados devem ser registrados, e não sumir.
+- *Lote* processa de tempos em tempos. *Streaming* processa continuamente.
+! ETL não apaga os dados da origem. Ele copia.
+? Carreguei os dados brutos no destino e transformei lá. ETL ou ELT? | ELT.
+@bi3
+# O básico
+- *Fato*: números de um acontecimento, com chaves para as dimensões.
+- *Dimensão*: contexto. Quem, quando, onde.
+- *Grão*: o que uma linha do fato significa.
+# Três tipos de fato
+- *Transacional*: uma linha por evento.
+- *Snapshot periódico*: uma foto a cada período, como o saldo do mês.
+- *Snapshot acumulado*: uma linha por processo, atualizada a cada etapa.
+*Fato sem fato* não tem medida, só registra que aconteceu, como a presença em aula.
+# Dimensões especiais
+- *Role-playing*: a mesma dimensão com papéis diferentes, como data do pedido e data da entrega.
+- *Junk*: junta indicadores soltos, como sim ou não.
+- *Degenerada*: fica no próprio fato, como o número da nota.
+- *Conformada*: compartilhada entre fatos.
+- *Ponte*: resolve muitos para muitos.
+# Chaves e cuidados
+A *chave substituta* é um número criado no DW, sem significado, que ajuda a guardar histórico.
+! Não junte dois fatos direto: as linhas se multiplicam. Some cada um antes e junte pela dimensão conformada.
+? O número da nota fiscal guardado no fato é que tipo de dimensão? | Degenerada.
+@bi4
+# Do número ao KPI
+- *Medida*: um valor. 80 pedidos.
+- *Métrica*: medida com regra. 80 pedidos por dia.
+- *Indicador*: ajuda a avaliar uma situação.
+- *KPI*: indicador ligado a um objetivo importante, com meta.
+! Todo KPI é indicador, mas nem todo indicador é KPI.
+# Os quatro E
+- *Eficiência*: usar bem os recursos.
+- *Eficácia*: atingir a meta.
+- *Efetividade*: gerar impacto real.
+- *Economicidade*: gastar menos sem perder qualidade.
+> Vacinar 10 mil pessoas é eficácia. Reduzir a doença é efetividade.
+# Média engana
+Salários 2, 2, 2, 2 e 42: a média é 10, a *mediana* é 2. Com valor extremo, a mediana representa melhor.
+Subir de 10% para 15% são 5 *pontos percentuais*, ou 50% de aumento.
+# Gráfico certo
+- Tempo: linha. Comparar: barras.
+- Partes de um todo, com poucas partes: pizza ou barra empilhada.
+- Relação entre duas variáveis: dispersão.
+- *Dashboard* acompanha a situação. *Scorecard* compara com metas.
+? Atendi todos no prazo, mas o problema das pessoas continua. Faltou o quê? | Efetividade.
+@bi5
+# O que é minerar
+Descobrir padrões úteis em muitos dados. É uma etapa do *KDD* (descoberta de conhecimento).
+*CRISP-DM* tem seis fases: negócio, entender os dados, preparar, modelar, avaliar e implantar. Dá para voltar etapas.
+# Tarefas
+- *Classificação*: prever categoria. Fraude ou não.
+- *Regressão*: prever número.
+- *Agrupamento*: juntar parecidos, sem rótulo.
+- *Associação*: quem leva A leva B.
+- *Anomalia*: achar o diferente.
+! Classificação e regressão são supervisionadas (têm resposta conhecida). Agrupamento, não.
+# Associação
+- *Suporte*: quantas vezes A e B aparecem juntos no total.
+- *Confiança*: entre os que têm A, quantos têm B.
+- *Lift* maior que 1: aparecem juntos mais do que por acaso.
+Associação não prova causa.
+# Medir
+- *Precisão*: dos que apontei, quantos eram mesmo.
+- *Recall*: dos que existiam, quantos achei.
+- *Overfitting*: decorou o treino e erra nos dados novos.
+? Separar cidadãos em grupos parecidos, sem categorias prontas, é o quê? | Agrupamento (clustering).

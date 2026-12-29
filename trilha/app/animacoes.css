@@ -1,0 +1,30 @@
+/* enfeites do jogo. As partes que voam pela tela sao criadas em app.js (solta, estoura, golpe, cartao) */
+.anim{position:fixed;z-index:70;pointer-events:none}
+.cisco svg{width:20px;height:20px;display:block}.moeda{display:block;width:18px;height:18px;border-radius:50%;background:#ffc928;border:3px solid #d99a00}
+.raio{color:#ffc928}.raio svg{width:40px;height:40px;display:block}
+.dano{font:700 30px Lexend,sans-serif;color:#fff;background:#b5301b;border-radius:12px;padding:0 10px}
+.sequencia{left:50%;top:30%;display:flex;gap:8px;align-items:center;white-space:nowrap;background:#ff6f59;color:#2b0700;font:700 28px Lexend,sans-serif;padding:10px 28px}.sequencia svg{width:32px;height:32px}
+.chegada{inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 78%,#06182a);color:#fff;text-align:center}
+.chegada .mo{width:min(210px,52vw);height:auto;display:block;margin:0 auto 14px;animation:salta .7s cubic-bezier(.3,1.5,.5,1) both}
+.chegada strong{display:block;font:700 34px/1.1 Lexend,sans-serif;animation:bate .4s .25s cubic-bezier(.3,1.4,.5,1) both}.chegada span{display:block;margin-top:8px;font-size:18px;animation:surge .3s .5s both}
+.cartao{left:50%;top:22%;width:min(300px,82vw);display:grid;justify-items:center;gap:6px;text-align:center;background:#0b3a5e;color:#fff;border-radius:24px;padding:30px 22px 26px;overflow:hidden}
+.cartao i{position:relative;display:grid;place-items:center;width:92px;height:92px;border-radius:50%;background:#ffc928;border:6px solid #fff1c2;color:#0b3a5e;font:700 38px Lexend,sans-serif;margin-bottom:8px;animation:moedao 1s cubic-bezier(.2,.8,.3,1) both}.cartao i svg{width:48px;height:48px}
+.cartao strong{position:relative;font:700 24px Lexend,sans-serif}.cartao span{position:relative;font-size:17px}
+.raios{position:absolute;left:50%;top:76px;width:620px;height:620px;margin:-310px;background:repeating-conic-gradient(#ffffff1c 0 12deg,#0000 12deg 24deg);border-radius:50%;animation:giro 14s linear infinite}
+@keyframes salta{from{transform:translateY(70vh) scale(.5) rotate(-20deg)}}
+@keyframes bate{from{transform:scale(2.4);opacity:0}}
+@keyframes surge{from{opacity:0}}
+@keyframes moedao{from{transform:rotateY(720deg) scale(.4)}}
+@keyframes giro{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:no-preference){
+ .vida .foi{animation:quebra .6s .35s both}@keyframes quebra{0%{background:#ffc928;transform:scaleY(1.9)}100%{background:var(--line);transform:none}}
+ .combo.quente{animation:pula .35s cubic-bezier(.3,1.6,.5,1),brasa .7s .35s ease-in-out infinite alternate}@keyframes brasa{to{transform:scale(1.1) rotate(-2deg);background:#ffc928}}
+ .boss.ri .mo{animation:gargalha .7s}@keyframes gargalha{20%,60%{transform:translateY(-7px) rotate(-5deg)}40%,80%{transform:translateY(0) rotate(5deg)}}
+ .boss.caiu .mo{margin-inline:auto;animation:tomba 1.1s cubic-bezier(.3,.8,.4,1) both}@keyframes tomba{0%{transform:translateY(-120px) rotate(-200deg)}60%{transform:none}75%{transform:translateY(-14px) scale(.96,1.05)}}
+ .boss.riu .mo{animation:gargalha .7s .2s 2}
+ .bau.ab svg{animation:abre .7s cubic-bezier(.3,1.5,.5,1)}@keyframes abre{0%{transform:scale(.85,1.1)}35%{transform:translateY(-22px) scale(1.08,.96) rotate(-3deg)}70%{transform:scale(1.05,.92)}}
+ .pt.now svg{animation:salto 1.5s ease-in-out infinite}@keyframes salto{0%,55%,100%{transform:none}70%{transform:translateY(-6px)}85%{transform:translateY(1px)}}
+ .meds .on:hover i,.meds .on:active i{animation:moedao .9s}
+ .btn.g::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,#0000 40%,#fff9 50%,#0000 60%);transform:translateX(-110%);animation:brilho 3.6s 1.2s ease-in-out infinite}.btn.g{position:relative;overflow:hidden}@keyframes brilho{35%,100%{transform:translateX(110%)}}
+ @supports(animation-timeline:view()){.pt.fut,.pt:not(.now):not(.fut){animation:nasce linear both;animation-timeline:view();animation-range:entry 0% entry 90%}@keyframes nasce{from{opacity:.2;scale:.5}}}
+}

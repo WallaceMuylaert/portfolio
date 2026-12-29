@@ -1,0 +1,494 @@
+@seg1
+# A tríade CID
+- *Confidencialidade*: só quem pode, vê.
+- *Integridade*: ninguém altera sem autorização.
+- *Disponibilidade*: está lá quando se precisa.
+# Reconheça pelo problema
+- Vazou uma lista: confidencialidade.
+- Mudaram um valor: integridade.
+- O site caiu: disponibilidade.
+> Um ransomware que rouba e criptografa arquivos afeta mais de uma ao mesmo tempo.
+# Outros atributos
+- *Autenticidade*: a origem é verdadeira.
+- *Não repúdio* (irretratabilidade): quem fez não pode negar.
+- *Legalidade*: segue a lei.
+! Esses não fazem parte da sigla CID, embora apareçam junto na prova.
+# Controle para cada um
+- Confidencialidade: criptografia, controle de acesso.
+- Integridade: hash, assinatura digital.
+- Disponibilidade: backup, redundância, no-break.
+Controles podem ser *preventivos* (evitam), *detectivos* (percebem) ou *corretivos* (consertam).
+? Backup protege principalmente qual propriedade? | Disponibilidade. Também ajuda a recuperar a integridade.
+@seg2
+# Quatro passos
+- *Identificar*: digo quem sou (matrícula).
+- *Autenticar*: provo (senha).
+- *Autorizar*: o que posso fazer.
+- *Auditar*: o que fiz fica registrado.
+! Autenticação vem antes. Autorização é permissão.
+# Fatores
+- O que *sei*: senha, PIN.
+- O que *tenho*: celular, token, cartão.
+- O que *sou*: digital, rosto.
+MFA exige fatores *diferentes*. Senha mais PIN não é MFA.
+# Modelos de acesso
+- *DAC*: o dono decide.
+- *MAC*: rótulos obrigatórios, como "secreto".
+- *RBAC*: pelo papel ou cargo.
+- *ABAC*: por atributos, como horário e local.
+Princípios: *menor privilégio* e *segregação de funções* (quem pede não aprova).
+# Siglas
+- *SSO*: um login para vários sistemas.
+- *OAuth 2.0*: autoriza acesso. *OpenID Connect*: autentica, em cima do OAuth.
+- *SAML*: troca de identidade em XML.
+- *LDAP*: consulta o diretório de usuários. *Kerberos*: usa tíquetes.
+Saiu do órgão? Revogue o acesso logo.
+? Senha mais código gerado no celular é MFA? | Sim. Junta o que sei com o que tenho.
+@seg3
+# Uma chave ou duas
+- *Simétrica*: a mesma chave cifra e decifra. Rápida. AES, 3DES.
+- *Assimétrica*: par de chaves, pública e privada. Mais lenta. RSA, curvas elípticas.
+Na prática se combina: a assimétrica combina a chave, a simétrica cifra os dados.
+# Que chave usar
+- Quero *sigilo* para Bia: uso a chave *pública de Bia*. Ela abre com a privada dela.
+- Quero *assinar*: uso a *minha privada*. Todos conferem com a minha pública.
+! Sigilo: pública do destinatário. Assinatura: privada do remetente.
+# Hash
+Resumo de tamanho fixo que não volta ao original. SHA-256 é atual. MD5 e SHA-1 têm colisões conhecidas.
+- Hash sozinho mostra mudança. *HMAC* usa chave secreta compartilhada.
+- Base64 é codificação, não criptografia.
+- Senhas: hash lento (Argon2, bcrypt) com *salt*.
+# Assinatura e certificado
+- Assinatura dá autenticidade, integridade e não repúdio. *Não* dá sigilo.
+- *Certificado* liga uma chave pública a uma identidade, garantido por uma Autoridade Certificadora. No Brasil, ICP-Brasil.
+- *HTTPS* é HTTP com TLS.
+? Um documento assinado digitalmente fica secreto? | Não. A assinatura não esconde o conteúdo.
+@seg4
+# Palavras certas
+- *Ativo*: o que tem valor.
+- *Ameaça*: o que pode causar dano.
+- *Vulnerabilidade*: a fraqueza.
+- *Risco*: a chance de a ameaça usar a fraqueza e causar impacto.
+> Notebook (ativo), ladrão (ameaça), sala destrancada (vulnerabilidade).
+# As siglas
+- *CVE*: uma vulnerabilidade específica.
+- *CWE*: o tipo de fraqueza.
+- *CVSS*: nota de gravidade, de 0 a 10.
+- *EPSS*: chance de ser explorada.
+- *KEV*: lista das que já são exploradas.
+! CVSS alto não é, sozinho, risco alto. Depende de onde está e do que afeta.
+# O que fazer com o risco
+- *Evitar*: parar a atividade.
+- *Mitigar*: reduzir com controles.
+- *Compartilhar* (transferir): seguro, terceiros.
+- *Aceitar*: assumir conscientemente.
+O que sobra é o *risco residual*.
+# Processo
+Contexto, identificar, analisar, avaliar, tratar, monitorar e comunicar.
+- *Varredura* aponta possíveis falhas. *Teste de invasão* tenta explorar, com autorização.
+- *Falso positivo*: alarme sem problema. *Falso negativo*: problema sem alarme, o mais perigoso.
+? Contratar seguro contra incidentes é qual resposta? | Compartilhar ou transferir o risco.
+@seg5
+# Dividir para proteger
+- *DMZ*: área intermediária para serviços públicos, como o site. Fica entre a internet e a rede interna.
+- *VLAN*: separa a rede logicamente.
+- *Defesa em profundidade*: várias camadas de proteção.
+# Firewall e parentes
+- *Firewall*: permite ou bloqueia tráfego por regras. O *stateful* lembra das conexões.
+- *WAF*: protege aplicações web, como contra injeção de SQL.
+- *Proxy*: intermediário dos usuários. *Proxy reverso*: fica na frente dos servidores.
+# IDS e IPS
+- *IDS*: *detecta* e avisa.
+- *IPS*: *previne*, bloqueia no caminho.
+! D de detectar, P de prevenir.
+Tráfego cifrado limita o que eles enxergam.
+# Acesso e disponibilidade
+- *VPN*: túnel protegido. IPsec é usado para isso.
+- Wi-Fi: prefira *WPA3* ou WPA2. WEP é inseguro.
+- *DDoS*: muitos computadores derrubam um serviço.
+- *DNSSEC*: garante autenticidade da resposta do DNS, mas não sigilo.
+- *Zero Trust*: nunca confiar só porque está na rede interna. Verificar sempre.
+? Um equipamento só observa e envia alertas. É IDS ou IPS? | IDS.
+@seg6
+# O que não é backup
+- *RAID* protege contra falha de disco, e não contra exclusão.
+- *Réplica* copia também o erro.
+- *Snapshot* ajuda, mas no mesmo equipamento pode sumir junto.
+Backup é uma cópia separada que você consegue restaurar.
+# Tipos
+- *Completo*: tudo. Mais espaço, restauração simples.
+- *Diferencial*: desde o último completo. Cresce a cada dia.
+- *Incremental*: desde o último backup. Menor, mas restaura com mais peças.
+# Continuidade
+- *BIA*: análise de impacto. Descobre o que é crítico.
+- *RPO*: perda de dados aceitável. *RTO*: tempo para voltar.
+- *PCN*: mantém o negócio. *PRD*: recupera a TI.
+Locais: *frio* (só espaço), *morno* (parte pronta), *quente* (pronto para assumir).
+! Quanto menor o RTO, em geral, mais cara a solução.
+# Contra ransomware
+- Tenha uma cópia offline ou imutável.
+- Antes de restaurar, feche a porta de entrada do ataque.
+- Teste a restauração com frequência.
+? O sistema caiu às 14h e a última cópia é das 13h. Quanto se perde? | Até 1 hora de dados. É isso que o RPO limita.
+@red1
+# As peças
+- *CPU*: processa. Tem núcleos e threads.
+- *RAM*: rápida e *volátil*, perde tudo ao desligar.
+- *Disco*: guarda. SSD é eletrônico, HDD tem partes móveis.
+- *Cache*: memória pequena e muito rápida, perto da CPU.
+Do mais rápido ao mais lento: registradores, cache, RAM, SSD, HDD.
+# Ligar o computador
+O firmware (*UEFI* ou BIOS) testa o hardware e chama o carregador, que chama o *kernel*.
+# Processo e thread
+- *Processo*: programa em execução, com memória própria.
+- *Thread*: linha de execução dentro do processo, dividindo a memória.
+Escalonamento decide quem usa a CPU:
+- *FCFS*: ordem de chegada. *SJF*: menor primeiro. *Round-robin*: um pouco para cada um.
+# Memória virtual
+- Dá a cada processo a impressão de ter memória só dele, dividida em *páginas*.
+- *Page fault*: a página não está na RAM.
+- *Thrashing*: o sistema gasta mais tempo trocando páginas do que trabalhando.
+- Sistemas de arquivos: *NTFS* no Windows, *ext4* e XFS no Linux.
+! Page fault não é erro fatal. É normal na memória virtual.
+? Threads do mesmo processo dividem memória? | Sim. Cada uma tem a sua pilha.
+@red2
+# Virtualizar
+É criar computadores lógicos em um físico. Quem faz é o *hipervisor*.
+- *Tipo 1*: direto no hardware. VMware ESXi, Hyper-V.
+- *Tipo 2*: sobre um sistema comum. VirtualBox.
+# VM ou contêiner
+- *VM*: tem sistema operacional próprio. Isola mais, pesa mais.
+- *Contêiner*: compartilha o *kernel* do hospedeiro. Leve e rápido.
+*Docker* cria e roda contêineres. *Kubernetes* organiza muitos deles; o *pod* é a menor unidade.
+# Nuvem
+- *IaaS*, *PaaS*, *SaaS*: infraestrutura, plataforma, programa pronto.
+- *Serverless*: você entrega o código e não cuida do servidor. Ele existe, só não aparece.
+- *Escalar*: crescer. *Elasticidade*: crescer e *diminuir* conforme a demanda.
+- Região tem várias zonas de disponibilidade.
+# Cuidados
+- *Snapshot* não é backup completo.
+- *Migração ao vivo*: muda a VM de servidor com pouca ou nenhuma parada.
+- Reserve capacidade para quando um servidor cair (N+1).
+! Responsabilidade compartilhada: dados e acessos continuam sendo tarefa sua.
+? Contêiner leva um kernel próprio? | Não. Ele usa o do hospedeiro.
+@red3
+# As camadas
+- OSI, 7: física, enlace, rede, transporte, sessão, apresentação, aplicação.
+- TCP/IP, 4: acesso à rede, internet, transporte, aplicação.
+Dados viram *segmento* (transporte), *pacote* (rede), *quadro* (enlace) e bits.
+# TCP e UDP
+- *TCP*: conexão, ordem, confirmação. Abre em três passos: SYN, SYN-ACK, ACK. Web, e-mail.
+- *UDP*: sem conexão, leve. DNS, voz, vídeo ao vivo.
+! UDP não é ruim. É escolhido quando rapidez vale mais do que garantia.
+# Endereços
+- Privados: 10.x.x.x, 172.16 a 172.31, 192.168.x.x.
+- 127.0.0.1 é a própria máquina.
+> /24 tem 256 endereços, 254 para máquinas. /26 tem 64 e 62.
+IPv6 tem 128 bits e não usa broadcast.
+- *ARP*: do IP para o MAC. *DNS*: do nome para o IP. *ICMP*: mensagens de erro e ping.
+# Portas
+- 20 e 21 FTP, 22 SSH, 23 Telnet, 25 SMTP, 53 DNS, 67 e 68 DHCP, 80 HTTP, 110 POP3, 143 IMAP, 161 SNMP, 389 LDAP, 443 HTTPS, 3389 RDP.
+? Quantas máquinas cabem em uma rede /27? | 30. São 32 endereços, menos o da rede e o de broadcast.
+@red4
+# Equipamentos
+- *Switch*: camada 2, usa *MAC*, dentro da rede.
+- *Roteador*: camada 3, usa *IP*, entre redes.
+- *VLAN*: divide um switch em redes lógicas. Para conversarem, precisam de roteamento.
+- *Trunk*: enlace que leva várias VLANs (802.1Q).
+- *STP*: evita laços entre switches.
+# A rota mais específica vence
+Entre rotas que servem para o destino, vale o *prefixo mais longo*.
+> Destino 10.1.1.5. Rotas: 10.0.0.0/8 e 10.1.1.0/24. Usa a /24.
+A rota padrão é 0.0.0.0/0, usada quando nenhuma outra serve.
+# Protocolos
+- *RIP*: vetor de distância, conta saltos, máximo 15.
+- *OSPF*: estado de enlace, calcula o menor custo com Dijkstra, usa áreas.
+- *BGP*: entre sistemas autônomos, na internet. Usa TCP 179.
+- *EIGRP*: vetor de distância avançado, de origem Cisco.
+! IGP funciona dentro de um sistema autônomo (RIP, OSPF). EGP funciona entre eles (BGP).
+# Mais termos
+- *Rota estática*: feita à mão. *Dinâmica*: aprendida.
+- *NAT*: troca endereço privado por público.
+- *VRRP* e HSRP: gateway reserva.
+? No RIP, o que significa 16 saltos? | Destino inalcançável.
+@red5
+# Três jeitos de guardar
+- *DAS*: disco ligado direto no servidor.
+- *NAS*: *arquivos* pela rede (NFS, SMB).
+- *SAN*: *blocos* por rede própria (Fibre Channel, iSCSI).
+Objeto: arquivos com metadados, acesso por API. Comum na nuvem.
+! NAS entrega arquivo. SAN entrega bloco, e o servidor vê como disco.
+# RAID
+- *RAID 0*: divide. Rápido, sem proteção. Usa N discos.
+- *RAID 1*: espelha. Aproveita metade.
+- *RAID 5*: paridade. Mínimo 3 discos, aguenta *1* falha. Capacidade N-1.
+- *RAID 6*: dupla paridade. Mínimo 4, aguenta *2*. Capacidade N-2.
+- *RAID 10*: espelha e divide. Mínimo 4. Metade da capacidade.
+> 5 discos de 2 TB em RAID 5: (5-1) x 2 = 8 TB.
+# Desempenho
+- *IOPS*: operações por segundo. *Vazão*: MB por segundo. *Latência*: tempo de cada operação.
+- *Hot spare*: disco reserva que entra sozinho.
+- *Deduplicação*: guarda uma vez o que se repete.
+# Continuidade
+- Replicação *síncrona*: confirma nos dois lados. Perda quase zero, mais lenta com distância.
+- *Assíncrona*: confirma antes. Pode perder um pouco.
+! RAID não é backup.
+? 6 discos de 4 TB em RAID 6 dão quanto? | (6-2) x 4 = 16 TB.
+@red6
+# FCAPS
+As cinco áreas da gerência de redes:
+- *F*alhas, *C*onfiguração, contabilização (*A*ccounting), *P*erformance (desempenho), *S*egurança.
+# SNMP
+- *Gerente* pergunta, *agente* responde no equipamento.
+- *MIB*: a lista organizada do que pode ser consultado. Cada item tem um *OID*.
+- *GET* lê, *SET* altera, *TRAP* avisa sozinho.
+- Portas UDP 161 (consultas) e 162 (avisos).
+! SNMPv3 traz autenticação e criptografia. Versões 1 e 2c usam comunidade em texto claro.
+# DHCP e DNS
+- DHCP em quatro passos, *DORA*: Discover, Offer, Request, Acknowledge.
+- *Reserva*: sempre o mesmo IP para uma máquina. *Relay*: leva o pedido a outra rede.
+- DNS: *A* (IPv4), *AAAA* (IPv6), *CNAME* (apelido), *MX* (e-mail), *PTR* (reverso), *NS* (servidores de nome).
+- *TTL*: quanto tempo a resposta fica em cache.
+# Boa administração
+- Inventário e documentação em dia.
+- Registros no *syslog*, com relógios iguais pelo *NTP*.
+- Toda mudança tem teste, janela e *plano de volta*.
+- *AAA*: autenticar, autorizar e contabilizar, com RADIUS ou TACACS+.
+? Um roteador avisa por conta própria que uma porta caiu. Qual mensagem SNMP? | Trap.
+@red7
+# Monitorar e observar
+- *Monitorar*: acompanhar o que já se sabe que importa.
+- *Observabilidade*: entender por dentro, com *métricas* (números), *logs* (eventos) e *rastros* (caminho do pedido).
+# Números que caem
+- *Latência*: demora. *Jitter*: variação da demora. *Perda*: pacotes que não chegam. *Vazão*: o que passa de verdade.
+- *P95 = 2 s*: 95% dos pedidos levaram até 2 s.
+! Média boa pode esconder usuários com tempo péssimo. Por isso se olha o percentil.
+# Método antes de comando
+Defina o problema, colete fatos, levante uma hipótese, teste, corrija *uma coisa por vez*, confirme e registre.
+Pergunta de ouro: o que mudou?
+# Ferramentas
+- *ping*: há resposta? *traceroute*: por onde passa.
+- *nslookup* ou *dig*: DNS. *ipconfig* ou *ip addr*: endereço.
+- *netstat* ou *ss*: conexões e portas. *Wireshark* ou *tcpdump*: captura pacotes.
+! Ping sem resposta não prova que o servidor caiu. O firewall pode bloquear ICMP.
+> Abre pelo IP e não pelo nome: DNS. Endereço 169.254.x.x: o DHCP falhou.
+? O ping funciona, mas o site não abre. O servidor está bom? | Não dá para afirmar. O serviço web pode ter parado.
+@gov1
+# Governar ou gerir
+- *Governança*: *avalia*, *direciona* e *monitora*. Decide o rumo.
+- *Gestão*: *planeja, constrói, executa e monitora* a atividade. Faz acontecer.
+! Governança é ADM: Avaliar, Direcionar, Monitorar. É papel da alta administração.
+# Para que serve
+- Gerar *valor*, com *risco* e *recursos* sob controle.
+- *Alinhar* a TI aos objetivos do órgão.
+> Comprar tecnologia moderna sem necessidade do negócio não é boa governança.
+# Quem participa
+- Alta administração: responde pelo resultado.
+- *Comitê de TI*: prioriza investimentos, com as áreas de negócio.
+- Área de TI: executa e presta contas.
+# Documentos
+- Planejamento estratégico institucional: objetivos do órgão.
+- Estratégia de TI: como a TI apoia.
+- *PDTIC*: plano diretor, com diagnóstico, necessidades, metas, ações, pessoas e orçamento.
+- *ISO/IEC 38500*: norma de governança de TI. *COBIT*: modelo de governança e gestão.
+? Escolher qual projeto recebe recursos, conforme a estratégia do órgão, é governança ou operação? | Governança, no nível de direção e priorização.
+@gov2
+# ITIL 4
+Boas práticas de *gerenciamento de serviços*. O centro é criar *valor junto* com o cliente.
+- *Utilidade*: serve para o que preciso. *Garantia*: funciona como combinado.
+- 4 dimensões: organizações e pessoas; informação e tecnologia; parceiros e fornecedores; fluxos de valor e processos.
+# Sistema de valor (SVS)
+Princípios, governança, cadeia de valor, práticas e melhoria contínua.
+- 7 princípios, como foco no valor, comece onde você está, progrida em ciclos com feedback, mantenha simples.
+- 6 atividades da cadeia: planejar, melhorar, engajar, projetar e fazer a transição, obter ou construir, entregar e suportar.
+- *34 práticas*: 14 gerais, 17 de serviço, 3 técnicas.
+! No ITIL 4 são *práticas*. Na versão 3 eram processos.
+# COBIT 2019
+Modelo de *governança e gestão* de informação e tecnologia.
+- *40 objetivos* em 5 domínios.
+- Governança: *EDM* (avaliar, dirigir e monitorar), 5 objetivos.
+- Gestão: *APO* (alinhar, planejar, organizar), *BAI* (construir, adquirir, implementar), *DSS* (entregar, servir, suportar), *MEA* (monitorar, avaliar, analisar).
+# Diferença
+COBIT diz *o que* governar e controlar. ITIL ajuda em *como* gerenciar serviços. Eles se completam.
+? O domínio EDM é de gestão? | Não. É o único de governança.
+@gov3
+# Incidente, problema, requisição
+- *Incidente*: o serviço parou ou piorou. Objetivo: *restaurar rápido*.
+- *Problema*: a *causa* de um ou mais incidentes.
+- *Requisição*: pedido normal, como criar uma senha ou pedir acesso.
+- *Mudança*: alterar algo que pode afetar o serviço.
+> Impressora parou: incidente. Toda semana ela para, e eu investigo o motivo: problema.
+# Contorno e erro conhecido
+- *Solução de contorno*: alivia sem resolver a causa.
+- *Erro conhecido*: problema analisado, ainda sem solução definitiva.
+Prioridade vem de *impacto* mais *urgência*.
+# Níveis de serviço
+- *SLI*: o que se mede. *SLO*: a meta. *SLA*: o acordo com o cliente.
+- *OLA*: acordo entre equipes internas.
+# Outras práticas
+- *Central de serviços*: ponto único de contato.
+- *Escalonamento*: funcional (quem sabe mais) ou hierárquico (quem pode mais).
+- Mudança *padrão* (já aprovada), *normal* e *emergencial*.
+- *Configuração*: registra itens e suas relações no banco CMDB.
+! Resolver o incidente não encerra, por si só, o problema.
+? Pedir instalação de um programa autorizado é incidente? | Não. É requisição de serviço.
+@gov4
+# Projeto, processo e operação
+- *Projeto*: temporário e único. Tem começo e fim.
+- *Processo*: atividades que transformam entradas em saídas e se repetem.
+- *Operação*: a rotina que sustenta o serviço.
+! Temporário não é curto. Um projeto pode durar anos.
+# Programa e portfólio
+- *Programa*: projetos relacionados, geridos juntos por mais benefícios.
+- *Portfólio*: tudo o que apoia a estratégia. Escolhe *quais* fazer.
+# Quem é quem
+- *Patrocinador*: apoia e dá recursos.
+- *Gerente*: conduz a equipe até o objetivo.
+- *PMO*: escritório de projetos. Pode ser de *suporte*, *controle* ou *diretivo*, do menor ao maior controle.
+- Estruturas: *funcional* (poder no chefe da área), *matricial* (dividido), *projetizada* (poder no gerente do projeto).
+# PMBOK 7
+Trocou o foco em processos por *12 princípios* e *8 domínios de desempenho*, com atenção ao *valor*.
+- *Termo de abertura*: autoriza o projeto.
+- *EAP*: divide o trabalho em partes.
+- *Caminho crítico*: sequência que define a duração. Atrasou nele, atrasa o projeto.
+BPM cuida de processos. BPMN é a notação para desenhá-los.
+? Atender chamados todos os dias é projeto? | Não, é operação.
+@gov5
+# O que é risco
+*Efeito da incerteza sobre os objetivos* (ISO 31000). Pode ser ruim ou uma oportunidade.
+> Escreva assim: *por causa de* uma única conexão, *pode ocorrer* queda do sistema, *o que levará a* perder prazos.
+# O processo
+Definir contexto, *identificar*, *analisar*, *avaliar*, *tratar*. Durante tudo: comunicar, monitorar e registrar.
+- *Inerente*: antes dos controles. *Residual*: depois.
+- *Apetite*: quanto risco a organização quer assumir. *Tolerância*: a variação que aceita.
+! Análise mede probabilidade e impacto. Avaliação compara com os critérios e decide se precisa tratar.
+# Tratar
+Evitar, reduzir, compartilhar ou aceitar. Quem decide é o responsável pelo risco, com autoridade para isso.
+# Continuidade
+- *BIA*: impacto da parada, com processos críticos.
+- *RTO*: tempo para voltar. *RPO*: dado que se pode perder. *MTPD*: máximo tolerável de parada.
+- O RTO deve ser menor que o MTPD.
+- *ISO 22301*: gestão de continuidade. Planos precisam de teste e atualização.
+? Depois de instalar os controles ainda sobrou risco. Como se chama? | Risco residual.
+@ctr1
+# Comece pelo problema
+Planejar é ir da necessidade à solução. *Não* comece pela marca ou pelo produto.
+> Sistema lento? Primeiro meça e descubra a causa. Talvez não precise comprar servidor.
+# As três fases (IN federal de TIC)
+- *Planejamento da contratação*.
+- *Seleção do fornecedor*.
+- *Gestão do contrato*.
+O *gerenciamento de riscos* acompanha todas.
+# Documentos na ordem
+- *Oficialização da demanda*: registra a necessidade.
+- *ETP*: estudo técnico preliminar. Compara soluções e conclui se é *viável*.
+- *Termo de referência*: define o objeto, os requisitos e como medir e fiscalizar.
+! ETP pergunta "qual a melhor solução?". TR diz "é isto que vamos contratar".
+# Equipe e normas
+- Integrantes: *requisitante* (necessidade), *técnico* (TI) e *administrativo*.
+- *TCO*: custo total, com suporte, migração e saída, e não só a compra.
+- O edital de 2022 cobrava a IN 1/2019. Ela foi substituída pela *IN SGD/ME 94/2022*. São normas federais e não obrigam o estado automaticamente.
+? O ETP pode concluir que a contratação não é viável? | Sim. Esse é um dos papéis dele.
+@ctr2
+# Gestor e fiscais
+- *Gestor do contrato*: coordena tudo e cuida de prazos, alterações e decisões.
+- *Fiscal técnico*: confere quantidade e qualidade do objeto.
+- *Fiscal administrativo*: documentos e obrigações da empresa.
+- *Fiscal requisitante*: vê se atende à área que pediu (contratos de TIC federais).
+- *Preposto*: representa a *empresa*.
+! O preposto não é servidor público. A banca troca.
+# O dia a dia
+- Fiscal *registra tudo*: datas, falhas e evidências.
+- O que passar da competência dele, leva ao superior a tempo.
+- Terceiro pode ajudar na fiscalização, mas a responsabilidade não passa toda para ele.
+# Receber
+- *Provisório*: primeira conferência.
+- *Definitivo*: confirma que atende ao contrato.
+Receber não tira da empresa a responsabilidade por defeitos.
+# Pagar
+Entrega, medição, recebimento, *liquidação* e pagamento.
+- *Glosa*: desconto do que não foi entregue ou não atingiu a meta, com base no contrato. Não é multa.
+- *Sanção* é punição e exige processo com defesa.
+- Mudar o escopo exige aditivo formal.
+? O fiscal pode combinar um serviço extra por mensagem? | Não. Ampliação precisa de alteração formal do contrato.
+@ctr3
+# A regra
+Compra pública exige *licitação* (Constituição, art. 37, XXI). A lei atual é a *14.133/2021*. Estatais seguem, em regra, a *13.303/2016*.
+# Modalidades
+- *Pregão*: bens e serviços *comuns*. Menor preço ou maior desconto.
+- *Concorrência*: especiais e obras.
+- *Concurso*: trabalho técnico, científico ou artístico.
+- *Leilão*: vender bens.
+- *Diálogo competitivo*: soluções inovadoras ou complexas.
+! Acabaram a tomada de preços e o convite.
+# Ordem das fases
+Preparatória, edital, propostas e lances, *julgamento*, *habilitação*, recursos, homologação.
+Primeiro julga, depois confere os documentos do vencedor. Inverter é exceção, com motivo e previsão no edital.
+# Contratação direta
+- *Inexigibilidade*: competição *impossível*. Fornecedor exclusivo.
+- *Dispensa*: dava para competir, mas a lei *autoriza* não licitar. Emergência, baixo valor.
+As duas exigem processo, justificativa e preço.
+- Alteração unilateral: em regra, até *25%* a mais ou a menos.
+- *Vigência* longa, até 10 anos, para serviços contínuos, se vantajoso.
+? Só uma empresa no país vende aquele software. Qual o caminho? | Inexigibilidade, provando a exclusividade.
+@ctr4
+# Medir para pagar
+O contrato deve dizer *o que* medir, *como*, a *meta* e a *consequência*.
+- *SLI*: indicador medido. *SLO*: meta. *SLA*: acordo com consequências.
+- *KPI*: indicador-chave da gestão. Só mexe no pagamento se estiver no contrato.
+# Disponibilidade
+(tempo total - tempo parado) ÷ tempo total x 100
+> Mês de 30 dias tem 43.200 minutos. Com 120 parados: 43.080 ÷ 43.200 = 99,72%. Se a meta era 99,9%, falhou.
+Com 99,9%, o máximo parado é 43,2 minutos no mês.
+# Cuidado com contas
+- Defina quando o relógio começa e para, e se conta hora útil ou corrida.
+- Não tire média de percentuais de tamanhos diferentes.
+> A fez 90 de 100, B fez 10 de 20. O certo é 100 ÷ 120 = 83,3%, e não 70%.
+- *MTTR*: tempo médio para restaurar. *MTBF*: tempo médio entre falhas.
+# Bons indicadores
+- Fonte confiável, fórmula clara e cálculo que outra pessoa consiga repetir.
+- Falta de dado não é o mesmo que zero falha.
+- Pagar por *resultado*, e não só por horas trabalhadas.
+! Encerrar chamado sem resolver melhora o número e piora o serviço. Meça também os reabertos.
+? 98 de 100 chamados no prazo e meta de 95%. Atingiu? | Sim: 98%.
+@ia1
+# Quem está dentro de quem
+*IA* é o campo maior. *Aprendizado de máquina* é uma parte dela que aprende com dados. *Deep learning* é uma parte do aprendizado, com redes neurais de várias camadas.
+- Regras: a pessoa escreve. Aprendizado: o modelo encontra os padrões.
+# Formas de aprender
+- *Supervisionado*: com respostas (rótulos). Classificação e regressão.
+- *Não supervisionado*: sem respostas. Agrupamento, associação.
+- *Por reforço*: tentativa, recompensa e punição.
+! Saída é categoria? Classificação. É número? Regressão. São grupos sem nome? Agrupamento.
+# Treino e teste
+- *Treino*: aprende. *Validação*: ajusta. *Teste*: avalia no fim.
+- *Overfitting*: ótimo no treino, ruim no novo.
+- *Underfitting*: ruim nos dois.
+- *Vazamento*: usar no treino uma informação que não existiria na hora real.
+# Medidas
+- *Acurácia*: acertos no total. Engana quando uma classe é rara.
+> 1% de fraudes. Dizer "nunca é fraude" dá 99% de acurácia e não serve para nada.
+- *Precisão*: dos apontados, quantos eram. *Recall*: dos reais, quantos achei. *F1*: equilíbrio.
+CRISP-DM organiza o projeto. KDD é a descoberta de conhecimento.
+? Prever quantos processos vão chegar no mês é o quê? | Regressão, porque a saída é um número.
+@ia2
+# Antes do modelo
+Dado ruim gera resultado ruim. *EDA* (análise exploratória) é conhecer os dados: tamanho, tipos, faltas, repetidos, distribuição.
+- Uma variável: histograma, boxplot.
+- Duas variáveis: dispersão, correlação.
+! Correlação não é causa.
+# Valores faltando
+- Entender *por que* faltam.
+- Apagar, se forem poucos e ao acaso.
+- *Imputar*: média, *mediana* (melhor com extremos), moda (categorias).
+- Criar uma marca "estava faltando" pode ajudar.
+# Extremos (outliers)
+Regra do IQR: fora de Q1 - 1,5 x IQR ou Q3 + 1,5 x IQR.
+> Q1 = 10, Q3 = 20, IQR = 10. Acima de 35 ou abaixo de -5 é suspeito.
+Suspeito não é errado. Pode ser justamente o caso importante.
+# Preparar
+- *One-hot*: categoria sem ordem vira colunas de 0 e 1.
+- *Ordinal*: categoria com ordem vira número. Baixo, médio, alto.
+- *Min-max*: coloca entre 0 e 1. *Z-score*: média 0 e desvio 1.
+! Separe treino e teste *antes*. Calcule média e escala só no treino, para não vazar informação.
+? Cor (azul, verde, preto): one-hot ou ordinal? | One-hot, porque não há ordem entre as cores.

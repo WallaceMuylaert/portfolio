@@ -1,0 +1,264 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, MessageCircle, Plus } from 'lucide-react';
+import foto from '../assets/wallace.webp';
+import PC from '../components/PC';
+import { Contato, Flutuantes, Surge, Topo } from '../components/Casca';
+import { CENAS, DUVIDAS, HISTORIA, PASSOS, SOLUCOES, TOPICOS, zap } from '../dados';
+import { useRolagem } from '../lib/rolagem';
+import { trackSectionView, trackVisit } from '../services/analytics';
+
+function saudacao(h = new Date().getHours()) {
+  if (h >= 5 && h < 12) return 'Bom dia!';
+  return h >= 12 && h < 18 ? 'Boa tarde!' : 'Boa noite!';
+}
+
+const sobe = (atraso) => ({
+  initial: { y: '105%' },
+  animate: { y: 0 },
+  transition: { duration: 0.9, delay: atraso, ease: [0.16, 1, 0.3, 1] },
+});
+
+function Entrada() {
+  return (
+    <section className="entrada">
+      <div className="miolo entrada-grade">
+        <div className="entrada-texto">
+          <h1>
+            <span className="linha-h"><motion.span className="cor" {...sobe(0.05)}>{saudacao()}</motion.span></span>
+            <span className="linha-h"><motion.span {...sobe(0.15)}>Seu trabalho</motion.span></span>
+            <span className="linha-h"><motion.span {...sobe(0.25)}>pode ser</motion.span></span>
+            <span className="linha-h"><motion.span {...sobe(0.35)}>mais leve.</motion.span></span>
+          </h1>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.75, duration: 0.7 }}>
+            <p className="grande">Eu sou o Wallace, analista de sistemas. Crio sistemas, facilito a sua rotina e dou mentoria para o seu sistema aproveitar as novas tecnologias.</p>
+            <div className="botoes">
+              <a className="btn luz" href={zap()} target="_blank" rel="noopener noreferrer"><MessageCircle size={20} aria-hidden /> Conversar no WhatsApp</a>
+              <Link className="btn vazado" to="/casos">Ver o que já fiz</Link>
+            </div>
+          </motion.div>
+        </div>
+        <PC />
+      </div>
+    </section>
+  );
+}
+
+// Texto que aparece como em um terminal, palavra por palavra.
+function Digitado({ texto }) {
+  return (
+    <motion.p initial="fora" animate="dentro" exit={{ opacity: 0 }} transition={{ staggerChildren: 0.035 }}>
+      {texto.split(' ').map((p, i) => (
+        <motion.span key={i} variants={{ fora: { opacity: 0 }, dentro: { opacity: 1 } }} transition={{ duration: 0.01 }}>{p} </motion.span>
+      ))}
+      <i className="cursor" aria-hidden="true" />
+    </motion.p>
+  );
+}
+
+function Cenas() {
+  const [id, setId] = useState(CENAS[0].id);
+  const [depois, setDepois] = useState(false);
+  const painel = useRef(null);
+  const cena = CENAS.find((c) => c.id === id);
+  const escolhe = (novo) => {
+    setId(novo);
+    setDepois(false);
+    // No celular o painel fica abaixo da lista.
+    if (window.matchMedia('(max-width: 800px)').matches) painel.current.scrollIntoView({ block: 'nearest' });
+  };
+  return (
+    <section id="cenas" className="cenas">
+      <div className="miolo">
+        <Surge><h2>Alguma destas cenas é a sua?</h2></Surge>
+        <div className="cenas-grade">
+          <div className="cenas-lista" role="group" aria-label="Situações do dia a dia">
+            {CENAS.map((c) => (
+              <button key={c.id} type="button" aria-pressed={c.id === id} onClick={() => escolhe(c.id)}>
+                {c.id === id && <motion.span layoutId="cena" className="cena-luz" transition={{ type: 'spring', stiffness: 380, damping: 34 }} />}
+                {c.fala}
+              </button>
+            ))}
+          </div>
+          <div ref={painel} className={depois ? 'terminal depois' : 'terminal'}>
+            <div className="chave" role="group" aria-label="Comparar">
+              {[['Hoje', false], ['Depois', true]].map(([nome, v]) => (
+                <button key={nome} type="button" aria-pressed={depois === v} onClick={() => setDepois(v)}>{nome}</button>
+              ))}
+            </div>
+            <span className="carga" aria-hidden="true"><i key={id + depois} /></span>
+            <div className="terminal-texto" aria-live="polite">
+              <AnimatePresence mode="wait" initial={false}><Digitado key={id + depois} texto={depois ? cena.depois : cena.hoje} /></AnimatePresence>
+            </div>
+            {depois ? (
+              <a className="btn luz" href={zap(cena.zap)} target="_blank" rel="noopener noreferrer">Quero falar sobre isso <ArrowRight size={19} aria-hidden /></a>
+            ) : (
+              <button className="btn luz" type="button" onClick={() => setDepois(true)}>Ver como pode ficar <ArrowRight size={19} aria-hidden /></button>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Solucoes() {
+  return (
+    <>
+    <section id="solucoes" className="solucoes">
+      <div className="miolo">
+        <Surge><h2>Como posso ajudar</h2></Surge>
+        <div className="sol-lista">
+          {SOLUCOES.map((s) => (
+            <Surge key={s.titulo} className="sol-item">
+              <h3>{s.titulo}</h3>
+              <div>
+                <p>{s.texto}</p>
+                <p className="exemplo">{s.exemplo}</p>
+                <a className="sol-link" href={zap(s.zap)} target="_blank" rel="noopener noreferrer">{s.chamada} <ArrowRight size={18} aria-hidden /></a>
+              </div>
+            </Surge>
+          ))}
+        </div>
+      </div>
+    </section>
+    <section className="caminho">
+      <div className="miolo">
+        <Surge><h2>Da conversa ao sistema pronto</h2></Surge>
+        <ol className="passos">
+          {PASSOS.map((p, i) => (
+            <Surge key={p.titulo} atraso={i * 0.12} className="passo">
+              <li><b aria-hidden="true">{i + 1}</b><h3>{p.titulo}</h3><p>{p.texto}</p></li>
+            </Surge>
+          ))}
+        </ol>
+      </div>
+    </section>
+    </>
+  );
+}
+
+function CasosResumo() {
+  const u2 = TOPICOS.find((t) => t.id === 'ferramentas').casos[0];
+  const trilha = TOPICOS.find((t) => t.id === 'educacao').casos[0];
+  return (
+    <section id="projetos" className="resumo">
+      <div className="miolo">
+        <Surge className="resumo-topo">
+          <h2>Casos de sucesso</h2>
+          <p>Separei por assunto. Em alguns você pode mexer ali mesmo.</p>
+        </Surge>
+        <div className="vitrine">
+          {[[u2, 'ferramentas', 'Uma planilha completa que abre dentro de qualquer site.'], [trilha, 'educacao', 'Um jogo para estudar para concurso, cada um no seu ritmo.']].map(([c, id, frase]) => (
+            <Surge key={c.nome}>
+              <Link to={`/casos#${id}`} className="vitrine-item">
+                <span className="tela"><img src={c.imagem} alt={c.alt} loading="lazy" width="1280" height="800" /></span>
+                <strong>{c.nome}</strong><span>{frase}</span>
+              </Link>
+            </Surge>
+          ))}
+        </div>
+        <ul className="indice">
+          {TOPICOS.map((t) => (
+            <li key={t.id}>
+              <Link to={`/casos#${t.id}`}>
+                <strong>{t.nome}</strong>
+                <span>{t.casos.map((c) => c.nome).join(', ')}</span>
+                <ArrowRight size={22} aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <Link className="btn luz" to="/casos">Abrir todos os casos</Link>
+      </div>
+    </section>
+  );
+}
+
+// "Jai su" (ใจสู้) é usado sozinho, como expressão do muay thai: jai é coração, su é lutar.
+function Garra() {
+  const golpe = { once: true, amount: 0.7 };
+  return (
+    <section id="garra" className="garra">
+      <div className="miolo">
+        <p className="tailandes" lang="th">ใจสู้</p>
+        <h2>
+          <motion.span className="cai" initial={{ rotate: 0, y: 0 }} whileInView={{ rotate: [0, 0, 7, 4], y: [0, 0, 16, 10] }} viewport={golpe} transition={{ duration: 0.9, times: [0, 0.35, 0.75, 1], ease: 'easeIn' }}>O sistema cai.</motion.span>
+          <motion.span className="levanta" initial={{ y: 90, opacity: 0 }} whileInView={{ y: 0, opacity: 1 }} viewport={golpe} transition={{ delay: 1, type: 'spring', stiffness: 260, damping: 15 }}>A gente levanta.</motion.span>
+        </h2>
+        <p className="grande"><b>Jai su</b>, coração que luta. É uma expressão tailandesa, e é assim que eu encaro um problema difícil: respiro, estudo e volto para o próximo round.</p>
+      </div>
+      <svg className="pulso" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <path d="M0 70H210l14-18 14 18h22l12 14 22-78 22 104 16-40h26l18-22 18 22H610l14-18 14 18h22l12 14 22-78 22 104 16-40h26l18-22 18 22H1200" />
+        <path className="onda" d="M0 70H210l14-18 14 18h22l12 14 22-78 22 104 16-40h26l18-22 18 22H610l14-18 14 18h22l12 14 22-78 22 104 16-40h26l18-22 18 22H1200" />
+      </svg>
+    </section>
+  );
+}
+
+function Historia() {
+  return (
+    <section id="experiencia" className="historia">
+      <div className="miolo historia-grade">
+        <Surge><h2>Minha história</h2><p className="grande">Comecei como estagiário, na PGE-RJ. Continuo lá, agora ajudando a mudar como o trabalho é feito.</p><img className="retrato" src={foto} alt="Wallace Barbosa sorrindo" loading="lazy" width="840" height="1118" /></Surge>
+        <div className="linha">
+          {HISTORIA.map((h) => (
+            <Surge key={h.onde} className="linha-item">
+              <span className="quando">{h.quando}</span>
+              <h3>{h.papel}</h3>
+              <p className="onde">{h.onde}</p>
+              <p>{h.texto}</p>
+            </Surge>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Duvidas() {
+  return (
+    <section id="faq" className="duvidas">
+      <div className="miolo estreito">
+        <Surge><h2>Pode perguntar</h2></Surge>
+        {DUVIDAS.map((d) => (
+          <details key={d.q} name="duvidas">
+            <summary>{d.q}<Plus size={22} aria-hidden /></summary>
+            <p>{d.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export default function Home() {
+  useRolagem();
+  useEffect(() => {
+    document.title = 'Wallace Barbosa | Soluções Digitais & IA';
+    trackVisit();
+    const observador = new IntersectionObserver(
+      (itens) => itens.forEach((i) => i.isIntersecting && trackSectionView(i.target.id)),
+      { threshold: 0.15 },
+    );
+    document.querySelectorAll('section[id]').forEach((s) => observador.observe(s));
+    return () => observador.disconnect();
+  }, []);
+  return (
+    <>
+      <Topo />
+      <main id="conteudo">
+        <Entrada />
+        <Cenas />
+        <Solucoes />
+        <CasosResumo />
+        <Garra />
+        <Historia />
+        <Duvidas />
+        <Contato />
+      </main>
+      <Flutuantes />
+    </>
+  );
+}
