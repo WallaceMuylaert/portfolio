@@ -1,7 +1,7 @@
-@property --luz { syntax: '<color>'; inherits: true; initial-value: #1fa8ff; }
+@property --luz { syntax: '<color>'; inherits: true; initial-value: #19e68c; }
 :root {
   color-scheme: dark;
-  --luz: #1fa8ff;
+  --luz: #19e68c;
   --fundo: #0a0d12;
   --sup: #11161e;
   --sup2: #1b232e;

@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import imagem from '../assets/pc.webp';
 
-const CORES = [['Azul', '#1fa8ff'], ['Violeta', '#a05cff'], ['Vermelho', '#ff2e55'], ['Âmbar', '#ffb01f'], ['Verde', '#19e68c']];
-const TROCA = 8000;
+const CORES = [['Verde', '#19e68c'], ['Azul', '#1fa8ff'], ['Violeta', '#a05cff'], ['Vermelho', '#ff2e55'], ['Âmbar', '#ffb01f']];
 
 // O PC em 3D. A foto pronta aparece na hora; o 3D entra por cima quando termina de carregar.
 // A cor da luz vale para o site todo, pela variável --luz.
@@ -12,20 +11,12 @@ export default function PC() {
   const [pronto, setPronto] = useState(false);
   const [ligado, setLigado] = useState(true);
   const [cor, setCor] = useState(CORES[0][1]);
-  const [escolhida, setEscolhida] = useState(false);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--luz', cor);
     pc.current?.luz(cor);
   }, [cor, pronto]);
   useEffect(() => { pc.current?.ligar(ligado); }, [ligado, pronto]);
-
-  // Troca de cor sozinho até a pessoa escolher uma.
-  useEffect(() => {
-    if (escolhida || !pronto || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-    const t = setInterval(() => setCor((c) => CORES[(CORES.findIndex((x) => x[1] === c) + 1) % CORES.length][1]), TROCA);
-    return () => clearInterval(t);
-  }, [escolhida, pronto]);
 
   useEffect(() => {
     const canvas = tela.current;
@@ -59,7 +50,7 @@ export default function PC() {
       </button>
       <div className="cores" role="group" aria-label="Cor da luz">
         {CORES.map(([nome, c]) => (
-          <button key={c} type="button" aria-label={nome} aria-pressed={cor === c} style={{ '--c': c }} onClick={() => { setCor(c); setEscolhida(true); setLigado(true); }} />
+          <button key={c} type="button" aria-label={nome} aria-pressed={cor === c} style={{ '--c': c }} onClick={() => { setCor(c); setLigado(true); }} />
         ))}
       </div>
     </div>
