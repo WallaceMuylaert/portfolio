@@ -2,7 +2,7 @@
 
 ## 📚 Visão Geral
 Este é um **portfólio pessoal** construído com **React**, **Vite**, e **Framer Motion**. O projeto inclui:
-- Visual de oficina de TI (computador, ventoinhas, servidores), fontes **Barlow Semi Condensed** e **Barlow**.
+- PC gamer em 3D na página inicial (three.js, em `src/lib/pc3d.js`), fontes **Saira** e **Barlow**.
 - Animações suaves usando **Framer Motion**.
 - Layout completamente **responsivo** e **acessível** (focus outlines, contrastes, aria‑labels).
 - Dockerfile para build e servir com **Nginx**.
@@ -71,7 +71,7 @@ portfolio/
 ```
 
 ## 🎨 Design System
-- Fontes: **Barlow Semi Condensed** (títulos) e **Barlow** (texto), do Google Fonts.
+- Fontes: **Saira** (títulos) e **Barlow** (texto), do Google Fonts.
 - Cores: variáveis em `:root`, em `src/index.css`.
 - Radius, transições e sombras consistentes.
 - Focus-visible com contorno de alto contraste.

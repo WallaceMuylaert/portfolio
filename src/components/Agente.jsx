@@ -90,8 +90,8 @@ export default function Agente() {
                 <p>{c.acao}</p>
                 {escolha === null && (
                   <div>
-                    <button type="button" className="btn tinta" onClick={() => setEscolha('sim')}>Pode</button>
-                    <button type="button" className="btn linha-btn" onClick={() => setEscolha('nao')}>Agora não</button>
+                    <button type="button" className="btn luz" onClick={() => setEscolha('sim')}>Pode</button>
+                    <button type="button" className="btn vazado" onClick={() => setEscolha('nao')}>Agora não</button>
                   </div>
                 )}
               </motion.div>

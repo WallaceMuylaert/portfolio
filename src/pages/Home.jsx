@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, MessageCircle, Plus } from 'lucide-react';
 import foto from '../assets/wallace.webp';
-import Computador from '../components/Computador';
-import Ventoinha from '../components/Ventoinha';
+import PC from '../components/PC';
 import { Contato, Flutuantes, Surge, Topo } from '../components/Casca';
 import { CENAS, DUVIDAS, HISTORIA, PASSOS, SOLUCOES, TOPICOS, zap } from '../dados';
 import { useRolagem } from '../lib/rolagem';
@@ -15,25 +14,46 @@ function saudacao(h = new Date().getHours()) {
   return h >= 12 && h < 18 ? 'Boa tarde!' : 'Boa noite!';
 }
 
+const sobe = (atraso) => ({
+  initial: { y: '105%' },
+  animate: { y: 0 },
+  transition: { duration: 0.9, delay: atraso, ease: [0.16, 1, 0.3, 1] },
+});
+
 function Entrada() {
   return (
     <section className="entrada">
       <div className="miolo entrada-grade">
         <div className="entrada-texto">
-          <h1><span>{saudacao()}</span> Seu trabalho pode rodar mais leve.</h1>
-          <p className="grande">
-            Eu sou o Wallace. Faço programas que tiram o trabalho repetido das suas costas, e explico tudo sem complicar.
-          </p>
-          <div className="botoes">
-            <a className="btn sol" href={zap()} target="_blank" rel="noopener noreferrer">
-              <MessageCircle size={20} aria-hidden /> Conversar no WhatsApp
-            </a>
-            <Link className="btn claro" to="/casos">Ver o que já fiz</Link>
-          </div>
+          <h1>
+            <span className="linha-h"><motion.span className="cor" {...sobe(0.05)}>{saudacao()}</motion.span></span>
+            <span className="linha-h"><motion.span {...sobe(0.15)}>Seu trabalho</motion.span></span>
+            <span className="linha-h"><motion.span {...sobe(0.25)}>pode ser</motion.span></span>
+            <span className="linha-h"><motion.span {...sobe(0.35)}>mais leve.</motion.span></span>
+          </h1>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.75, duration: 0.7 }}>
+            <p className="grande">Eu sou o Wallace. Crio sistemas, facilito a sua rotina e dou mentoria para o seu sistema aproveitar as novas tecnologias.</p>
+            <div className="botoes">
+              <a className="btn luz" href={zap()} target="_blank" rel="noopener noreferrer"><MessageCircle size={20} aria-hidden /> Conversar no WhatsApp</a>
+              <Link className="btn vazado" to="/casos">Ver o que já fiz</Link>
+            </div>
+          </motion.div>
         </div>
-        <Computador />
+        <PC />
       </div>
     </section>
+  );
+}
+
+// Texto que aparece como em um terminal, palavra por palavra.
+function Digitado({ texto }) {
+  return (
+    <motion.p initial="fora" animate="dentro" exit={{ opacity: 0 }} transition={{ staggerChildren: 0.035 }}>
+      {texto.split(' ').map((p, i) => (
+        <motion.span key={i} variants={{ fora: { opacity: 0 }, dentro: { opacity: 1 } }} transition={{ duration: 0.01 }}>{p} </motion.span>
+      ))}
+      <i className="cursor" aria-hidden="true" />
+    </motion.p>
   );
 }
 
@@ -56,34 +76,25 @@ function Cenas() {
           <div className="cenas-lista" role="group" aria-label="Situações do dia a dia">
             {CENAS.map((c) => (
               <button key={c.id} type="button" aria-pressed={c.id === id} onClick={() => escolhe(c.id)}>
+                {c.id === id && <motion.span layoutId="cena" className="cena-luz" transition={{ type: 'spring', stiffness: 380, damping: 34 }} />}
                 {c.fala}
               </button>
             ))}
           </div>
-          <div ref={painel} className={depois ? 'cena-painel depois' : 'cena-painel'}>
-            <div className="estado" aria-hidden="true">
-              <Ventoinha ritmo={depois ? 0.35 : 3} />
-              <span><i />{depois ? 'Rodando tranquilo' : 'No limite'}</span>
-            </div>
+          <div ref={painel} className={depois ? 'terminal depois' : 'terminal'}>
             <div className="chave" role="group" aria-label="Comparar">
               {[['Hoje', false], ['Depois', true]].map(([nome, v]) => (
-                <button key={nome} type="button" aria-pressed={depois === v} onClick={() => setDepois(v)}>
-                  {depois === v && <motion.span layoutId="chave" className="chave-fundo" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
-                  <b>{nome}</b>
-                </button>
+                <button key={nome} type="button" aria-pressed={depois === v} onClick={() => setDepois(v)}>{nome}</button>
               ))}
             </div>
-            <div className="cena-texto" aria-live="polite">
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.p key={id + depois} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.22 }}>
-                  {depois ? cena.depois : cena.hoje}
-                </motion.p>
-              </AnimatePresence>
+            <span className="carga" aria-hidden="true"><i key={id + depois} /></span>
+            <div className="terminal-texto" aria-live="polite">
+              <AnimatePresence mode="wait" initial={false}><Digitado key={id + depois} texto={depois ? cena.depois : cena.hoje} /></AnimatePresence>
             </div>
             {depois ? (
-              <a className="btn tinta" href={zap(cena.zap)} target="_blank" rel="noopener noreferrer">Quero falar sobre isso <ArrowRight size={19} aria-hidden /></a>
+              <a className="btn luz" href={zap(cena.zap)} target="_blank" rel="noopener noreferrer">Quero falar sobre isso <ArrowRight size={19} aria-hidden /></a>
             ) : (
-              <button className="btn tinta" type="button" onClick={() => setDepois(true)}>Ver como pode ficar <ArrowRight size={19} aria-hidden /></button>
+              <button className="btn luz" type="button" onClick={() => setDepois(true)}>Ver como pode ficar <ArrowRight size={19} aria-hidden /></button>
             )}
           </div>
         </div>
@@ -101,14 +112,17 @@ function Solucoes() {
         <div className="sol-lista">
           {SOLUCOES.map((s) => (
             <Surge key={s.titulo} className="sol-item">
-              <span className="leds" aria-hidden="true"><i /><i /><i /></span>
               <h3>{s.titulo}</h3>
-              <div><p>{s.texto}</p><p className="exemplo">{s.exemplo}</p></div>
+              <div>
+                <p>{s.texto}</p>
+                <p className="exemplo">{s.exemplo}</p>
+                <a className="sol-link" href={zap(s.zap)} target="_blank" rel="noopener noreferrer">{s.chamada} <ArrowRight size={18} aria-hidden /></a>
+              </div>
             </Surge>
           ))}
         </div>
-        </div>
-      </section>
+      </div>
+    </section>
     <section className="caminho">
       <div className="miolo">
         <Surge><h2>Da conversa ao sistema pronto</h2></Surge>
@@ -156,22 +170,24 @@ function CasosResumo() {
             </li>
           ))}
         </ul>
-        <Link className="btn tinta" to="/casos">Abrir todos os casos</Link>
+        <Link className="btn luz" to="/casos">Abrir todos os casos</Link>
       </div>
     </section>
   );
 }
 
-// "Jai su" vem do muay thai: coração que luta.
+// "Jai su" (ใจสู้) é usado sozinho, como expressão do muay thai: jai é coração, su é lutar.
 function Garra() {
+  const golpe = { once: true, amount: 0.7 };
   return (
     <section id="garra" className="garra">
       <div className="miolo">
-        <Surge>
-          <p className="tailandes" lang="th">ใจสู้</p>
-          <h2>O sistema pode cair. Quem tem jai su levanta.</h2>
-          <p className="grande"><b>Jai su</b> quer dizer “coração que luta”, em tailandês. É assim que eu encaro um problema difícil: respiro, estudo e volto para o próximo round.</p>
-        </Surge>
+        <p className="tailandes" lang="th">ใจสู้</p>
+        <h2>
+          <motion.span className="cai" initial={{ rotate: 0, y: 0 }} whileInView={{ rotate: [0, 0, 7, 4], y: [0, 0, 16, 10] }} viewport={golpe} transition={{ duration: 0.9, times: [0, 0.35, 0.75, 1], ease: 'easeIn' }}>O sistema cai.</motion.span>
+          <motion.span className="levanta" initial={{ y: 90, opacity: 0 }} whileInView={{ y: 0, opacity: 1 }} viewport={golpe} transition={{ delay: 1, type: 'spring', stiffness: 260, damping: 15 }}>A gente levanta.</motion.span>
+        </h2>
+        <p className="grande"><b>Jai su</b>, coração que luta. É uma expressão tailandesa, e é assim que eu encaro um problema difícil: respiro, estudo e volto para o próximo round.</p>
       </div>
       <svg className="pulso" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <path d="M0 70H210l14-18 14 18h22l12 14 22-78 22 104 16-40h26l18-22 18 22H610l14-18 14 18h22l12 14 22-78 22 104 16-40h26l18-22 18 22H1200" />

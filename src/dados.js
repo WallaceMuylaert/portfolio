@@ -13,7 +13,7 @@ export const CENAS = [
     id: 'copiar',
     fala: 'Copio a mesma informação de um lugar para outro',
     hoje: 'Você abre o e-mail, copia o nome, cola na planilha, copia o valor, cola no sistema. E torce para não errar uma linha.',
-    depois: 'A informação entra uma vez só. O programa preenche o resto e avisa quando algo parece errado.',
+    depois: 'A informação entra uma vez só. O sistema preenche o resto e avisa quando algo parece errado.',
     zap: 'Olá, Wallace! Perco tempo copiando a mesma informação de um lugar para outro. Dá para melhorar?',
   },
   {
@@ -33,7 +33,7 @@ export const CENAS = [
   {
     id: 'quebrou',
     fala: 'O sistema dá problema e quem fez sumiu',
-    hoje: 'O programa trava, ninguém sabe mexer e todo mundo tem medo de encostar.',
+    hoje: 'O sistema trava, ninguém sabe mexer e todo mundo tem medo de encostar.',
     depois: 'Eu estudo o que já existe, conserto o que dói mais e deixo tudo anotado, para você não depender de uma pessoa só.',
     zap: 'Olá, Wallace! Tenho um sistema que dá problema e preciso de manutenção. Você pode olhar?',
   },
@@ -41,24 +41,32 @@ export const CENAS = [
 
 export const SOLUCOES = [
   {
-    titulo: 'Inteligência artificial que ajuda de verdade',
-    texto: 'Ela lê, resume, separa por assunto e prepara documentos. Você confere e decide.',
-    exemplo: 'Exemplo: cem mensagens separadas por assunto antes do seu café.',
-  },
-  {
-    titulo: 'Sistemas feitos para a sua rotina',
-    texto: 'Telas simples, com as palavras que a sua equipe já usa. No computador e no celular.',
+    titulo: 'Crio o seu sistema',
+    texto: 'Feito para o jeito que você trabalha, com as palavras que a sua equipe já usa. Abre no computador e no celular.',
     exemplo: 'Exemplo: turmas, frequência e pagamentos da escola em um lugar só.',
+    chamada: 'Quero um sistema',
+    zap: 'Olá, Wallace! Quero conversar sobre criar um sistema para o meu negócio.',
   },
   {
-    titulo: 'Do papel e da planilha para o digital',
-    texto: 'Passo o que está espalhado para um lugar seguro, sem parar o seu trabalho no meio.',
-    exemplo: 'Exemplo: separar pedidos com o estoque sempre certo.',
+    titulo: 'Facilito a sua rotina com IA',
+    texto: 'A inteligência artificial lê, resume, separa por assunto e prepara documentos. Você confere e decide.',
+    exemplo: 'Exemplo: cem mensagens separadas por assunto antes do seu café.',
+    chamada: 'Quero facilitar minha rotina',
+    zap: 'Olá, Wallace! Quero usar inteligência artificial para facilitar a minha rotina.',
   },
   {
-    titulo: 'Manutenção de sistemas que já existem',
-    texto: 'Corrijo erros, atualizo e melhoro o que você já tem. Nem sempre é preciso começar do zero.',
-    exemplo: 'Exemplo: aquele programa antigo que só um botão insiste em não funcionar.',
+    titulo: 'Mentoria para o sistema que você já tem',
+    texto: 'Olho o seu sistema com você e mostro quais tecnologias novas valem a pena, por onde começar e o que pode esperar.',
+    exemplo: 'Exemplo: descobrir onde a inteligência artificial ajuda, sem trocar tudo.',
+    chamada: 'Quero a mentoria',
+    zap: 'Olá, Wallace! Quero uma mentoria para ver que tecnologias novas cabem no meu sistema.',
+  },
+  {
+    titulo: 'Cuido do que já está rodando',
+    texto: 'Corrijo erros, atualizo e melhoro o que você já usa. Nem sempre é preciso começar do zero.',
+    exemplo: 'Exemplo: aquele sistema antigo que só um botão insiste em não funcionar.',
+    chamada: 'Quero arrumar meu sistema',
+    zap: 'Olá, Wallace! Tenho um sistema que precisa de manutenção.',
   },
 ];
 
@@ -108,7 +116,7 @@ export const TOPICOS = [
       {
         nome: 'Classificador de textos',
         dor: 'Chegam muitos textos misturados e alguém precisa ler tudo só para saber para onde cada um vai.',
-        feito: 'O programa lê o texto, sugere o assunto e mostra quais palavras pesaram na escolha. Quando fica em dúvida, ele avisa e passa para uma pessoa.',
+        feito: 'O sistema lê o texto, sugere o assunto e mostra quais palavras pesaram na escolha. Quando fica em dúvida, ele avisa e passa para uma pessoa.',
         demo: 'classificador',
       },
       {
