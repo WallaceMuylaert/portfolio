@@ -1,8 +1,8 @@
 // PC gamer em 3D (three.js). Recebe um <canvas> e devolve controles: luz, ligar e desmontar.
 import {
-  AmbientLight, BoxGeometry, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, DirectionalLight, DoubleSide,
-  ExtrudeGeometry, Group, HalfFloatType, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NeutralToneMapping,
-  PerspectiveCamera, PMREMGenerator, Path, PlaneGeometry, PointLight, Scene, Shape, TorusGeometry, TubeGeometry, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
+  AdditiveBlending, AmbientLight, BoxGeometry, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, DirectionalLight, DoubleSide,
+  ExtrudeGeometry, Group, HalfFloatType, InstancedMesh, LatheGeometry, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NeutralToneMapping,
+  PerspectiveCamera, PMREMGenerator, Path, PlaneGeometry, PointLight, Scene, ShaderMaterial, Shape, SRGBColorSpace, TorusGeometry, TubeGeometry, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -160,6 +160,53 @@ export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false 
   const chao = poe(new PlaneGeometry(13, 11), matChao, 0, -A / 2 - 0.21, 0, cena);
   chao.rotation.x = -Math.PI / 2;
 
+  // cafezinho na frente do PC: caneca com </> aceso e fumaça
+  const cafe = new Group();
+  cafe.position.set(-0.75, -A / 2 - 0.2, 2.2);
+  cena.add(cafe);
+  const louca = new MeshPhysicalMaterial({ color: '#3a444f', roughness: 0.32, clearcoat: 0.7, clearcoatRoughness: 0.2, side: DoubleSide });
+  const perfil = [[0, 0], [0.36, 0], [0.42, 0.03], [0.45, 0.1], [0.45, 0.94], [0.435, 0.965], [0.41, 0.965], [0.395, 0.94], [0.395, 0.12], [0, 0.1]].map(([a, b]) => new Vector2(a, b));
+  poe(new LatheGeometry(perfil, 72), louca, 0, 0, 0, cafe);
+  const alca = new CatmullRomCurve3([[-0.42, 0.78, 0], [-0.66, 0.77, 0], [-0.77, 0.52, 0], [-0.66, 0.25, 0], [-0.42, 0.2, 0]].map((v) => new Vector3(...v)));
+  poe(new TubeGeometry(alca, 48, 0.055, 16), louca, 0, 0, 0, cafe);
+  poe(new CylinderGeometry(0.395, 0.395, 0.01, 56), new MeshPhysicalMaterial({ color: '#2a1408', roughness: 0.12, clearcoat: 1 }), 0, 0.84, 0, cafe);
+  const rotulo = document.createElement('canvas');
+  rotulo.width = 512; rotulo.height = 256;
+  const lx = rotulo.getContext('2d');
+  lx.strokeStyle = '#fff'; lx.lineWidth = 24; lx.lineCap = lx.lineJoin = 'round';
+  for (const pontos of [[[170, 70], [106, 128], [170, 186]], [[342, 70], [406, 128], [342, 186]], [[284, 52], [228, 204]]]) {
+    lx.beginPath();
+    pontos.forEach(([x, y], i) => (i ? lx.lineTo(x, y) : lx.moveTo(x, y)));
+    lx.stroke();
+  }
+  const texRotulo = new CanvasTexture(rotulo);
+  texRotulo.colorSpace = SRGBColorSpace;
+  const matRotulo = new MeshBasicMaterial({ map: texRotulo, transparent: true, depthWrite: false, toneMapped: false });
+  const abre = 1.7;
+  poe(new CylinderGeometry(0.454, 0.454, 0.38, 40, 1, true, 0.45 - abre / 2, abre), matRotulo, 0, 0.5, 0, cafe);
+  const fumaca = new ShaderMaterial({
+    transparent: true, depthWrite: false, blending: AdditiveBlending,
+    uniforms: { t: { value: 3 }, cor: { value: new Color(cor) } },
+    vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `
+      varying vec2 u; uniform float t; uniform vec3 cor;
+      float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+      float fio(float centro, float passo) {
+        float y = u.y * 2.6 - t * 0.42;
+        float x = u.x - centro + (n(vec2(passo, y)) - 0.5) * 0.62 * u.y + (n(vec2(passo + 9.0, y * 2.3)) - 0.5) * 0.16 * u.y;
+        float l = 0.022 + 0.085 * u.y;
+        return exp(-x * x / (l * l)) * (0.35 + 0.65 * n(vec2(passo + 4.0, y * 1.7)));
+      }
+      void main() {
+        float a = fio(0.42, 1.0) + fio(0.5, 5.0) + fio(0.58, 13.0);
+        a *= smoothstep(0.0, 0.1, u.y) * pow(1.0 - u.y, 1.3) * smoothstep(0.0, 0.12, u.x) * smoothstep(1.0, 0.88, u.x);
+        gl_FragColor = vec4(mix(vec3(0.8, 0.86, 0.92), cor, 0.3) * a * 0.42, 1.0);
+      }`,
+  });
+  const vapor = poe(new PlaneGeometry(1.5, 1.9), fumaca, 0, 1.78, 0, cafe);
+
   cena.add(new AmbientLight('#ffffff', 0.12));
   const chave = new DirectionalLight('#dfe9ff', 1.1);
   chave.position.set(4, 7, 6);
@@ -203,6 +250,9 @@ export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false 
     helices.forEach((h, i) => { h.rotation.z = -giro + i; });
     atual.lerp(alvoCor, 1 - Math.exp(-4 * dt));
     luz.color.copy(atual).multiplyScalar(0.04 + forca * 1.2);
+    matRotulo.color.copy(luz.color);
+    fumaca.uniforms.cor.value.copy(atual);
+    if (!quieto) fumaca.uniforms.t.value = t % 1000;
     matChao.color.copy(atual).multiplyScalar(0.2 * forca);
     luzes.forEach((p) => { p.color.copy(atual); p.intensity = p.userData.f * forca; });
     olhaX = MathUtils.damp(olhaX, alvoX, 3, dt);
@@ -211,6 +261,7 @@ export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false 
     const d = (vista?.distancia ?? 12.2) * Math.max(1, 0.86 / cam.aspect);
     cam.position.set(mira.x + Math.sin(ang) * d, mira.y + (vista?.altura ?? 1.7) - olhaY * 0.9, mira.z + Math.cos(ang) * d);
     cam.lookAt(mira);
+    vapor.rotation.y = ang; // a fumaça fica sempre de frente
     composer.render(dt);
   };
   const laco = (agora) => {
@@ -239,7 +290,7 @@ export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false 
       tamanho.disconnect();
       cena.traverse((o) => { o.geometry?.dispose(); if (o.material) descarta.push(o.material); });
       descarta.forEach((x) => x.dispose());
-      texReflexo.dispose(); texPiso.dispose(); ambiente.dispose(); pmrem.dispose(); brilho.dispose(); composer.dispose(); renderer.dispose();
+      texReflexo.dispose(); texPiso.dispose(); texRotulo.dispose(); ambiente.dispose(); pmrem.dispose(); brilho.dispose(); composer.dispose(); renderer.dispose();
     },
   };
 }
