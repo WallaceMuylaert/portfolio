@@ -270,6 +270,12 @@ main > .topico:nth-of-type(even) { background: var(--sup); }
 .caso.com-imagem { display: grid; grid-template-columns: 1fr 1.3fr; gap: 80px; align-items: center; }
 .caso.com-demo dl { grid-template-columns: 1fr 1fr; gap: 64px; }
 .selo { color: var(--escuro); display: inline-block; margin-left: 12px; font: 600 .9rem var(--texto); background: var(--luz); border-radius: 8px; padding: 5px 10px; vertical-align: middle; }
+.telas { display: grid; grid-template-columns: 1.55fr 1fr; gap: 40px 32px; align-items: start; margin-top: 64px; }
+.telas h4 { font: 700 1.4rem var(--titulo); }
+.telas h4, .telas > p, .telas figure:first-of-type { grid-column: 1 / -1; }
+.telas figure { margin: 0; } .telas img { display: block; width: 100%; height: auto; border: 1px solid var(--linha); border-radius: 14px; }
+.telas figcaption { margin-top: 14px; max-width: 40em; } .telas > p { color: var(--tinta-2); font-size: .97rem; }
+@media (max-width: 700px) { .telas { grid-template-columns: 1fr; margin-top: 44px; } }
 .caso-links { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-top: 32px; }
 .caso-links a { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; font-weight: 600; text-underline-offset: 5px; text-decoration-thickness: 2px; }
 .caso-links a:hover { color: var(--luz); }

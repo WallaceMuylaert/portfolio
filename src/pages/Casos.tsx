@@ -34,6 +34,18 @@ function Caso({ caso }: { caso: TipoCaso }) {
       </div>
       {caso.imagem && <div className="tela"><img src={caso.imagem} alt={caso.alt} loading="lazy" width="1280" height="800" /></div>}
       {Demo && <Demo />}
+      {caso.telas && (
+        <div className="telas">
+          <h4>O sistema de verdade</h4>
+          {caso.telas.map((t) => (
+            <figure key={t.imagem}>
+              <img src={t.imagem} alt={t.alt} loading="lazy" width={t.largura} height={t.altura} />
+              <figcaption>{t.legenda}</figcaption>
+            </figure>
+          ))}
+          <p>Telas do meu assistente, com dados e respostas de exemplo.</p>
+        </div>
+      )}
     </Surge>
   );
 }

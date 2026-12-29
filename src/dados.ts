@@ -1,7 +1,11 @@
+import chatAprovacao from './assets/chat-aprovacao.webp';
+import chatCelular from './assets/chat-celular.webp';
+import chatPlanilha from './assets/chat-planilha.webp';
 import u2 from './assets/u2-sheet.webp';
 import trilha from './assets/trilha.webp';
 import tributo from './assets/tributo.webp';
 
+export interface Tela { imagem: string; alt: string; legenda: string; largura: number; altura: number }
 export interface Caso {
   nome: string;
   dor: string;
@@ -10,6 +14,7 @@ export interface Caso {
   demo?: 'classificador' | 'agente' | 'manutencao';
   imagem?: string;
   alt?: string;
+  telas?: Tela[];
   tecnico?: string;
   links?: { texto: string; url: string }[];
 }
@@ -143,13 +148,18 @@ export const TOPICOS: Topico[] = [
     id: 'ia',
     nome: 'Inteligência artificial',
     chamada: 'Máquina que lê e prepara, gente que decide',
-    texto: 'Trabalho com inteligência artificial na rotina jurídica do setor público. Os sistemas de lá são internos, então montei aqui duas versões de demonstração, com textos inventados, para você sentir a ideia na mão.',
+    texto: 'Trabalho com inteligência artificial na rotina jurídica do setor público. Os sistemas de lá são internos e não aparecem aqui. O que você vê abaixo é projeto meu, feito do zero, com dados inventados.',
     casos: [
       {
         nome: 'Assistente que faz, não só responde',
         dor: 'Conversar com uma IA ajuda, mas depois você ainda precisa abrir os documentos, conferir o prazo e escrever a resposta.',
         feito: 'O assistente divide o pedido em etapas, consulta os documentos, prepara o resultado e para antes de qualquer coisa importante, para você aprovar.',
         demo: 'agente',
+        telas: [
+          { imagem: chatPlanilha, largura: 1600, altura: 880, alt: 'Conversa à esquerda e planilha de gastos aberta à direita. O assistente pede para trocar o valor 1990 por 1850 e mostra os botões Aprovar e Recusar.', legenda: 'A planilha abre ao lado da conversa. O assistente mostra o antes e o depois, e só muda se você aprovar.' },
+          { imagem: chatAprovacao, largura: 1100, altura: 526, alt: 'Pedido de aprovação para criar a anotação Comprar café, com a frase Nada acontece até você decidir.', legenda: 'Antes de salvar ou mudar algo, ele para e pergunta.' },
+          { imagem: chatCelular, largura: 780, altura: 890, alt: 'No celular, a resposta sobre a multa do aluguel mostra as etapas feitas e cita a página do contrato.', legenda: 'No celular, a resposta diz em que página do contrato está.' },
+        ],
       },
       {
         nome: 'IA que lê e separa as mensagens',
