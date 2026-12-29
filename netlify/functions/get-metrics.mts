@@ -1,5 +1,6 @@
 import { getStore } from "@netlify/blobs";
 import type { Config } from "@netlify/functions";
+import { logado } from "../lib/sessao.mts";
 import type { Feedback, Metricas, Secao, Visita } from "../../src/tipos.ts";
 
 // O que chega do navegador não é conferido na gravação: qualquer campo pode faltar.
@@ -137,19 +138,21 @@ function aggregateMetrics(visits: Salvo<Visita>[], feedbacks: Salvo<Feedback>[],
 
 export default async (req: Request) => {
   const headers = {
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Content-Type": "application/json",
-    "Cache-Control": "no-cache",
+    "Cache-Control": "private, no-store",
   };
-
-  if (req.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers });
-  }
 
   if (req.method !== "GET") {
     return new Response(JSON.stringify({ error: "Method not allowed" }), {
       status: 405,
+      headers,
+    });
+  }
+
+  // Aqui há contatos de quem deixou feedback: só para quem entrou no painel.
+  if (!logado(req)) {
+    return new Response(JSON.stringify({ error: "Entre no painel para continuar." }), {
+      status: 401,
       headers,
     });
   }

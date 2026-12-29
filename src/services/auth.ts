@@ -1,126 +1,24 @@
-/**
- * Auth Service
- * Gerencia autenticação do painel admin.
- * Utiliza SHA-256 para hash de senha e sessionStorage para sessão.
- */
-
-interface Credenciais { username: string; passwordHash: string }
-interface Sessao { username: string; loginAt: string; expiresAt: string }
+// Entrada do painel admin. Quem confere a senha é o servidor (netlify/functions/admin.mts);
+// a sessão fica em um cookie que o JavaScript da página não consegue ler.
 type Resposta = { success: true } | { success: false; error: string };
 
-const AUTH_KEYS = {
-  SESSION: 'portfolio_admin_session',
-  CREDENTIALS: 'portfolio_admin_credentials',
-};
-
-// Credenciais padrão — devem ser alteradas no primeiro acesso
-const DEFAULT_CREDENTIALS = {
-  username: 'wallace',
-  // Hash SHA-256 de 'admin123' — a senha padrão
-  passwordHash: null,
-};
-
-/**
- * Gera hash SHA-256 de uma string
- */
-async function hashPassword(password: string) {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(password);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+export async function login(usuario: string, senha: string): Promise<Resposta> {
+  const r = await fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ usuario, senha }) });
+  if (r.ok) return { success: true };
+  const corpo = await r.json().catch(() => null);
+  return { success: false, error: corpo?.erro ?? (r.status === 429 ? 'Muitas tentativas. Espere um minuto.' : 'O servidor não respondeu. Tente de novo.') };
 }
 
-/**
- * Inicializa as credenciais padrão se não existirem
- */
-async function ensureCredentials(): Promise<Credenciais> {
-  const stored = localStorage.getItem(AUTH_KEYS.CREDENTIALS);
-  if (!stored) {
-    const hash = await hashPassword('admin123');
-    const credentials = {
-      username: DEFAULT_CREDENTIALS.username,
-      passwordHash: hash,
-    };
-    localStorage.setItem(AUTH_KEYS.CREDENTIALS, JSON.stringify(credentials));
-    return credentials;
-  }
-  return JSON.parse(stored);
-}
-
-/**
- * Tenta fazer login com username e senha
- */
-export async function login(username: string, password: string): Promise<Resposta> {
-  const credentials = await ensureCredentials();
-  const inputHash = await hashPassword(password);
-
-  if (username !== credentials.username) {
-    return { success: false, error: 'Usuário não encontrado' };
-  }
-
-  if (inputHash !== credentials.passwordHash) {
-    return { success: false, error: 'Senha incorreta' };
-  }
-
-  // Criar sessão com expiração de 2 horas
-  const session = {
-    username,
-    loginAt: new Date().toISOString(),
-    expiresAt: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
-  };
-
-  sessionStorage.setItem(AUTH_KEYS.SESSION, JSON.stringify(session));
-  return { success: true };
-}
-
-/**
- * Verifica se há uma sessão ativa e válida
- */
-export function isAuthenticated() {
+/** Nome de quem está logado, ou null. */
+export async function quemEntrou(): Promise<string | null> {
   try {
-    const session = sessionStorage.getItem(AUTH_KEYS.SESSION);
-    if (!session) return false;
-
-    const { expiresAt } = JSON.parse(session);
-    return new Date(expiresAt) > new Date();
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Retorna dados da sessão atual
- */
-export function getSession(): Sessao | null {
-  try {
-    const session = sessionStorage.getItem(AUTH_KEYS.SESSION);
-    return session ? JSON.parse(session) : null;
+    const r = await fetch('/api/admin');
+    return r.ok ? (await r.json()).usuario ?? null : null;
   } catch {
     return null;
   }
 }
 
-/**
- * Encerra a sessão
- */
-export function logout() {
-  sessionStorage.removeItem(AUTH_KEYS.SESSION);
-}
-
-/**
- * Altera a senha do admin
- */
-export async function changePassword(currentPassword: string, newPassword: string): Promise<Resposta> {
-  const credentials = await ensureCredentials();
-  const currentHash = await hashPassword(currentPassword);
-
-  if (currentHash !== credentials.passwordHash) {
-    return { success: false, error: 'Senha atual incorreta' };
-  }
-
-  const newHash = await hashPassword(newPassword);
-  credentials.passwordHash = newHash;
-  localStorage.setItem(AUTH_KEYS.CREDENTIALS, JSON.stringify(credentials));
-  return { success: true };
+export async function logout() {
+  await fetch('/api/admin', { method: 'DELETE' });
 }

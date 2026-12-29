@@ -18,6 +18,7 @@
   --tinta-2: #a5b2c1;
   --escuro: #05080c;
   --raio: 10px;
+  --largura: 1160px;
   --titulo: 'Saira', system-ui, sans-serif;
   --texto: 'Barlow', system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, monospace;
@@ -42,7 +43,7 @@ main h2 { font-size: clamp(2rem, 4.6vw, 3.25rem); letter-spacing: -.015em; }
 main h2.menor { font-size: clamp(1.6rem, 3vw, 2.1rem); margin-top: 88px; }
 main h3 { font-size: 1.4rem; }
 .grande { font-size: clamp(1.15rem, 1.7vw, 1.35rem); line-height: 1.5; max-width: 36em; }
-.miolo { width: min(1160px, 100% - 40px); margin-inline: auto; }
+.miolo { width: min(var(--largura), 100% - 40px); margin-inline: auto; }
 .miolo.estreito { width: min(780px, 100% - 40px); }
 main > section { padding: clamp(72px, 10vw, 120px) 0; position: relative; }
 
@@ -88,7 +89,7 @@ main > .entrada { padding: 0; overflow: clip; }
 .entrada-texto .grande { margin-top: 26px; max-width: 25em; color: var(--tinta-2); }
 
 /* PC em 3D */
-.pc { position: relative; margin-right: calc((100vw - min(1160px, 100vw - 40px)) / -4); }
+.pc { position: relative; margin-right: calc((100vw - min(var(--largura), 100vw - 40px)) / -4); }
 .pc-tela { display: block; position: relative; width: 100%; aspect-ratio: 1; background: none; border: 0; mask: linear-gradient(90deg, transparent, #000 9% 91%, transparent), linear-gradient(transparent, #000 9% 88%, transparent); mask-composite: intersect; }
 .pc-tela img, .pc-tela canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pc-tela canvas { opacity: 0; transition: opacity .6s; }
@@ -353,6 +354,42 @@ mark { background: none; color: var(--luz); font-weight: 700; text-shadow: 0 0 2
 .whatsapp-float { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 900; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: #0b7a4b; color: #fff; transition: transform .2s; }
 .whatsapp-float:hover { transform: scale(1.08) rotate(6deg); }
 .feedback-trigger { background: var(--sup2) !important; box-shadow: 0 0 0 1px #5b6878 !important; }
+
+/* Notebook: tela larga, mas baixa ou com zoom do sistema. Tudo um degrau menor, para caber mais em cada tela. */
+@media (min-width: 861px) and (max-width: 1600px) and (orientation: landscape), (min-width: 861px) and (max-height: 820px) {
+  :root { --largura: 1060px; }
+  html { font-size: 93.75%; scroll-padding-top: 60px; }
+  main h1 { font-size: clamp(2.6rem, 4.3vw, 3.9rem); }
+  main h2 { font-size: clamp(1.9rem, 3vw, 2.5rem); }
+  main > section { padding: clamp(56px, 5.4vw, 80px) 0; }
+  .topo-linha { min-height: 60px; }
+  .btn { min-height: 46px; padding: 10px 22px; }
+  .botoes { margin-top: 24px; }
+  /* A primeira tela cabe inteira: o PC acompanha a altura da janela */
+  .entrada-grade { min-height: calc(100svh - 61px); }
+  .entrada-texto { padding: 20px 0; }
+  .entrada-texto .grande { margin-top: 18px; }
+  .pc { margin-right: 0; }
+  .pc-tela { width: min(100%, 100svh - 61px); min-width: 400px; margin-inline: auto; }
+  .cenas-grade, .ia-grade { margin-top: 32px; }
+  .cenas-lista button { padding-block: 17px; }
+  .cena-luz { top: 12px; bottom: 12px; }
+  .terminal-texto { min-height: 150px; margin: 20px 0 16px; }
+  .conversa { height: 380px; }
+  .garra .tailandes { font-size: clamp(5rem, 10vw, 8.5rem); }
+  .garra h2, .contato h2 { font-size: clamp(2.2rem, 4.2vw, 3.6rem); }
+  main > .casos-capa { padding: clamp(64px, 7vw, 104px) 0; }
+  main > .topico { padding: clamp(64px, 7vw, 100px) 0; }
+  .topico { scroll-margin-top: 58px; }
+  .filtro { top: 61px; scroll-margin-top: 61px; }
+  .topico-topo h2 { font-size: clamp(2.1rem, 3.8vw, 3.1rem); }
+  .casos-lista { gap: 72px; margin-top: 52px; }
+  .casos-lista > .caso + .caso { padding-top: 72px; }
+  .demo { padding: clamp(20px, 2.6vw, 34px); margin-top: 36px; }
+  .mensagem-texto { font-size: clamp(1.35rem, 2vw, 1.7rem); }
+  .vitrine { margin: 40px 0 56px; }
+  .rodape { margin-top: 72px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

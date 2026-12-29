@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "netlify/functions"]
+  "include": ["src", "netlify"]
 }

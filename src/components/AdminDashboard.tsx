@@ -1,15 +1,15 @@
-import { useState, useEffect, useMemo, type FormEvent, type ReactNode } from 'react';
+import { useState, useEffect, useMemo, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard, Users, MessageSquare, TrendingUp, Monitor,
   Smartphone, Tablet, Globe, Star, ThumbsUp, LogOut, Eye,
-  Calendar, Clock, Settings, Search, ArrowUpRight, Lock, Check,
+  Calendar, Clock, Settings, Search, ArrowUpRight, Lock,
   AlertCircle, UserCheck, Repeat, Wifi, ChevronLeft, ChevronRight,
   Menu, X,
 } from 'lucide-react';
 import type { Feedback, Metricas, Visita } from '../tipos';
 import { getDashboardMetrics } from '../services/analytics';
-import { logout, getSession, changePassword } from '../services/auth';
+import { logout } from '../services/auth';
 
 const ITEMS_PER_PAGE = 10;
 
@@ -82,7 +82,7 @@ const Pagination = ({ currentPage, totalPages, onPageChange }: { currentPage: nu
 
 // --- Dashboard Principal ---
 
-const AdminDashboard = () => {
+const AdminDashboard = ({ usuario, onSair }: { usuario: string; onSair: () => void }) => {
   const [metrics, setMetrics] = useState<Metricas | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -90,12 +90,7 @@ const AdminDashboard = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [visitorsPage, setVisitorsPage] = useState(1);
   const [feedbacksPage, setFeedbacksPage] = useState(1);
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [passwordMsg, setPasswordMsg] = useState({ type: '', text: '' });
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const session = getSession();
 
   useEffect(() => {
     let cancelled = false;
@@ -117,19 +112,7 @@ const AdminDashboard = () => {
     return () => { cancelled = true; };
   }, []);
 
-  const handleLogout = () => { logout(); window.location.href = '/admin'; };
-
-  const handleChangePassword = async (e: FormEvent) => {
-    e.preventDefault();
-    setPasswordMsg({ type: '', text: '' });
-    if (newPassword !== confirmPassword) { setPasswordMsg({ type: 'error', text: 'As senhas não coincidem' }); return; }
-    if (newPassword.length < 6) { setPasswordMsg({ type: 'error', text: 'Mínimo 6 caracteres' }); return; }
-    const result = await changePassword(currentPassword, newPassword);
-    if (result.success) {
-      setPasswordMsg({ type: 'success', text: 'Senha alterada!' });
-      setCurrentPassword(''); setNewPassword(''); setConfirmPassword('');
-    } else { setPasswordMsg({ type: 'error', text: result.error }); }
-  };
+  const handleLogout = async () => { await logout().catch(() => {}); onSair(); };
 
   // Paginação visitantes
   const paginatedVisitors = useMemo(() => {
@@ -224,9 +207,9 @@ const AdminDashboard = () => {
         </nav>
         <div className="sidebar-footer">
           <div className="sidebar-user">
-            <div className="sidebar-user-avatar">{session?.username?.charAt(0).toUpperCase() || 'A'}</div>
+            <div className="sidebar-user-avatar">{usuario.charAt(0).toUpperCase()}</div>
             <div className="sidebar-user-info">
-              <span className="sidebar-user-name">{session?.username || 'Admin'}</span>
+              <span className="sidebar-user-name">{usuario}</span>
               <span className="sidebar-user-role">Administrador</span>
             </div>
           </div>
@@ -416,28 +399,8 @@ const AdminDashboard = () => {
           {activeTab === 'settings' && (
             <motion.div key="settings" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="admin-content">
               <div className="admin-panel" style={{ maxWidth: '460px' }}>
-                <h3><Lock size={18} /> Alterar Senha</h3>
-                <form onSubmit={handleChangePassword} className="settings-form">
-                  {passwordMsg.text && (
-                    <div className={`settings-msg ${passwordMsg.type}`}>
-                      {passwordMsg.type === 'success' ? <Check size={16} /> : <AlertCircle size={16} />}
-                      {passwordMsg.text}
-                    </div>
-                  )}
-                  <div className="settings-field">
-                    <label>Senha atual</label>
-                    <input type="password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} required />
-                  </div>
-                  <div className="settings-field">
-                    <label>Nova senha</label>
-                    <input type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} required minLength={6} />
-                  </div>
-                  <div className="settings-field">
-                    <label>Confirmar</label>
-                    <input type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required />
-                  </div>
-                  <button type="submit" className="settings-submit"><Lock size={16} /> Alterar Senha</button>
-                </form>
+                <h3><Lock size={18} /> Trocar a senha</h3>
+                <p>A senha fica no Netlify, em Project configuration &gt; Environment variables, na variável <b>ADMIN_SENHA</b>. Troque lá e publique o site de novo. As sessões abertas caem junto.</p>
               </div>
             </motion.div>
           )}

@@ -65,7 +65,7 @@ export default function Casos() {
                 setFiltro(t.id);
                 // A barra é fixa: a posição certa é o fim da capa, menos a altura do topo.
                 const capa = document.querySelector<HTMLElement>('.casos-capa')!;
-                window.scrollTo({ top: capa.offsetTop + capa.offsetHeight - 68, behavior: 'instant' });
+                window.scrollTo({ top: capa.offsetTop + capa.offsetHeight - document.querySelector<HTMLElement>('.topo')!.offsetHeight + 1, behavior: 'instant' });
               }}>{t.curto ?? t.nome}</button>
             ))}
           </div>

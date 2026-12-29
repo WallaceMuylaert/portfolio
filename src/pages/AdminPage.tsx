@@ -1,24 +1,15 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import LoginPage from '../components/LoginPage';
 import AdminDashboard from '../components/AdminDashboard';
-import { isAuthenticated } from '../services/auth';
+import { quemEntrou } from '../services/auth';
 
-/**
- * Página Admin
- * Gerencia o fluxo de autenticação e exibe o dashboard quando logado.
- */
-const AdminPage = () => {
-  const [authenticated, setAuthenticated] = useState(false);
+// Mostra o painel só para quem o servidor reconhece. undefined: ainda perguntando.
+export default function AdminPage() {
+  const [usuario, setUsuario] = useState<string | null | undefined>();
+  const confere = useCallback(() => { quemEntrou().then(setUsuario); }, []);
+  useEffect(confere, [confere]);
 
-  useEffect(() => {
-    setAuthenticated(isAuthenticated());
-  }, []);
-
-  if (!authenticated) {
-    return <LoginPage onLoginSuccess={() => setAuthenticated(true)} />;
-  }
-
-  return <AdminDashboard />;
-};
-
-export default AdminPage;
+  if (usuario === undefined) return <div className="espera" />;
+  if (usuario === null) return <LoginPage onLoginSuccess={confere} />;
+  return <AdminDashboard usuario={usuario} onSair={() => setUsuario(null)} />;
+}

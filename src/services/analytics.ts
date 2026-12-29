@@ -325,89 +325,12 @@ export async function submitFeedback({ rating, foundWhatNeeded, message, contact
 }
 
 /**
- * Retorna métricas agregadas para o dashboard.
- * Busca da API (dados centralizados de TODOS os visitantes).
- * Fallback: usa dados locais se a API não responder.
+ * Retorna as métricas de todos os visitantes, para o painel.
+ * O servidor só entrega para quem entrou.
  */
 export async function getDashboardMetrics(): Promise<Metricas> {
-  const apiMetrics = await apiCall<Metricas & { error?: string }>('metrics');
-
-  if (apiMetrics && !apiMetrics.error) {
-    return apiMetrics;
-  }
-
-  // Fallback: gera métricas a partir do localStorage (dados locais apenas)
-  console.warn('API indisponível, usando dados locais como fallback.');
-  return generateLocalMetrics();
-}
-
-/**
- * Gera métricas a partir dos dados locais (fallback)
- */
-function generateLocalMetrics(): Metricas {
-  const visits = getFromStorage<Visita>(STORAGE_KEYS.VISITS);
-  const feedbacks = getFromStorage<Feedback>(STORAGE_KEYS.FEEDBACKS);
-  const pageViews = getFromStorage<Secao>(STORAGE_KEYS.PAGE_VIEWS);
-
-  const now = new Date();
-  const last7Days = Array.from({ length: 7 }, (_, i) => {
-    const date = new Date(now);
-    date.setDate(date.getDate() - i);
-    return date.toISOString().split('T')[0];
-  }).reverse();
-
-  const visitsByDay = last7Days.map(day => ({
-    date: day,
-    count: visits.filter(v => v.timestamp.startsWith(day)).length,
-  }));
-
-  const deviceStats = visits.reduce<Record<string, number>>((acc, v) => {
-    acc[v.device] = (acc[v.device] || 0) + 1;
-    return acc;
-  }, {});
-
-  const browserStats = visits.reduce<Record<string, number>>((acc, v) => {
-    acc[v.browser] = (acc[v.browser] || 0) + 1;
-    return acc;
-  }, {});
-
-  const sectionStats = pageViews.reduce<Record<string, number>>((acc, v) => {
-    acc[v.section] = (acc[v.section] || 0) + 1;
-    return acc;
-  }, {});
-
-  const avgRating = feedbacks.length
-    ? (feedbacks.reduce((sum, f) => sum + f.rating, 0) / feedbacks.length).toFixed(1)
-    : 0;
-
-  const foundPercent = feedbacks.length
-    ? Math.round((feedbacks.filter(f => f.foundWhatNeeded).length / feedbacks.length) * 100)
-    : 0;
-
-  const today = new Date().toISOString().split('T')[0];
-  const visitsToday = visits.filter(v => v.timestamp.startsWith(today)).length;
-  const uniqueVisitors = new Set(visits.map(v => v.visitorId)).size;
-  const returningVisitors = visits.filter(v => v.isReturning).length;
-
-  const osStats = visits.reduce<Record<string, number>>((acc, v) => {
-    acc[v.os] = (acc[v.os] || 0) + 1;
-    return acc;
-  }, {});
-
-  return {
-    totalVisits: visits.length,
-    visitsToday,
-    uniqueVisitors,
-    returningVisitors,
-    totalFeedbacks: feedbacks.length,
-    avgRating: Number(avgRating),
-    foundPercent,
-    visitsByDay,
-    deviceStats,
-    browserStats,
-    osStats,
-    sectionStats,
-    recentVisits: visits.slice(-50).reverse(),
-    recentFeedbacks: feedbacks.slice(-50).reverse(),
-  };
+  const r = await fetch(`${API_BASE}/metrics`);
+  if (r.status === 401) throw new Error('Sua sessão terminou. Entre de novo.');
+  if (!r.ok) throw new Error('O servidor não respondeu. Tente de novo em instantes.');
+  return r.json();
 }
