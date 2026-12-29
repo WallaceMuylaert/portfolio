@@ -1,18 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Contato, Flutuantes, Surge, Topo } from '../components/Casca';
 import Agente from '../components/Agente';
 import Classificador from '../components/Classificador';
 import Cuidado from '../components/Cuidado';
 import perto from '../assets/pc-perto.webp';
-import { TOPICOS } from '../dados';
+import { TOPICOS, type Caso as TipoCaso, type Topico } from '../dados';
 import { useRolagem } from '../lib/rolagem';
 import { trackSectionView, trackVisit } from '../services/analytics';
 
 const DEMOS = { classificador: Classificador, agente: Agente, manutencao: Cuidado };
 
-function Caso({ caso }) {
-  const Demo = DEMOS[caso.demo];
+function Caso({ caso }: { caso: TipoCaso }) {
+  const Demo = caso.demo && DEMOS[caso.demo];
   return (
     <Surge className={`caso${caso.imagem ? ' com-imagem' : ''}${Demo ? ' com-demo' : ''}`}>
       <div className="caso-texto">
@@ -60,11 +60,11 @@ export default function Casos() {
         </section>
         <div className="filtro">
           <div className="miolo fichas" role="group" aria-label="Filtrar por assunto">
-            {[{ id: 'todos', nome: 'Todos' }, ...TOPICOS].map((t) => (
+            {([{ id: 'todos', nome: 'Todos' }, ...TOPICOS] as Pick<Topico, 'id' | 'nome' | 'curto'>[]).map((t) => (
               <button key={t.id} type="button" aria-pressed={filtro === t.id} onClick={() => {
                 setFiltro(t.id);
                 // A barra é fixa: a posição certa é o fim da capa, menos a altura do topo.
-                const capa = document.querySelector('.casos-capa');
+                const capa = document.querySelector<HTMLElement>('.casos-capa')!;
                 window.scrollTo({ top: capa.offsetTop + capa.offsetHeight - 68, behavior: 'instant' });
               }}>{t.curto ?? t.nome}</button>
             ))}

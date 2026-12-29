@@ -34,10 +34,10 @@ const PEDIDOS = [
 ];
 
 export default function Agente() {
-  const [qual, setQual] = useState(null);
+  const [qual, setQual] = useState<number | null>(null);
   const [passo, setPasso] = useState(0);
-  const [escolha, setEscolha] = useState(null);
-  const caixa = useRef(null);
+  const [escolha, setEscolha] = useState<'sim' | 'nao' | null>(null);
+  const caixa = useRef<HTMLDivElement>(null);
   const naTela = useInView(caixa, { once: true, amount: 0.4 });
   const c = qual === null ? null : PEDIDOS[qual];
   const pronto = c && passo > c.etapas.length;
@@ -58,7 +58,7 @@ export default function Agente() {
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
   }, [passo, escolha, qual]);
 
-  const comeca = (i) => { setQual(i); setPasso(0); setEscolha(null); };
+  const comeca = (i: number) => { setQual(i); setPasso(0); setEscolha(null); };
   const surge = { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 } };
 
   return (

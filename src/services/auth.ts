@@ -4,6 +4,10 @@
  * Utiliza SHA-256 para hash de senha e sessionStorage para sessão.
  */
 
+interface Credenciais { username: string; passwordHash: string }
+interface Sessao { username: string; loginAt: string; expiresAt: string }
+type Resposta = { success: true } | { success: false; error: string };
+
 const AUTH_KEYS = {
   SESSION: 'portfolio_admin_session',
   CREDENTIALS: 'portfolio_admin_credentials',
@@ -19,7 +23,7 @@ const DEFAULT_CREDENTIALS = {
 /**
  * Gera hash SHA-256 de uma string
  */
-async function hashPassword(password) {
+async function hashPassword(password: string) {
   const encoder = new TextEncoder();
   const data = encoder.encode(password);
   const hashBuffer = await crypto.subtle.digest('SHA-256', data);
@@ -30,7 +34,7 @@ async function hashPassword(password) {
 /**
  * Inicializa as credenciais padrão se não existirem
  */
-async function ensureCredentials() {
+async function ensureCredentials(): Promise<Credenciais> {
   const stored = localStorage.getItem(AUTH_KEYS.CREDENTIALS);
   if (!stored) {
     const hash = await hashPassword('admin123');
@@ -46,9 +50,8 @@ async function ensureCredentials() {
 
 /**
  * Tenta fazer login com username e senha
- * @returns {{ success: boolean, error?: string }}
  */
-export async function login(username, password) {
+export async function login(username: string, password: string): Promise<Resposta> {
   const credentials = await ensureCredentials();
   const inputHash = await hashPassword(password);
 
@@ -89,7 +92,7 @@ export function isAuthenticated() {
 /**
  * Retorna dados da sessão atual
  */
-export function getSession() {
+export function getSession(): Sessao | null {
   try {
     const session = sessionStorage.getItem(AUTH_KEYS.SESSION);
     return session ? JSON.parse(session) : null;
@@ -108,7 +111,7 @@ export function logout() {
 /**
  * Altera a senha do admin
  */
-export async function changePassword(currentPassword, newPassword) {
+export async function changePassword(currentPassword: string, newPassword: string): Promise<Resposta> {
   const credentials = await ensureCredentials();
   const currentHash = await hashPassword(currentPassword);
 

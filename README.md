@@ -1,8 +1,8 @@
 # README.md
 
 ## 📚 Visão Geral
-Este é um **portfólio pessoal** construído com **React**, **Vite**, e **Framer Motion**. O projeto inclui:
-- PC gamer em 3D na página inicial (three.js, em `src/lib/pc3d.js`), fontes **Saira** e **Barlow**.
+Este é um **portfólio pessoal** construído com **React**, **TypeScript**, **Vite**, e **Framer Motion**. O projeto inclui:
+- PC gamer em 3D na página inicial (three.js, em `src/lib/pc3d.ts`), fontes **Saira** e **Barlow**.
 - Animações suaves usando **Framer Motion**.
 - Layout completamente **responsivo** e **acessível** (focus outlines, contrastes, aria‑labels).
 - Dockerfile para build e servir com **Nginx**.
@@ -16,6 +16,9 @@ npm ci
 
 # Desenvolvimento (hot‑reload)
 npm run dev
+
+# Conferir os tipos (o build também confere, e para se houver erro)
+npm run typecheck
 
 # Build de produção
 npm run build
@@ -53,12 +56,12 @@ Os testes verificam que a página carrega, verifica a presença dos elementos pr
 ```
 portfolio/
 ├─ src/                # Código fonte React
-│   ├─ App.jsx         # Rotas: /, /casos e /admin
-│   ├─ dados.js        # Todos os textos e casos de sucesso (edite aqui)
+│   ├─ App.tsx         # Rotas: /, /casos e /admin
+│   ├─ dados.ts        # Todos os textos e casos de sucesso (edite aqui)
 │   ├─ pages/          # Home e Casos
 │   ├─ lib/            # Classificador de textos da demonstração
 │   ├─ index.css
-│   └─ main.jsx
+│   └─ main.tsx
 ├─ public/             # (vazio, Vite serve index.html na raiz)
 ├─ trilha/             # App de estudos com conta, publicado em /trilha/
 ├─ tributo/            # Karaokê, publicado em /tributo/

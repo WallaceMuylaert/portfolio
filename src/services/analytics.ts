@@ -5,6 +5,8 @@
  * Mantém fallback para localStorage quando a API não está disponível (dev local).
  */
 
+import type { Conexao, Feedback, Metricas, Secao, Visita } from '../tipos';
+
 const API_BASE = '/api';
 
 const STORAGE_KEYS = {
@@ -19,7 +21,7 @@ function generateId() {
   return Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
 }
 
-function getFromStorage(key) {
+function getFromStorage<T>(key: string): T[] {
   try {
     const data = localStorage.getItem(key);
     return data ? JSON.parse(data) : [];
@@ -28,7 +30,7 @@ function getFromStorage(key) {
   }
 }
 
-function saveToStorage(key, data) {
+function saveToStorage(key: string, data: unknown) {
   try {
     localStorage.setItem(key, JSON.stringify(data));
   } catch (e) {
@@ -39,7 +41,7 @@ function saveToStorage(key, data) {
 /**
  * Faz uma chamada à API com fallback silencioso
  */
-async function apiCall(endpoint, options = {}) {
+async function apiCall<T>(endpoint: string, options: RequestInit = {}): Promise<T | null> {
   try {
     const res = await fetch(`${API_BASE}/${endpoint}`, {
       ...options,
@@ -57,12 +59,12 @@ async function apiCall(endpoint, options = {}) {
 
 // --- Cookies ---
 
-function setCookie(name, value, days = 365) {
+function setCookie(name: string, value: string, days = 365) {
   const expires = new Date(Date.now() + days * 864e5).toUTCString();
   document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`;
 }
 
-function getCookie(name) {
+function getCookie(name: string) {
   const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
   return match ? decodeURIComponent(match[2]) : null;
 }
@@ -155,8 +157,10 @@ function getOSName() {
 /**
  * Detecta a conexão de rede do visitante
  */
-function getConnectionInfo() {
-  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+function getConnectionInfo(): Conexao {
+  // Só alguns navegadores têm, e o TypeScript não conhece.
+  const nav = navigator as Navigator & Record<'connection' | 'mozConnection' | 'webkitConnection', { effectiveType?: string; type?: string; downlink?: number; rtt?: number } | undefined>;
+  const conn = nav.connection || nav.mozConnection || nav.webkitConnection;
   if (!conn) return { type: 'Desconhecido', downlink: null, rtt: null };
   return {
     type: conn.effectiveType || conn.type || 'Desconhecido',
@@ -183,7 +187,7 @@ function getUTMParams() {
   try {
     const params = new URLSearchParams(window.location.search);
     const utmKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
-    const utms = {};
+    const utms: Record<string, string> = {};
     utmKeys.forEach(key => {
       const val = params.get(key);
       if (val) utms[key] = val;
@@ -196,7 +200,7 @@ function getUTMParams() {
 
 // --- Coleta de dados do visitante ---
 
-function collectVisitData() {
+function collectVisitData(): Omit<Visita, 'id'> {
   const visitorId = getVisitorId();
   const sessionCount = getSessionCount();
   const firstVisit = getFirstVisitDate();
@@ -226,7 +230,7 @@ function collectVisitData() {
     doNotTrack: navigator.doNotTrack === '1',
     touchScreen: 'ontouchstart' in window || navigator.maxTouchPoints > 0,
     hardwareConcurrency: navigator.hardwareConcurrency || null,
-    deviceMemory: navigator.deviceMemory || null,
+    deviceMemory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory || null,
     connection,
     utmParams,
     page: window.location.pathname,
@@ -253,7 +257,7 @@ export function trackVisit() {
   }).then((result) => {
     if (!result) {
       // Fallback: salva localmente se a API falhar
-      const visits = getFromStorage(STORAGE_KEYS.VISITS);
+      const visits = getFromStorage<Visita>(STORAGE_KEYS.VISITS);
       visits.push({ id: generateId(), ...visitData });
       saveToStorage(STORAGE_KEYS.VISITS, visits);
     }
@@ -266,7 +270,7 @@ export function trackVisit() {
  * Registra uma visualização de seção.
  * Envia para a API de forma assíncrona (fire-and-forget).
  */
-export function trackSectionView(sectionName) {
+export function trackSectionView(sectionName: string) {
   const data = {
     visitorId: getVisitorId(),
     section: sectionName,
@@ -279,7 +283,7 @@ export function trackSectionView(sectionName) {
     body: JSON.stringify(data),
   }).then((result) => {
     if (!result) {
-      const views = getFromStorage(STORAGE_KEYS.PAGE_VIEWS);
+      const views = getFromStorage<Secao>(STORAGE_KEYS.PAGE_VIEWS);
       views.push({ id: generateId(), ...data });
       saveToStorage(STORAGE_KEYS.PAGE_VIEWS, views);
     }
@@ -290,7 +294,7 @@ export function trackSectionView(sectionName) {
  * Salva um feedback do visitante.
  * Envia para a API e retorna o resultado.
  */
-export async function submitFeedback({ rating, foundWhatNeeded, message, contact }) {
+export async function submitFeedback({ rating, foundWhatNeeded, message, contact }: Pick<Feedback, 'rating' | 'foundWhatNeeded' | 'message' | 'contact'>): Promise<Feedback> {
   const feedbackData = {
     visitorId: getVisitorId(),
     timestamp: new Date().toISOString(),
@@ -303,14 +307,14 @@ export async function submitFeedback({ rating, foundWhatNeeded, message, contact
     sessionCount: getSessionCount(),
   };
 
-  const result = await apiCall('submit-feedback', {
+  const result = await apiCall<{ id: string }>('submit-feedback', {
     method: 'POST',
     body: JSON.stringify(feedbackData),
   });
 
   if (!result) {
     // Fallback: salva localmente
-    const feedbacks = getFromStorage(STORAGE_KEYS.FEEDBACKS);
+    const feedbacks = getFromStorage<Feedback>(STORAGE_KEYS.FEEDBACKS);
     const feedback = { id: generateId(), ...feedbackData };
     feedbacks.push(feedback);
     saveToStorage(STORAGE_KEYS.FEEDBACKS, feedbacks);
@@ -325,8 +329,8 @@ export async function submitFeedback({ rating, foundWhatNeeded, message, contact
  * Busca da API (dados centralizados de TODOS os visitantes).
  * Fallback: usa dados locais se a API não responder.
  */
-export async function getDashboardMetrics() {
-  const apiMetrics = await apiCall('metrics');
+export async function getDashboardMetrics(): Promise<Metricas> {
+  const apiMetrics = await apiCall<Metricas & { error?: string }>('metrics');
 
   if (apiMetrics && !apiMetrics.error) {
     return apiMetrics;
@@ -340,10 +344,10 @@ export async function getDashboardMetrics() {
 /**
  * Gera métricas a partir dos dados locais (fallback)
  */
-function generateLocalMetrics() {
-  const visits = getFromStorage(STORAGE_KEYS.VISITS);
-  const feedbacks = getFromStorage(STORAGE_KEYS.FEEDBACKS);
-  const pageViews = getFromStorage(STORAGE_KEYS.PAGE_VIEWS);
+function generateLocalMetrics(): Metricas {
+  const visits = getFromStorage<Visita>(STORAGE_KEYS.VISITS);
+  const feedbacks = getFromStorage<Feedback>(STORAGE_KEYS.FEEDBACKS);
+  const pageViews = getFromStorage<Secao>(STORAGE_KEYS.PAGE_VIEWS);
 
   const now = new Date();
   const last7Days = Array.from({ length: 7 }, (_, i) => {
@@ -357,17 +361,17 @@ function generateLocalMetrics() {
     count: visits.filter(v => v.timestamp.startsWith(day)).length,
   }));
 
-  const deviceStats = visits.reduce((acc, v) => {
+  const deviceStats = visits.reduce<Record<string, number>>((acc, v) => {
     acc[v.device] = (acc[v.device] || 0) + 1;
     return acc;
   }, {});
 
-  const browserStats = visits.reduce((acc, v) => {
+  const browserStats = visits.reduce<Record<string, number>>((acc, v) => {
     acc[v.browser] = (acc[v.browser] || 0) + 1;
     return acc;
   }, {});
 
-  const sectionStats = pageViews.reduce((acc, v) => {
+  const sectionStats = pageViews.reduce<Record<string, number>>((acc, v) => {
     acc[v.section] = (acc[v.section] || 0) + 1;
     return acc;
   }, {});
@@ -385,7 +389,7 @@ function generateLocalMetrics() {
   const uniqueVisitors = new Set(visits.map(v => v.visitorId)).size;
   const returningVisitors = visits.filter(v => v.isReturning).length;
 
-  const osStats = visits.reduce((acc, v) => {
+  const osStats = visits.reduce<Record<string, number>>((acc, v) => {
     acc[v.os] = (acc[v.os] || 0) + 1;
     return acc;
   }, {});

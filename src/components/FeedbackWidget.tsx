@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquarePlus, Star, X, Send, CheckCircle } from 'lucide-react';
 import { submitFeedback } from '../services/analytics';
@@ -8,11 +8,11 @@ const FeedbackWidget = () => {
   const [submitted, setSubmitted] = useState(false);
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
-  const [foundWhatNeeded, setFoundWhatNeeded] = useState(null);
+  const [foundWhatNeeded, setFoundWhatNeeded] = useState<boolean | null>(null);
   const [message, setMessage] = useState('');
   const [contact, setContact] = useState('');
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (rating === 0) return;
 

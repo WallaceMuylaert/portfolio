@@ -1,7 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { motion, useInView, useReducedMotion } from 'framer-motion';
-import { ArrowRight, Construction, FileText, HeartPulse, IdCard, Pause, Play, Receipt, UserRound } from 'lucide-react';
-import { ASSUNTOS, classifica, palavras, treina } from '../lib/classificador';
+import { ArrowRight, Construction, FileText, HeartPulse, IdCard, Pause, Play, Receipt, UserRound, type LucideIcon } from 'lucide-react';
+import { ASSUNTOS, classifica, palavras, treina, type Assunto, type Pista } from '../lib/classificador';
+
+type Destino = Assunto | 'pessoa';
 
 // Mensagens inventadas para a demonstração.
 const FILA = [
@@ -12,16 +14,16 @@ const FILA = [
   'Sou professora aposentada e meu pagamento veio com desconto errado.',
   'O fornecedor atrasou a entrega dos computadores da licitação.',
 ];
-const ICONES = { saude: HeartPulse, tributos: Receipt, servidor: IdCard, cidade: Construction, contratos: FileText, pessoa: UserRound };
-const DESTINOS = [...Object.entries(ASSUNTOS), ['pessoa', 'Uma pessoa confere']];
+const ICONES: Record<Destino, LucideIcon> = { saude: HeartPulse, tributos: Receipt, servidor: IdCard, cidade: Construction, contratos: FileText, pessoa: UserRound };
+const DESTINOS: [Destino, string][] = [...(Object.entries(ASSUNTOS) as [Assunto, string][]), ['pessoa', 'Uma pessoa confere']];
 const POR_PALAVRA = 70;
 const VIAGEM = 650;
 const LEITURA = 3200;
 
-const porcento = (p) => (p > 0.99 ? 'mais de 99%' : `${Math.round(p * 100)}%`);
+const porcento = (p: number) => (p > 0.99 ? 'mais de 99%' : `${Math.round(p * 100)}%`);
 
 // As palavras acendem na ordem da leitura; as que pesaram na escolha ficam marcadas.
-function Mensagem({ texto, pistas, lendo }) {
+function Mensagem({ texto, pistas, lendo }: { texto: string; pistas: Pista[]; lendo: boolean }) {
   const raizes = new Set(pistas.map((p) => p.raiz));
   let n = 0;
   return texto.split(/(\s+)/).map((t, i) => {
@@ -35,18 +37,18 @@ function Mensagem({ texto, pistas, lendo }) {
 export default function Classificador() {
   const modelo = useMemo(() => treina(), []);
   const quieto = useReducedMotion();
-  const caixa = useRef(null);
+  const caixa = useRef<HTMLDivElement>(null);
   const visivel = useInView(caixa, { amount: 0.15 });
   const [vez, setVez] = useState(0);
   const [proprio, setProprio] = useState('');
   const [chegou, setChegou] = useState(false);
   const [sozinho, setSozinho] = useState(true);
-  const [contagem, setContagem] = useState({});
+  const [contagem, setContagem] = useState<Partial<Record<Destino, number>>>({});
 
   const escreveu = proprio.trim() !== '';
   const texto = escreveu ? proprio : FILA[vez % FILA.length];
   const r = useMemo(() => classifica(texto, modelo), [texto, modelo]);
-  const destino = !r || r.duvida ? 'pessoa' : r.ordem[0].id;
+  const destino: Destino = !r || r.duvida ? 'pessoa' : r.ordem[0].id;
   const anda = sozinho && !quieto && !escreveu;
   const mostra = escreveu || quieto || chegou;
 
@@ -69,22 +71,22 @@ export default function Classificador() {
   const lugar = DESTINOS.findIndex(([id]) => id === destino);
   const meio = ((lugar + 0.5) / DESTINOS.length) * 100;
   const espera = escreveu ? 0 : (texto.split(' ').length * POR_PALAVRA) / 1000;
-  const linhas = (caminhos) => (
+  const linhas = (caminhos: string[]) => (
     <svg viewBox="0 0 100 100" preserveAspectRatio="none">{caminhos.map((d) => <path key={d} d={d} />)}</svg>
   );
-  const fio = (d, classe, todos) => (
+  const fio = (d: string, classe: string, todos: string[]) => (
     <div className={`fios ${classe}`} aria-hidden="true">
       {linhas(todos)}
       {visivel && <div className="aceso" key={escreveu ? `p${destino}` : vez} style={{ animationDelay: `${espera}s` }}>{linhas([d])}</div>}
     </div>
   );
   const alturas = DESTINOS.map((_, i) => ((i + 0.5) / DESTINOS.length) * 100);
-  const curva = (y) => `M0 50C55 50 45 ${y} 100 ${y}`;
-  const desce = (y) => `M30 0V${y}H100`;
+  const curva = (y: number) => `M0 50C55 50 45 ${y} 100 ${y}`;
+  const desce = (y: number) => `M30 0V${y}H100`;
 
-  let resultado = <>Vai para <b>{ASSUNTOS[destino]}</b>, com {porcento(r?.ordem[0].p ?? 0)} de certeza.</>;
-  if (!r) resultado = 'Não reconheci nenhuma palavra. Melhor uma pessoa ler.';
-  else if (r.duvida) resultado = <>Parece <b>{ASSUNTOS[r.ordem[0].id]}</b>, mas estou em dúvida. Uma pessoa confere.</>;
+  let resultado: ReactNode = 'Não reconheci nenhuma palavra. Melhor uma pessoa ler.';
+  if (r && !r.duvida) resultado = <>Vai para <b>{ASSUNTOS[r.ordem[0].id]}</b>, com {porcento(r.ordem[0].p)} de certeza.</>;
+  else if (r) resultado = <>Parece <b>{ASSUNTOS[r.ordem[0].id]}</b>, mas estou em dúvida. Uma pessoa confere.</>;
 
   return (
     <div className="demo triagem">
@@ -107,7 +109,7 @@ export default function Classificador() {
                 <li key={id} className={mostra && id === destino ? 'recebeu' : ''}>
                   <Icone size={24} strokeWidth={1.8} aria-hidden />
                   <span>{nome}</span>
-                  {contagem[id] > 0 && <motion.b key={contagem[id]} initial={{ scale: 1.7 }} animate={{ scale: 1 }} aria-label={`${contagem[id]} recebidas`}>{contagem[id]}</motion.b>}
+                  {!!contagem[id] && <motion.b key={contagem[id]} initial={{ scale: 1.7 }} animate={{ scale: 1 }} aria-label={`${contagem[id]} recebidas`}>{contagem[id]}</motion.b>}
                 </li>
               );
             })}

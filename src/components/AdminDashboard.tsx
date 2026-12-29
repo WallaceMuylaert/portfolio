@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, type FormEvent, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard, Users, MessageSquare, TrendingUp, Monitor,
@@ -7,6 +7,7 @@ import {
   AlertCircle, UserCheck, Repeat, Wifi, ChevronLeft, ChevronRight,
   Menu, X,
 } from 'lucide-react';
+import type { Feedback, Metricas, Visita } from '../tipos';
 import { getDashboardMetrics } from '../services/analytics';
 import { logout, getSession, changePassword } from '../services/auth';
 
@@ -14,7 +15,7 @@ const ITEMS_PER_PAGE = 10;
 
 // --- Sub-componentes ---
 
-const StatCard = ({ icon, label, value, subtitle, color }) => (
+const StatCard = ({ icon, label, value, subtitle, color }: { icon: ReactNode; label: string; value: ReactNode; subtitle?: string; color: string }) => (
   <motion.div className="admin-stat-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
     <div className="stat-icon" style={{ background: `${color}15`, color }}>{icon}</div>
     <div className="stat-info">
@@ -25,7 +26,7 @@ const StatCard = ({ icon, label, value, subtitle, color }) => (
   </motion.div>
 );
 
-const MiniBarChart = ({ data }) => {
+const MiniBarChart = ({ data }: { data: Metricas['visitsByDay'] }) => {
   const max = Math.max(...data.map(d => d.count), 1);
   return (
     <div className="mini-chart">
@@ -46,13 +47,13 @@ const MiniBarChart = ({ data }) => {
   );
 };
 
-const DeviceIcon = ({ device }) => {
+const DeviceIcon = ({ device }: { device: string }) => {
   if (device === 'Mobile') return <Smartphone size={16} />;
   if (device === 'Tablet') return <Tablet size={16} />;
   return <Monitor size={16} />;
 };
 
-const StarDisplay = ({ rating }) => (
+const StarDisplay = ({ rating }: { rating: number }) => (
   <div className="star-display">
     {[1, 2, 3, 4, 5].map(s => (
       <Star key={s} size={14} fill={s <= rating ? '#f59e0b' : 'none'} color={s <= rating ? '#f59e0b' : '#cbd5e1'} />
@@ -60,7 +61,7 @@ const StarDisplay = ({ rating }) => (
   </div>
 );
 
-const Pagination = ({ currentPage, totalPages, onPageChange }) => {
+const Pagination = ({ currentPage, totalPages, onPageChange }: { currentPage: number; totalPages: number; onPageChange: (pagina: number) => void }) => {
   if (totalPages <= 1) return null;
   return (
     <div className="pagination">
@@ -82,9 +83,9 @@ const Pagination = ({ currentPage, totalPages, onPageChange }) => {
 // --- Dashboard Principal ---
 
 const AdminDashboard = () => {
-  const [metrics, setMetrics] = useState(null);
+  const [metrics, setMetrics] = useState<Metricas | null>(null);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('overview');
   const [searchTerm, setSearchTerm] = useState('');
   const [visitorsPage, setVisitorsPage] = useState(1);
@@ -118,7 +119,7 @@ const AdminDashboard = () => {
 
   const handleLogout = () => { logout(); window.location.href = '/admin'; };
 
-  const handleChangePassword = async (e) => {
+  const handleChangePassword = async (e: FormEvent) => {
     e.preventDefault();
     setPasswordMsg({ type: '', text: '' });
     if (newPassword !== confirmPassword) { setPasswordMsg({ type: 'error', text: 'As senhas não coincidem' }); return; }
@@ -132,7 +133,7 @@ const AdminDashboard = () => {
 
   // Paginação visitantes
   const paginatedVisitors = useMemo(() => {
-    if (!metrics) return { items: [], totalPages: 1 };
+    if (!metrics) return { items: [] as Visita[], totalPages: 1, total: 0 };
     const items = metrics.recentVisits;
     const totalPages = Math.max(1, Math.ceil(items.length / ITEMS_PER_PAGE));
     const start = (visitorsPage - 1) * ITEMS_PER_PAGE;
@@ -141,7 +142,7 @@ const AdminDashboard = () => {
 
   // Paginação feedbacks com busca
   const paginatedFeedbacks = useMemo(() => {
-    if (!metrics) return { items: [], totalPages: 1 };
+    if (!metrics) return { items: [] as Feedback[], totalPages: 1, total: 0 };
     const term = searchTerm.toLowerCase();
     const filtered = metrics.recentFeedbacks.filter(f =>
       f.message.toLowerCase().includes(term) || f.contact.toLowerCase().includes(term)
@@ -342,7 +343,7 @@ const AdminDashboard = () => {
                           <td style={{ textAlign: 'center' }}>{v.sessionCount || 1}</td>
                           <td className="table-referrer">{v.referrer === 'Direto' ? 'Direto' : v.referrer}</td>
                         </tr>
-                      )) : <tr><td colSpan="10" className="admin-empty-row">Nenhum visitante</td></tr>}
+                      )) : <tr><td colSpan={10} className="admin-empty-row">Nenhum visitante</td></tr>}
                     </tbody>
                   </table>
                 </div>

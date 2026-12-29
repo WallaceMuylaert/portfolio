@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, MessageCircle, Plus } from 'lucide-react';
@@ -15,7 +15,7 @@ function saudacao(h = new Date().getHours()) {
   return h >= 12 && h < 18 ? 'Boa tarde!' : 'Boa noite!';
 }
 
-const sobe = (atraso, aberto) => ({
+const sobe = (atraso: number, aberto: boolean) => ({
   initial: { y: '105%' },
   animate: { y: aberto ? 0 : '105%' },
   transition: { duration: 0.9, delay: atraso, ease: [0.16, 1, 0.3, 1] },
@@ -49,7 +49,7 @@ function Entrada() {
 }
 
 // Texto que aparece como em um terminal, palavra por palavra.
-function Digitado({ texto }) {
+function Digitado({ texto }: { texto: string }) {
   return (
     <motion.p initial="fora" animate="dentro" exit={{ opacity: 0 }} transition={{ staggerChildren: 0.035 }}>
       {texto.split(' ').map((p, i) => (
@@ -63,13 +63,13 @@ function Digitado({ texto }) {
 function Cenas() {
   const [id, setId] = useState(CENAS[0].id);
   const [depois, setDepois] = useState(false);
-  const painel = useRef(null);
-  const cena = CENAS.find((c) => c.id === id);
-  const escolhe = (novo) => {
+  const painel = useRef<HTMLDivElement>(null);
+  const cena = CENAS.find((c) => c.id === id)!;
+  const escolhe = (novo: string) => {
     setId(novo);
     setDepois(false);
     // No celular o painel fica abaixo da lista.
-    if (window.matchMedia('(max-width: 800px)').matches) painel.current.scrollIntoView({ block: 'nearest' });
+    if (window.matchMedia('(max-width: 800px)').matches) painel.current?.scrollIntoView({ block: 'nearest' });
   };
   return (
     <section id="cenas" className="cenas">
@@ -86,7 +86,7 @@ function Cenas() {
           </div>
           <div ref={painel} className={depois ? 'terminal depois' : 'terminal'}>
             <div className="chave" role="group" aria-label="Comparar">
-              {[['Hoje', false], ['Depois', true]].map(([nome, v]) => (
+              {([['Hoje', false], ['Depois', true]] as const).map(([nome, v]) => (
                 <button key={nome} type="button" aria-pressed={depois === v} onClick={() => setDepois(v)}>{nome}</button>
               ))}
             </div>
@@ -143,8 +143,8 @@ function Solucoes() {
 }
 
 function CasosResumo() {
-  const u2 = TOPICOS.find((t) => t.id === 'ferramentas').casos[0];
-  const trilha = TOPICOS.find((t) => t.id === 'educacao').casos[0];
+  const u2 = TOPICOS.find((t) => t.id === 'ferramentas')!.casos[0];
+  const trilha = TOPICOS.find((t) => t.id === 'educacao')!.casos[0];
   return (
     <section id="projetos" className="resumo">
       <div className="miolo">
@@ -153,7 +153,7 @@ function CasosResumo() {
           <p>Separei por assunto. Em alguns você pode mexer ali mesmo.</p>
         </Surge>
         <div className="vitrine">
-          {[[u2, 'ferramentas', 'Uma planilha completa que abre dentro de qualquer site.'], [trilha, 'educacao', 'Um jogo para estudar para concurso, cada um no seu ritmo.']].map(([c, id, frase]) => (
+          {([[u2, 'ferramentas', 'Uma planilha completa que abre dentro de qualquer site.'], [trilha, 'educacao', 'Um jogo para estudar para concurso, cada um no seu ritmo.']] as const).map(([c, id, frase]) => (
             <Surge key={c.nome}>
               <Link to={`/casos#${id}`} className="vitrine-item">
                 <span className="tela"><img src={c.imagem} alt={c.alt} loading="lazy" width="1280" height="800" /></span>

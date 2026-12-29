@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { pronta, useAberto } from '../lib/carga';
+import type { PC3D } from '../lib/pc3d';
 import imagem from '../assets/pc.webp';
 
 const CORES = [['Verde', '#19e68c'], ['Azul', '#1fa8ff'], ['Violeta', '#a05cff'], ['Vermelho', '#ff2e55'], ['Âmbar', '#ffb01f']];
@@ -7,8 +8,8 @@ const CORES = [['Verde', '#19e68c'], ['Azul', '#1fa8ff'], ['Violeta', '#a05cff']
 // O PC em 3D. A foto pronta aparece na hora; o 3D entra por cima quando termina de carregar.
 // A cor da luz vale para o site todo, pela variável --luz.
 export default function PC() {
-  const tela = useRef(null);
-  const pc = useRef(null);
+  const tela = useRef<HTMLCanvasElement>(null);
+  const pc = useRef<PC3D | null>(null);
   const [pronto, setPronto] = useState(false);
   const [ligado, setLigado] = useState(true);
   const aberto = useAberto();
@@ -22,11 +23,11 @@ export default function PC() {
   useEffect(() => { pc.current?.ligar(ligado && aberto); }, [ligado, pronto, aberto]);
 
   useEffect(() => {
-    const canvas = tela.current;
+    const canvas = tela.current!;
     const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const limpa = [];
+    const limpa: (() => void)[] = [];
     let fora = false;
-    const ouve = (alvo, nome, fn) => { alvo.addEventListener(nome, fn, { passive: true }); limpa.push(() => alvo.removeEventListener(nome, fn)); };
+    const ouve = (alvo: EventTarget, nome: string, fn: (e: any) => void) => { alvo.addEventListener(nome, fn, { passive: true }); limpa.push(() => alvo.removeEventListener(nome, fn)); };
     if (quieto) return undefined;
     import('../lib/pc3d').then(({ criaPC }) => {
       pronta('pcBaixou');
@@ -38,7 +39,7 @@ export default function PC() {
       const olho = new IntersectionObserver(([e]) => (e.isIntersecting ? p.anda() : p.para()));
       olho.observe(canvas);
       limpa.push(() => olho.disconnect());
-      ouve(window, 'pointermove', (e) => e.pointerType === 'mouse' && p.olha(e.clientX / window.innerWidth - 0.5, e.clientY / window.innerHeight - 0.5));
+      ouve(window, 'pointermove', (e: PointerEvent) => e.pointerType === 'mouse' && p.olha(e.clientX / window.innerWidth - 0.5, e.clientY / window.innerHeight - 0.5));
       let y = window.scrollY;
       ouve(window, 'scroll', () => { p.acelera(Math.abs(window.scrollY - y) / 14); y = window.scrollY; });
       // Se a placa de vídeo falhar, fica a foto.
@@ -53,12 +54,12 @@ export default function PC() {
   return (
     <div className={`pc${pronto ? ' pronto' : ''}${ligado ? '' : ' desligado'}`}>
       <button type="button" className="pc-tela" onClick={() => setLigado(!ligado)} aria-label={ligado ? 'Desligar o computador' : 'Ligar o computador'}>
-        <img src={imagem} alt="" width="1170" height="1170" fetchpriority="high" />
+        <img src={imagem} alt="" width="1170" height="1170" {...{ fetchpriority: 'high' }} />
         <canvas ref={tela} aria-hidden="true" />
       </button>
       <div className="cores" role="group" aria-label="Cor da luz">
         {CORES.map(([nome, c]) => (
-          <button key={c} type="button" aria-label={nome} aria-pressed={cor === c} style={{ '--c': c }} onClick={() => { setCor(c); setLigado(true); }} />
+          <button key={c} type="button" aria-label={nome} aria-pressed={cor === c} style={{ '--c': c } as CSSProperties} onClick={() => { setCor(c); setLigado(true); }} />
         ))}
       </div>
     </div>

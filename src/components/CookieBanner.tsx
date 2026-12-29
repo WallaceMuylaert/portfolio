@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Cookie, Shield, X } from 'lucide-react';
 
@@ -14,7 +14,7 @@ function hasConsent() {
 /**
  * Salva o consentimento
  */
-function saveConsent(accepted) {
+function saveConsent(accepted: boolean) {
   const expires = new Date(Date.now() + 365 * 864e5).toUTCString();
   document.cookie = `${COOKIE_CONSENT_KEY}=${accepted ? 'accepted' : 'declined'}; expires=${expires}; path=/; SameSite=Lax`;
 }

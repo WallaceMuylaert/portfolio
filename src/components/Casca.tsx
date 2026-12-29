@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useScroll } from 'framer-motion';
+import { motion, useScroll, type HTMLMotionProps } from 'framer-motion';
 import { Menu, X, MessageCircle } from 'lucide-react';
 import FeedbackWidget from './FeedbackWidget';
 import CookieBanner from './CookieBanner';
@@ -17,7 +17,7 @@ export function Topo() {
   const [aberto, setAberto] = useState(false);
   useEffect(() => {
     if (!aberto) return undefined;
-    const fecha = (e) => e.key === 'Escape' && setAberto(false);
+    const fecha = (e: KeyboardEvent) => e.key === 'Escape' && setAberto(false);
     window.addEventListener('keydown', fecha);
     return () => window.removeEventListener('keydown', fecha);
   }, [aberto]);
@@ -42,7 +42,7 @@ export function Topo() {
   );
 }
 
-export function Surge({ children, atraso = 0, ...resto }) {
+export function Surge({ children, atraso = 0, ...resto }: HTMLMotionProps<'div'> & { atraso?: number }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 24 }}
