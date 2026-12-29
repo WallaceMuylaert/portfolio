@@ -331,6 +331,8 @@ mark { background: none; color: var(--luz); font-weight: 700; text-shadow: 0 0 2
 .trilho .passou > i { background: var(--luz); color: var(--escuro); } .trilho [aria-pressed=true] > i { transform: scale(1.18); }
 .fio { position: absolute; left: 10%; right: 10%; top: 26px; height: 5px; background: var(--sup2); }
 .fio i { display: block; height: 100%; background: var(--luz); transform-origin: 0 50%; }
+.trilho button:focus-visible { outline: none; }
+.trilho button:focus-visible > i { outline: 3px solid var(--tinta); outline-offset: 3px; }
 .cuidado-texto { margin-top: 28px; min-height: 5em; font-size: clamp(1.15rem, 2vw, 1.4rem); line-height: 1.45; max-width: 34em; }
 .trilho button:not(.passou) > i, .fio { background: var(--sup2); }
 @media (max-width: 860px) {
