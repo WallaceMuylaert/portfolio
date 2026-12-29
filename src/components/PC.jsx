@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { pronta, useAberto } from '../lib/carga';
 import imagem from '../assets/pc.webp';
 
 const CORES = [['Verde', '#19e68c'], ['Azul', '#1fa8ff'], ['Violeta', '#a05cff'], ['Vermelho', '#ff2e55'], ['Âmbar', '#ffb01f']];
@@ -10,13 +11,15 @@ export default function PC() {
   const pc = useRef(null);
   const [pronto, setPronto] = useState(false);
   const [ligado, setLigado] = useState(true);
+  const aberto = useAberto();
   const [cor, setCor] = useState(CORES[0][1]);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--luz', cor);
     pc.current?.luz(cor);
   }, [cor, pronto]);
-  useEffect(() => { pc.current?.ligar(ligado); }, [ligado, pronto]);
+  // O PC acende quando a tela de abertura sai.
+  useEffect(() => { pc.current?.ligar(ligado && aberto); }, [ligado, pronto, aberto]);
 
   useEffect(() => {
     const canvas = tela.current;
@@ -26,8 +29,10 @@ export default function PC() {
     const ouve = (alvo, nome, fn) => { alvo.addEventListener(nome, fn, { passive: true }); limpa.push(() => alvo.removeEventListener(nome, fn)); };
     if (quieto) return undefined;
     import('../lib/pc3d').then(({ criaPC }) => {
+      pronta('pcBaixou');
       if (fora) return;
       const p = criaPC(canvas, { cor: CORES[0][1] });
+      p.ligar(false);
       pc.current = p;
       limpa.push(() => { pc.current = null; p.fim(); });
       const olho = new IntersectionObserver(([e]) => (e.isIntersecting ? p.anda() : p.para()));
@@ -37,8 +42,10 @@ export default function PC() {
       let y = window.scrollY;
       ouve(window, 'scroll', () => { p.acelera(Math.abs(window.scrollY - y) / 14); y = window.scrollY; });
       ouve(canvas, 'webglcontextlost', () => setPronto(false));
-      setTimeout(() => !fora && setPronto(true), 120);
-    }).catch(() => { /* sem WebGL: fica a foto */ });
+      // O primeiro quadro é o mais pesado: o aparelho prepara a cena inteira nele.
+      p.quadroUnico();
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (!fora) setPronto(true); pronta('pcLigou'); }));
+    }).catch(() => { pronta('pcBaixou'); pronta('pcLigou'); /* sem WebGL: fica a foto */ });
     return () => { fora = true; limpa.forEach((f) => f()); };
   }, []);
 

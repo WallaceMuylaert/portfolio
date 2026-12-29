@@ -1,3 +1,11 @@
+@font-face { font-family: 'Saira'; font-weight: 600; font-display: swap; src: url('./assets/fontes/saira-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Saira'; font-weight: 700; font-display: swap; src: url('./assets/fontes/saira-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 400; font-display: swap; src: url('./assets/fontes/barlow-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 500; font-display: swap; src: url('./assets/fontes/barlow-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 600; font-display: swap; src: url('./assets/fontes/barlow-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 700; font-display: swap; src: url('./assets/fontes/barlow-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 400; font-display: swap; src: url('./assets/fontes/jetbrains-mono-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Noto Sans Thai'; font-weight: 700; font-display: swap; src: url('./assets/fontes/noto-sans-thai-jaisu-700.woff2') format('woff2'); }
 @property --luz { syntax: '<color>'; inherits: true; initial-value: #19e68c; }
 :root {
   color-scheme: dark;

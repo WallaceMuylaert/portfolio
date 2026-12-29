@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, MessageCircle, Plus } from 'lucide-react';
 import foto from '../assets/wallace.webp';
 import PC from '../components/PC';
+import { useAberto } from '../lib/carga';
 import { Contato, Flutuantes, Surge, Topo } from '../components/Casca';
 import { CENAS, DUVIDAS, HISTORIA, PASSOS, SOLUCOES, TOPICOS, zap } from '../dados';
 import { useRolagem } from '../lib/rolagem';
@@ -14,24 +15,25 @@ function saudacao(h = new Date().getHours()) {
   return h >= 12 && h < 18 ? 'Boa tarde!' : 'Boa noite!';
 }
 
-const sobe = (atraso) => ({
+const sobe = (atraso, aberto) => ({
   initial: { y: '105%' },
-  animate: { y: 0 },
+  animate: { y: aberto ? 0 : '105%' },
   transition: { duration: 0.9, delay: atraso, ease: [0.16, 1, 0.3, 1] },
 });
 
 function Entrada() {
+  const aberto = useAberto();
   return (
     <section className="entrada">
       <div className="miolo entrada-grade">
         <div className="entrada-texto">
           <h1>
-            <span className="linha-h"><motion.span className="cor" {...sobe(0.05)}>{saudacao()}</motion.span></span>
-            <span className="linha-h"><motion.span {...sobe(0.15)}>Seu trabalho</motion.span></span>
-            <span className="linha-h"><motion.span {...sobe(0.25)}>pode ser</motion.span></span>
-            <span className="linha-h"><motion.span {...sobe(0.35)}>mais leve.</motion.span></span>
+            <span className="linha-h"><motion.span className="cor" {...sobe(0.05, aberto)}>{saudacao()}</motion.span></span>
+            <span className="linha-h"><motion.span {...sobe(0.15, aberto)}>Seu trabalho</motion.span></span>
+            <span className="linha-h"><motion.span {...sobe(0.25, aberto)}>pode ser</motion.span></span>
+            <span className="linha-h"><motion.span {...sobe(0.35, aberto)}>mais leve.</motion.span></span>
           </h1>
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.75, duration: 0.7 }}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: aberto ? 1 : 0 }} transition={{ delay: 0.75, duration: 0.7 }}>
             <p className="grande">Eu sou o Wallace, analista de sistemas. Crio sistemas, facilito a sua rotina e dou mentoria para o seu sistema aproveitar as novas tecnologias.</p>
             <div className="botoes">
               <a className="btn luz" href={zap()} target="_blank" rel="noopener noreferrer"><MessageCircle size={20} aria-hidden /> Conversar no WhatsApp</a>
