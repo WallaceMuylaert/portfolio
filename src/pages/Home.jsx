@@ -27,6 +27,7 @@ function Entrada() {
     <section className="entrada">
       <div className="miolo entrada-grade">
         <div className="entrada-texto">
+          <motion.p className="quem" initial={{ opacity: 0 }} animate={{ opacity: aberto ? 1 : 0 }} transition={{ duration: 0.7 }}>Wallace Barbosa, <b>analista de sistemas</b></motion.p>
           <h1>
             <span className="linha-h"><motion.span className="cor" {...sobe(0.05, aberto)}>{saudacao()}</motion.span></span>
             <span className="linha-h"><motion.span {...sobe(0.15, aberto)}>Seu trabalho</motion.span></span>
@@ -34,7 +35,7 @@ function Entrada() {
             <span className="linha-h"><motion.span {...sobe(0.35, aberto)}>mais leve.</motion.span></span>
           </h1>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: aberto ? 1 : 0 }} transition={{ delay: 0.75, duration: 0.7 }}>
-            <p className="grande">Eu sou o Wallace, analista de sistemas. Crio sistemas, facilito a sua rotina e dou mentoria para o seu sistema aproveitar as novas tecnologias.</p>
+            <p className="grande">Crio sistemas, facilito a sua rotina e dou mentoria para o seu sistema aproveitar as novas tecnologias.</p>
             <div className="botoes">
               <a className="btn luz" href={zap()} target="_blank" rel="noopener noreferrer"><MessageCircle size={20} aria-hidden /> Conversar no WhatsApp</a>
               <Link className="btn vazado" to="/casos">Ver o que já fiz</Link>
@@ -180,21 +181,15 @@ function CasosResumo() {
 
 // "Jai su" (ใจสู้) é usado sozinho, como expressão do muay thai: jai é coração, su é lutar.
 function Garra() {
-  const golpe = { once: true, amount: 0.7 };
   return (
     <section id="garra" className="garra">
       <div className="miolo">
-        <p className="tailandes" lang="th">ใจสู้</p>
-        <h2>
-          <motion.span className="cai" initial={{ rotate: 0, y: 0 }} whileInView={{ rotate: [0, 0, 7, 4], y: [0, 0, 16, 10] }} viewport={golpe} transition={{ duration: 0.9, times: [0, 0.35, 0.75, 1], ease: 'easeIn' }}>O sistema cai.</motion.span>
-          <motion.span className="levanta" initial={{ y: 90, opacity: 0 }} whileInView={{ y: 0, opacity: 1 }} viewport={golpe} transition={{ delay: 1, type: 'spring', stiffness: 260, damping: 15 }}>A gente levanta.</motion.span>
-        </h2>
-        <p className="grande"><b>Jai su</b>, coração que luta. É uma expressão tailandesa, e é assim que eu encaro um problema difícil: respiro, estudo e volto para o próximo round.</p>
+        <Surge>
+          <p className="tailandes" lang="th">ใจสู้</p>
+          <h2>Eu fico até resolver.</h2>
+          <p className="grande"><b>Jai su</b>, coração que luta. É uma expressão tailandesa, e é assim que eu encaro um problema difícil: respiro, estudo e volto para o próximo round.</p>
+        </Surge>
       </div>
-      <svg className="pulso" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <path d="M0 70H210l14-18 14 18h22l12 14 22-78 22 104 16-40h26l18-22 18 22H610l14-18 14 18h22l12 14 22-78 22 104 16-40h26l18-22 18 22H1200" />
-        <path className="onda" d="M0 70H210l14-18 14 18h22l12 14 22-78 22 104 16-40h26l18-22 18 22H610l14-18 14 18h22l12 14 22-78 22 104 16-40h26l18-22 18 22H1200" />
-      </svg>
     </section>
   );
 }
@@ -238,7 +233,7 @@ function Duvidas() {
 export default function Home() {
   useRolagem();
   useEffect(() => {
-    document.title = 'Wallace Barbosa | Soluções Digitais & IA';
+    document.title = 'Wallace Barbosa | Analista de Sistemas & IA';
     trackVisit();
     const observador = new IntersectionObserver(
       (itens) => itens.forEach((i) => i.isIntersecting && trackSectionView(i.target.id)),

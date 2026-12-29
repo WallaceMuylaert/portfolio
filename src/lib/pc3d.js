@@ -200,7 +200,8 @@ export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false 
       }
       void main() {
         float a = fio(0.42, 1.0) + fio(0.5, 5.0) + fio(0.58, 13.0);
-        a *= smoothstep(0.0, 0.1, u.y) * pow(1.0 - u.y, 1.3) * smoothstep(0.0, 0.12, u.x) * smoothstep(1.0, 0.88, u.x);
+        // Na borda, a suavização pode passar de 1; pow de número negativo dá valor inválido e o brilho o espalha: a tela pisca preta.
+        a *= smoothstep(0.0, 0.1, u.y) * pow(clamp(1.0 - u.y, 0.0, 1.0), 1.3) * smoothstep(0.0, 0.12, u.x) * (1.0 - smoothstep(0.88, 1.0, u.x));
         gl_FragColor = vec4(mix(vec3(0.8, 0.86, 0.92), cor, 0.3) * a * 0.42, 1.0);
       }`,
   });
@@ -245,7 +246,7 @@ export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false 
     forca = MathUtils.damp(forca, ligado, 3.2, dt);
     vel = MathUtils.damp(vel, ligado * (7 + extra), 1.4, dt);
     extra = MathUtils.damp(extra, 0, 2.5, dt);
-    giro += vel * dt;
+    giro += Math.min(vel * dt, 0.2); // passo maior que isso, em aparelho lento, faz as pás parecerem piscar
     helices.forEach((h, i) => { h.rotation.z = -giro + i; });
     atual.lerp(alvoCor, 1 - Math.exp(-4 * dt));
     luz.color.copy(atual).multiplyScalar(0.04 + forca * 1.2);
@@ -265,12 +266,12 @@ export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false 
   };
   const laco = (agora) => {
     if (fim) return;
-    const dt = Math.min(0.05, (agora - antes) / 1000);
+    const dt = MathUtils.clamp((agora - antes) / 1000, 0, 0.05);
     antes = agora;
     desenha(dt, agora / 1000);
     quadro = requestAnimationFrame(laco);
   };
-  const tamanho = new ResizeObserver(() => { enquadra(); if (!quadro) desenha(0.001, 0); });
+  const tamanho = new ResizeObserver(() => { enquadra(); desenha(0, performance.now() / 1000); }); // mudar o tamanho apaga o canvas
   tamanho.observe(canvas);
   enquadra();
 

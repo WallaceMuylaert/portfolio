@@ -41,10 +41,11 @@ export default function PC() {
       ouve(window, 'pointermove', (e) => e.pointerType === 'mouse' && p.olha(e.clientX / window.innerWidth - 0.5, e.clientY / window.innerHeight - 0.5));
       let y = window.scrollY;
       ouve(window, 'scroll', () => { p.acelera(Math.abs(window.scrollY - y) / 14); y = window.scrollY; });
-      ouve(canvas, 'webglcontextlost', () => setPronto(false));
+      // Se a placa de vídeo falhar, fica a foto.
+      ouve(canvas, 'webglcontextlost', () => { olho.disconnect(); p.para(); setPronto(false); });
       // O primeiro quadro é o mais pesado: o aparelho prepara a cena inteira nele.
       p.quadroUnico();
-      requestAnimationFrame(() => requestAnimationFrame(() => { if (!fora) setPronto(true); pronta('pcLigou'); }));
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (!fora && !p.renderer.getContext().isContextLost()) setPronto(true); pronta('pcLigou'); }));
     }).catch(() => { pronta('pcBaixou'); pronta('pcLigou'); /* sem WebGL: fica a foto */ });
     return () => { fora = true; limpa.forEach((f) => f()); };
   }, []);
