@@ -7,6 +7,7 @@ import CookieBanner from './CookieBanner';
 import { EMAIL, NOME, zap } from '../dados';
 
 const LINKS = [
+  ['/#ia-na-pratica', 'IA na prática'],
   ['/#solucoes', 'Como posso ajudar'],
   ['/casos', 'Casos de sucesso'],
   ['/#experiencia', 'Minha história'],

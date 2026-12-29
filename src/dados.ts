@@ -127,16 +127,16 @@ export const TOPICOS: Topico[] = [
     texto: 'Trabalho com inteligência artificial na rotina jurídica do setor público. Os sistemas de lá são internos, então montei aqui duas versões de demonstração, com textos inventados, para você sentir a ideia na mão.',
     casos: [
       {
-        nome: 'IA que lê e separa as mensagens',
-        dor: 'Chegam muitos textos misturados e alguém precisa ler tudo só para saber para onde cada um vai.',
-        feito: 'A IA lê, acende as palavras que importam e manda cada mensagem para o lugar certo. Na dúvida, passa para uma pessoa.',
-        demo: 'classificador',
-      },
-      {
         nome: 'Assistente que faz, não só responde',
         dor: 'Conversar com uma IA ajuda, mas depois você ainda precisa abrir os documentos, conferir o prazo e escrever a resposta.',
         feito: 'O assistente divide o pedido em etapas, consulta os documentos, prepara o resultado e para antes de qualquer coisa importante, para você aprovar.',
         demo: 'agente',
+      },
+      {
+        nome: 'IA que lê e separa as mensagens',
+        dor: 'Chegam muitos textos misturados e alguém precisa ler tudo só para saber para onde cada um vai.',
+        feito: 'A IA lê, acende as palavras que importam e manda cada mensagem para o lugar certo. Na dúvida, passa para uma pessoa.',
+        demo: 'classificador',
       },
     ],
   },

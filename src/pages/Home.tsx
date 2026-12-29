@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, MessageCircle, Plus } from 'lucide-react';
 import foto from '../assets/wallace.webp';
+import Agente from '../components/Agente';
 import PC from '../components/PC';
 import { useAberto } from '../lib/carga';
 import { Contato, Flutuantes, Surge, Topo } from '../components/Casca';
@@ -100,6 +101,27 @@ function Cenas() {
               <button className="btn luz" type="button" onClick={() => setDepois(true)}>Ver como pode ficar <ArrowRight size={19} aria-hidden /></button>
             )}
           </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// Os casos de IA aparecem cedo na página, com uma demonstração que anda sozinha.
+function IaNaPratica() {
+  const { casos } = TOPICOS.find((t) => t.id === 'ia')!;
+  return (
+    <section id="ia-na-pratica" className="ia">
+      <div className="miolo">
+        <Surge><h2>Veja a inteligência artificial trabalhando</h2></Surge>
+        <div className="ia-grade">
+          <div className="ia-casos">
+            {casos.map((c) => (
+              <Surge key={c.nome}><h3>{c.nome}</h3><p>{c.feito}</p></Surge>
+            ))}
+            <Link className="btn luz" to="/casos#ia">Testar com as suas palavras <ArrowRight size={19} aria-hidden /></Link>
+          </div>
+          <Agente />
         </div>
       </div>
     </section>
@@ -248,6 +270,7 @@ export default function Home() {
       <main id="conteudo">
         <Entrada />
         <Cenas />
+        <IaNaPratica />
         <Solucoes />
         <CasosResumo />
         <Garra />

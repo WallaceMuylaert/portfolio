@@ -175,6 +175,13 @@ main > .caminho { background: var(--sup); }
   .indice span { grid-row: 2; } .indice svg { grid-area: 1 / 2 / 3; }
 }
 
+/* IA na página inicial */
+.ia-grade { display: grid; grid-template-columns: .75fr 1.25fr; gap: 56px; align-items: start; margin-top: 48px; }
+.ia-casos { display: grid; gap: 36px; justify-items: start; }
+.ia-casos p { margin-top: 12px; color: var(--tinta-2); }
+.ia .demo { margin: 0; padding: 24px; min-width: 0; box-shadow: 0 0 70px -44px var(--luz); }
+@media (max-width: 980px) { .ia-grade { grid-template-columns: 1fr; gap: 40px; } }
+
 /* Jai su */
 main > .garra { background: var(--escuro); overflow: clip; }
 .garra .tailandes { font: 700 clamp(5rem, 17vw, 12rem)/1.4 'Noto Sans Thai', sans-serif; color: var(--luz); text-shadow: 0 0 60px color-mix(in srgb, var(--luz) 45%, transparent); width: max-content; }
