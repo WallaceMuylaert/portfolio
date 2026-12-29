@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useInView, useReducedMotion } from 'framer-motion';
 import { pronta, useAberto } from '../lib/carga';
 import type { PC3D } from '../lib/pc3d';
 import imagem from '../assets/pc.webp';
 
+const TROCA = 5000; // tempo de cada cor enquanto ninguém escolhe
 const CORES = [['Verde', '#19e68c'], ['Azul', '#1fa8ff'], ['Violeta', '#a05cff'], ['Vermelho', '#ff2e55'], ['Âmbar', '#ffb01f']];
 
 // O PC em 3D. A foto pronta aparece na hora; o 3D entra por cima quando termina de carregar.
@@ -14,6 +16,18 @@ export default function PC() {
   const [ligado, setLigado] = useState(true);
   const aberto = useAberto();
   const [cor, setCor] = useState(CORES[0][1]);
+  const [escolheu, setEscolheu] = useState(false);
+  const caixa = useRef<HTMLDivElement>(null);
+  const visivel = useInView(caixa, { amount: 0.3 });
+  const quieto = useReducedMotion();
+
+  // As cores passam sozinhas até a pessoa escolher uma. Fora da tela param, para o site não mudar durante a leitura.
+  const passa = aberto && visivel && ligado && !escolheu && !quieto;
+  useEffect(() => {
+    if (!passa) return undefined;
+    const t = setTimeout(() => setCor(CORES[(CORES.findIndex(([, c]) => c === cor) + 1) % CORES.length][1]), TROCA);
+    return () => clearTimeout(t);
+  }, [passa, cor]);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--luz', cor);
@@ -52,14 +66,15 @@ export default function PC() {
   }, []);
 
   return (
-    <div className={`pc${pronto ? ' pronto' : ''}${ligado ? '' : ' desligado'}`}>
+    <div ref={caixa} className={`pc${pronto ? ' pronto' : ''}${ligado ? '' : ' desligado'}`}>
       <button type="button" className="pc-tela" onClick={() => setLigado(!ligado)} aria-label={ligado ? 'Desligar o computador' : 'Ligar o computador'}>
         <img src={imagem} alt="" width="1170" height="1170" {...{ fetchpriority: 'high' }} />
         <canvas ref={tela} aria-hidden="true" />
       </button>
       <div className="cores" role="group" aria-label="Cor da luz">
+        <p>{escolheu ? 'Ficou com a sua cara!' : 'Experimente: escolha a sua cor'}</p>
         {CORES.map(([nome, c]) => (
-          <button key={c} type="button" aria-label={nome} aria-pressed={cor === c} style={{ '--c': c } as CSSProperties} onClick={() => { setCor(c); setLigado(true); }} />
+          <button key={c} type="button" aria-label={nome} aria-pressed={cor === c} style={{ '--c': c } as CSSProperties} onClick={() => { setCor(c); setEscolheu(true); setLigado(true); }} />
         ))}
       </div>
     </div>

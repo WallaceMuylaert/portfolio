@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
 import { ArrowRight, MessageCircle, Plus } from 'lucide-react';
 import foto from '../assets/wallace.webp';
 import Agente from '../components/Agente';
@@ -49,14 +49,36 @@ function Entrada() {
   );
 }
 
-// Texto que aparece como em um terminal, palavra por palavra.
+// Digita tecla por tecla, no ritmo irregular de uma pessoa: pausa maior no fim das frases.
+function pausa(tecla: string) {
+  if ('.!?'.includes(tecla)) return 320;
+  if (tecla === ',') return 170;
+  return 16 + Math.random() * 38;
+}
+
 function Digitado({ texto }: { texto: string }) {
+  const linha = useRef<HTMLParagraphElement>(null);
+  const naTela = useInView(linha, { once: true, amount: 0.3 });
+  const quieto = useReducedMotion();
+  const [n, setN] = useState(0);
+  const digitadas = quieto ? texto.length : n;
+  const acabou = digitadas >= texto.length;
+
+  useEffect(() => {
+    if (!naTela || acabou) return undefined;
+    const t = setTimeout(() => setN(n + 1), n === 0 ? 350 : pausa(texto[n - 1]));
+    return () => clearTimeout(t);
+  }, [naTela, acabou, n, texto]);
+
+  // O que falta já ocupa o lugar, invisível, para as linhas não pularem. O leitor de tela recebe a frase inteira de uma vez.
   return (
-    <motion.p initial="fora" animate="dentro" exit={{ opacity: 0 }} transition={{ staggerChildren: 0.035 }}>
-      {texto.split(' ').map((p, i) => (
-        <motion.span key={i} variants={{ fora: { opacity: 0 }, dentro: { opacity: 1 } }} transition={{ duration: 0.01 }}>{p} </motion.span>
-      ))}
-      <i className="cursor" aria-hidden="true" />
+    <motion.p ref={linha} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+      <span className="so-leitor">{texto}</span>
+      <span aria-hidden="true">
+        {texto.slice(0, digitadas)}
+        <span className="ponta"><i className={acabou ? 'cursor' : 'cursor teclando'} /></span>
+        <span className="falta">{texto.slice(digitadas)}</span>
+      </span>
     </motion.p>
   );
 }
@@ -221,14 +243,21 @@ function Historia() {
     <section id="experiencia" className="historia">
       <div className="miolo historia-grade">
         <Surge><h2>Minha história</h2><p className="grande">Comecei como estagiário, na PGE-RJ. Continuo lá, agora ajudando a mudar como o trabalho é feito.</p><img className="retrato" src={foto} alt="Wallace Barbosa sorrindo" loading="lazy" width="840" height="1118" /></Surge>
-        <div className="linha">
-          {HISTORIA.map((h) => (
-            <Surge key={h.onde} className="linha-item">
-              <span className="quando">{h.quando}</span>
-              <h3>{h.papel}</h3>
-              <p className="onde">{h.onde}</p>
-              <p>{h.texto}</p>
-            </Surge>
+        <div className="historia-partes">
+          {HISTORIA.map((parte) => (
+            <div key={parte.titulo}>
+              <h3 className="historia-titulo">{parte.titulo}</h3>
+              <div className="linha">
+                {parte.marcos.map((h) => (
+                  <Surge key={h.papel} className="linha-item">
+                    {h.quando && <span className="quando">{h.quando}</span>}
+                    <h4>{h.papel}</h4>
+                    <p className="onde">{h.onde}</p>
+                    {h.texto && <p>{h.texto}</p>}
+                  </Surge>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       </div>

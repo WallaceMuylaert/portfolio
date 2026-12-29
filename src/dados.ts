@@ -89,7 +89,9 @@ export const PASSOS = [
   { titulo: 'A gente coloca para rodar', texto: 'Entrego em partes, ensino a usar e continuo por perto quando surgir uma dúvida.' },
 ];
 
-export const HISTORIA = [
+export interface Marco { quando?: string; onde: string; papel: string; texto?: string }
+
+const CARREIRA: Marco[] = [
   {
     quando: 'Desde fevereiro de 2023',
     onde: 'Procuradoria Geral do Estado do Rio de Janeiro',
@@ -102,12 +104,29 @@ export const HISTORIA = [
     papel: 'Desenvolvedor de sistemas',
     texto: 'Criei ferramentas para facilitar o dia a dia da empresa e melhorar o atendimento ao cliente.',
   },
+];
+
+const FORMACAO: Marco[] = [
   {
     quando: 'Agosto de 2022 a dezembro de 2026',
     onde: 'Universidade Veiga de Almeida',
     papel: 'Tecnólogo em TI',
-    texto: 'Também fiz o curso "ChatGPT e outras IAs na Advocacia Pública", da PGE-RJ, em 2024, e tenho a certificação Scrum Fundamentals, que ensina a entregar projetos em partes pequenas.',
   },
+  {
+    quando: '2024',
+    onde: 'PGE-RJ',
+    papel: 'Curso "ChatGPT e outras IAs na Advocacia Pública"',
+  },
+  {
+    onde: 'Certificação',
+    papel: 'Scrum Fundamentals',
+    texto: 'Ensina a entregar projetos em partes pequenas.',
+  },
+];
+
+export const HISTORIA = [
+  { titulo: 'Carreira', marcos: CARREIRA },
+  { titulo: 'Formação e cursos', marcos: FORMACAO },
 ];
 
 export const DUVIDAS = [

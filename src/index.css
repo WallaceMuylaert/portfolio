@@ -94,7 +94,8 @@ main > .entrada { padding: 0; overflow: clip; }
 .pc-tela canvas { opacity: 0; transition: opacity .6s; }
 .pronto canvas { opacity: 1; }
 .pc:not(.pronto).desligado img { filter: brightness(.25) saturate(.3); }
-.cores { position: absolute; left: 0; right: 0; bottom: 3%; display: flex; justify-content: center; }
+.cores { position: absolute; left: 0; right: 0; bottom: 3%; display: flex; flex-wrap: wrap; justify-content: center; }
+.cores p { width: 100%; text-align: center; font-weight: 600; }
 .cores button { width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; }
 .cores button::before { content: ''; width: 16px; height: 16px; border-radius: 50%; background: var(--c); transition: transform .2s, box-shadow .2s; }
 .cores button:hover::before { transform: scale(1.25); }
@@ -122,7 +123,12 @@ main > .cenas { background: var(--sup); }
 .carga { width: 100%; height: 3px; background: var(--sup2); margin-top: 14px; overflow: hidden; }
 .carga i { display: block; height: 100%; background: var(--luz); transform-origin: 0 50%; animation: carga .9s cubic-bezier(.3, 0, .1, 1) both; }
 @keyframes carga { from { transform: scaleX(0); } }
-.cursor { display: inline-block; width: .6em; height: 1.1em; background: var(--luz); vertical-align: -.18em; animation: pisca 1s steps(2, jump-none) infinite; }
+.ponta { position: relative; }
+.falta { visibility: hidden; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cursor { position: absolute; left: 1px; top: .1em; width: .6em; height: 1.1em; background: var(--luz); animation: pisca 1s steps(2, jump-none) infinite; }
+/* Enquanto digita, o cursor fica aceso, como em um terminal */
+.cursor.teclando { animation: none; }
 @keyframes pisca { 50% { opacity: 0; } }
 @media (max-width: 800px) {
   .cenas-grade { grid-template-columns: 1fr; }
@@ -199,7 +205,14 @@ main > .historia { background: var(--sup); }
 .linha-item:last-child { padding-bottom: 0; }
 .linha-item::before { content: ''; position: absolute; left: -8px; top: 7px; width: 14px; height: 14px; border-radius: 50%; background: var(--luz); box-shadow: 0 0 14px var(--luz); }
 .quando { color: var(--luz); font-weight: 600; }
-.linha-item h3 { font-size: 1.6rem; margin: 6px 0 4px; }
+.linha-item h4 { font-size: 1.45rem; margin: 6px 0 4px; }
+.historia-partes { display: grid; gap: 72px; }
+.historia-titulo { font-size: 1.9rem; margin-bottom: 28px; }
+/* Formação: ponto vazado e respiro menor, para não parecer mais um emprego */
+.historia-partes > :last-child .linha-item { padding-bottom: 32px; }
+.historia-partes > :last-child .linha-item:last-child { padding-bottom: 0; }
+.historia-partes > :last-child .linha-item::before { box-sizing: border-box; background: var(--sup); border: 2px solid var(--luz); box-shadow: none; }
+.historia-partes > :last-child h4 { font-size: 1.25rem; }
 .onde { font-weight: 600; margin-bottom: 10px; }
 @media (max-width: 860px) {
   .historia-grade { grid-template-columns: 1fr; gap: 48px; }
