@@ -1,6 +1,6 @@
 # Lista compartilhada do Tributo (Cloudflare, opcional)
 
-O Tributo já usa a API do próprio Netlify do portfólio (`netlify/functions/tributo-api.mjs`). Este servidor no Cloudflare é a alternativa para quem quiser a lista fora do Netlify; ele só é usado se o endereço estiver em `public/nuvem.json` ou em Ajustes.
+O Tributo já usa a API do próprio Netlify do portfólio (`netlify/functions/tributo-api.mts`). Este servidor no Cloudflare é a alternativa para quem quiser a lista fora do Netlify; ele só é usado se o endereço estiver em `public/nuvem.json` ou em Ajustes.
 
 Um servidor pequeno que guarda as músicas do YouTube cantadas em qualquer Tributo, sem repetir.
 Guarda só o código do vídeo, o título e o canal (lidos do próprio YouTube), quantas vezes foi

@@ -8,31 +8,38 @@
 //   POST /tributo/api/musicas { id, pontos }   registra uma rodada de um vídeo do YouTube
 // A lista guarda só o código do vídeo, o título e o canal (do oEmbed do YouTube, nunca do
 // texto que o app manda), quantas vezes foi cantada e o recorde. Sem áudio, letra ou arquivo.
-// Cópia de netlify/functions/tributo-api.mjs do portfólio.
+// Cópia de netlify/functions/tributo-api.mts do portfólio.
 import { getStore } from "@netlify/blobs";
+import type { Config } from "@netlify/functions";
+
+interface Texto { simpleText?: string; runs?: { text: string }[] }
+interface Video { videoId: string; upcomingEventData?: unknown; title?: Texto; ownerText?: Texto; longBylineText?: Texto; thumbnail?: { thumbnails?: { url: string }[] } }
+interface Musica { titulo: string; canal: string; vezes: number; recorde: number; primeira: number; ultima: number; oculta?: boolean }
+interface Lista { v: number; musicas: Record<string, Musica> }
+type Store = ReturnType<typeof getStore>;
 
 const ID = /^[A-Za-z0-9_-]{11}$/;
 const MAX_POR_HORA = 40;
 const MAX_MUSICAS = 3000;
 
-const json = (body, status = 200, extra = {}) =>
+const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra } });
 
 function store() { return getStore({ name: "tributo-musicas", consistency: "strong" }); }
 
-async function hash(s) {
+async function hash(s: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("tributo:" + s));
   return [...new Uint8Array(d).slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 // mesma origem (o próprio site ou a prévia dele) pode gravar
-function mesmaOrigem(req) {
+function mesmaOrigem(req: Request) {
   const host = new URL(req.url).host;
   const from = req.headers.get("origin") || req.headers.get("referer") || "";
   try { return new URL(from).host === host; } catch { return false; }
 }
 
-async function youtube(path, params) {
+async function youtube(path: string, params: Record<string, string>) {
   const key = process.env.YT_API_KEY;
   if (!key) return json({ error: "O site ainda não tem a chave do YouTube." }, 503);
   const qs = new URLSearchParams({ ...params, key });
@@ -49,15 +56,15 @@ async function youtube(path, params) {
 // mas não é uma API pública: vai contra os termos do YouTube e pode mudar ou ser bloqueada
 // sem aviso. Por isso a resposta é lida procurando "videoRenderer" em qualquer lugar do JSON,
 // e qualquer falha cai na busca oficial. Escolha do dono do site, em 2026-12-27.
-function acharVideos(no, out) {
+function acharVideos(no: any, out: Video[]): Video[] {
   if (!no || typeof no !== "object" || out.length >= 40) return out;
   if (Array.isArray(no)) { for (const x of no) acharVideos(x, out); return out; }
   if (no.videoRenderer && no.videoRenderer.videoId) { out.push(no.videoRenderer); return out; }
   for (const k in no) acharVideos(no[k], out);
   return out;
 }
-const texto = (t) => (t && (t.simpleText || (t.runs || []).map((r) => r.text).join(""))) || "";
-async function buscaInterna(q) {
+const texto = (t?: Texto) => (t && (t.simpleText || (t.runs || []).map((r) => r.text).join(""))) || "";
+async function buscaInterna(q: string) {
   const r = await fetch("https://www.youtube.com/youtubei/v1/search?prettyPrint=false", {
     method: "POST",
     headers: { "content-type": "application/json", "accept-language": "pt-BR,pt;q=0.9" },
@@ -69,22 +76,22 @@ async function buscaInterna(q) {
   if (!vids.length) throw new Error("busca interna sem resultados");
   // só os que deixam tocar fora do YouTube: o oEmbed oficial recusa os que não podem ser incorporados
   const ok = await Promise.all(vids.slice(0, 20).map((v) => fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + v.videoId), { signal: AbortSignal.timeout(4000) }).then((x) => x.ok).catch(() => true)));
-  return vids.slice(0, 20).filter((v, i) => ok[i]).map((v) => {
+  return vids.slice(0, 20).filter((_, i) => ok[i]).map((v) => {
     const thumb = ((v.thumbnail && v.thumbnail.thumbnails) || [])[0];
     return { id: { videoId: v.videoId }, snippet: { title: texto(v.title), channelTitle: texto(v.ownerText || v.longBylineText), thumbnails: { default: { url: thumb && /^https:\/\/i\.ytimg\.com\//.test(thumb.url) ? thumb.url.split("?")[0] : "https://i.ytimg.com/vi/" + v.videoId + "/default.jpg" } } } };
   });
 }
 
-async function oembed(id) {
+async function oembed(id: string) {
   const r = await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + id));
   if (!r.ok) return null;
   const d = await r.json();
   return { titulo: String(d.title || "").slice(0, 140), canal: String(d.author_name || "").slice(0, 80) };
 }
 
-async function lerLista(st) { return (await st.get("lista", { type: "json" })) || { v: 1, musicas: {} }; }
+async function lerLista(st: Store): Promise<Lista> { return (await st.get("lista", { type: "json" })) || { v: 1, musicas: {} }; }
 
-export default async (req) => {
+export default async (req: Request) => {
   const url = new URL(req.url);
   const rota = (url.pathname.match(/\/api\/([a-z-]+)\/?$/) || [])[1] || "";
 
@@ -99,7 +106,7 @@ export default async (req) => {
     const salvo = await cache.get(chave, { type: "json" }).catch(() => null);
     if (salvo && Date.now() - salvo.t < 7 * 864e5) return json({ items: salvo.items, cache: true }, 200, { "cache-control": "public, max-age=600" });
     let items = null, fonte = "interna";
-    try { items = await buscaInterna(q); } catch (e) { console.warn("Tributo: " + e.message); }
+    try { items = await buscaInterna(q); } catch (e) { console.warn("Tributo: " + (e as Error).message); }
     if (!items) {
       fonte = "oficial";
       const r = await youtube("search", { part: "snippet", type: "video", videoEmbeddable: "true", maxResults: "20", q });
@@ -111,7 +118,8 @@ export default async (req) => {
   }
 
   if (rota === "yt-trending" && req.method === "GET") {
-    const region = /^[A-Z]{2}$/.test(url.searchParams.get("region") || "") ? url.searchParams.get("region") : "BR";
+    const pedida = url.searchParams.get("region") || "";
+    const region = /^[A-Z]{2}$/.test(pedida) ? pedida : "BR";
     return youtube("videos", { part: "snippet", chart: "mostPopular", videoCategoryId: "10", maxResults: "30", regionCode: region });
   }
 
@@ -156,4 +164,4 @@ export default async (req) => {
   return json({ erro: "Não encontrado." }, 404);
 };
 
-export const config = { path: "/tributo/api/*" };
+export const config: Config = { path: "/tributo/api/*" };

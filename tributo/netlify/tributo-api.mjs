@@ -8,7 +8,7 @@
 //   POST /tributo/api/musicas { id, pontos }   registra uma rodada de um vídeo do YouTube
 // A lista guarda só o código do vídeo, o título e o canal (do oEmbed do YouTube, nunca do
 // texto que o app manda), quantas vezes foi cantada e o recorde. Sem áudio, letra ou arquivo.
-// Cópia de netlify/functions/tributo-api.mjs do portfólio.
+// Cópia de netlify/functions/tributo-api.mts do portfólio.
 import { getStore } from "@netlify/blobs";
 
 const ID = /^[A-Za-z0-9_-]{11}$/;

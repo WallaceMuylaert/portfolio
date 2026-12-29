@@ -6,27 +6,28 @@
 //   DELETE /trilha/api/conta             apaga tudo da pessoa
 // Quem é a pessoa vem sempre do Identity (cookie conferido no servidor), nunca do corpo do pedido.
 import { getStore } from "@netlify/blobs";
+import type { Config, Context } from "@netlify/functions";
 import { admin, getUser } from "@netlify/identity";
 
 const NOME = /^[A-Za-z0-9](?:[A-Za-z0-9_.]{1,18})[A-Za-z0-9]$/;
 const RESERVADOS = new Set(["admin", "administrador", "suporte", "moderador", "trilha", "pge", "pge.rj", "pgerj", "pge_rj", "visitante", "netlify"]);
 const MAX_BYTES = 400_000;
-const json = (corpo, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "private, no-store" } });
+const json = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "private, no-store" } });
 // O nome de usuário é livre para escolher, menos os que poderiam se passar pelo site.
-export const nomeValido = (n) => NOME.test(n) && !RESERVADOS.has(n.toLowerCase());
+export const nomeValido = (n: string) => NOME.test(n) && !RESERVADOS.has(n.toLowerCase());
 
 // Em @netlify/blobs 10.7 o setJSON ignora onlyIfNew e onlyIfMatch; o set respeita. Sem etag, a gravação não aconteceu.
-async function gravarSe(st, chave, dado, condicao) {
+async function gravarSe(st: ReturnType<typeof getStore>, chave: string, dado: unknown, condicao: { onlyIfNew: true } | { onlyIfMatch: string }) {
   const r = await st.set(chave, JSON.stringify(dado), condicao);
   if (r.modified && !r.etag) throw new Error("Blobs não confirmou a gravação de " + chave.split("/")[0]);
   return r;
 }
 
-function mesmaOrigem(req) {
-  try { return new URL(req.headers.get("origin")).host === new URL(req.url).host; } catch { return false; }
+function mesmaOrigem(req: Request) {
+  try { return new URL(req.headers.get("origin") ?? "").host === new URL(req.url).host; } catch { return false; }
 }
 
-export default async (req, context) => {
+export default async (req: Request, context?: Context) => {
   const url = new URL(req.url);
   const rota = url.pathname.replace(/^\/trilha\/api\/?/, "").replace(/\/$/, "");
   // as prévias do Netlify usam outra gaveta, para um teste não mexer nos dados de verdade
@@ -86,4 +87,4 @@ export default async (req, context) => {
   return json({ erro: "Não encontrado." }, 404);
 };
 
-export const config = { path: "/trilha/api/*", rateLimit: { windowLimit: 120, windowSize: 60, aggregateBy: ["ip", "domain"] } };
+export const config: Config = { path: "/trilha/api/*", rateLimit: { windowLimit: 120, windowSize: 60, aggregateBy: ["ip", "domain"] } };

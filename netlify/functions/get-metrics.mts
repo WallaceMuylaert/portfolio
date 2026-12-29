@@ -1,9 +1,15 @@
 import { getStore } from "@netlify/blobs";
+import type { Config } from "@netlify/functions";
+import type { Feedback, Metricas, Secao, Visita } from "../../src/tipos.ts";
+
+// O que chega do navegador não é conferido na gravação: qualquer campo pode faltar.
+type Salvo<T> = Partial<T> & { serverTimestamp?: string };
+type Contagem = Record<string, number>;
 
 /**
  * Busca todos os itens de um store do Netlify Blobs
  */
-async function getAllItems(storeName) {
+async function getAllItems<T>(storeName: string): Promise<Salvo<T>[]> {
   try {
     const store = getStore(storeName);
     const { blobs } = await store.list();
@@ -13,14 +19,14 @@ async function getAllItems(storeName) {
     const items = await Promise.all(
       blobs.map(async (blob) => {
         try {
-          return await store.get(blob.key, { type: "json" });
+          return (await store.get(blob.key, { type: "json" })) as Salvo<T> | null;
         } catch {
           return null;
         }
       })
     );
 
-    return items.filter(Boolean);
+    return items.filter((i) => i !== null);
   } catch (error) {
     console.error(`Erro ao buscar ${storeName}:`, error);
     return [];
@@ -30,7 +36,7 @@ async function getAllItems(storeName) {
 /**
  * Agrega as métricas para o dashboard
  */
-function aggregateMetrics(visits, feedbacks, pageViews) {
+function aggregateMetrics(visits: Salvo<Visita>[], feedbacks: Salvo<Feedback>[], pageViews: Salvo<Secao>[]): Metricas<Salvo<Visita>, Salvo<Feedback>> {
   const now = new Date();
 
   // Visitas por dia (últimos 7 dias)
@@ -49,19 +55,19 @@ function aggregateMetrics(visits, feedbacks, pageViews) {
   }));
 
   // Dispositivos
-  const deviceStats = visits.reduce((acc, v) => {
+  const deviceStats = visits.reduce<Contagem>((acc, v) => {
     if (v.device) acc[v.device] = (acc[v.device] || 0) + 1;
     return acc;
   }, {});
 
   // Browsers
-  const browserStats = visits.reduce((acc, v) => {
+  const browserStats = visits.reduce<Contagem>((acc, v) => {
     if (v.browser) acc[v.browser] = (acc[v.browser] || 0) + 1;
     return acc;
   }, {});
 
   // Seções mais visitadas
-  const sectionStats = pageViews.reduce((acc, v) => {
+  const sectionStats = pageViews.reduce<Contagem>((acc, v) => {
     if (v.section) acc[v.section] = (acc[v.section] || 0) + 1;
     return acc;
   }, {});
@@ -99,13 +105,13 @@ function aggregateMetrics(visits, feedbacks, pageViews) {
   const returningVisitors = visits.filter((v) => v.isReturning).length;
 
   // OS stats
-  const osStats = visits.reduce((acc, v) => {
+  const osStats = visits.reduce<Contagem>((acc, v) => {
     if (v.os) acc[v.os] = (acc[v.os] || 0) + 1;
     return acc;
   }, {});
 
   // Ordena visitas e feedbacks por timestamp (mais recentes primeiro)
-  const sortByTime = (a, b) => {
+  const sortByTime = (a: Salvo<Visita | Feedback>, b: Salvo<Visita | Feedback>) => {
     const tsA = a.serverTimestamp || a.timestamp || "";
     const tsB = b.serverTimestamp || b.timestamp || "";
     return tsB.localeCompare(tsA);
@@ -129,7 +135,7 @@ function aggregateMetrics(visits, feedbacks, pageViews) {
   };
 }
 
-export default async (req) => {
+export default async (req: Request) => {
   const headers = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
@@ -151,9 +157,9 @@ export default async (req) => {
   try {
     // Busca todos os dados dos 3 stores em paralelo
     const [visits, feedbacks, pageViews] = await Promise.all([
-      getAllItems("portfolio-visits"),
-      getAllItems("portfolio-feedbacks"),
-      getAllItems("portfolio-pageviews"),
+      getAllItems<Visita>("portfolio-visits"),
+      getAllItems<Feedback>("portfolio-feedbacks"),
+      getAllItems<Secao>("portfolio-pageviews"),
     ]);
 
     const metrics = aggregateMetrics(visits, feedbacks, pageViews);
@@ -165,12 +171,12 @@ export default async (req) => {
   } catch (error) {
     console.error("Erro ao gerar métricas:", error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: (error as Error).message }),
       { status: 500, headers }
     );
   }
 };
 
-export const config = {
+export const config: Config = {
   path: "/api/metrics",
 };

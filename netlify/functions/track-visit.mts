@@ -1,6 +1,7 @@
 import { getStore } from "@netlify/blobs";
+import type { Config } from "@netlify/functions";
 
-export default async (req) => {
+export default async (req: Request) => {
   // CORS headers
   const headers = {
     "Access-Control-Allow-Origin": "*",
@@ -39,12 +40,12 @@ export default async (req) => {
   } catch (error) {
     console.error("Erro ao salvar visita:", error);
     return new Response(
-      JSON.stringify({ success: false, error: error.message }),
+      JSON.stringify({ success: false, error: (error as Error).message }),
       { status: 500, headers }
     );
   }
 };
 
-export const config = {
+export const config: Config = {
   path: "/api/track-visit",
 };

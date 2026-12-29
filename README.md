@@ -85,5 +85,5 @@ portfolio/
 App de estudos em forma de jogo. As aulas e questões são próprias, em `trilha/conteudo/`. `trilha/scripts/montar.mjs` monta tudo em `dist/trilha` durante o build.
 
 - **Contas:** Netlify Identity. É preciso ligar uma vez no painel do Netlify: projeto, *Identity*, *Enable Identity*. Sem isso, o modo visitante continua funcionando.
-- **Progresso:** `netlify/functions/trilha-api.mjs`, guardado em Netlify Blobs. Prévias usam um espaço separado do site publicado.
+- **Progresso:** `netlify/functions/trilha-api.mts`, guardado em Netlify Blobs. Prévias usam um espaço separado do site publicado.
 - **Sem ranking, de propósito:** cada pessoa vê só o próprio progresso.

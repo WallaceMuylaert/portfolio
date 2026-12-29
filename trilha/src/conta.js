@@ -1,5 +1,5 @@
 // Entrada, conta e salvamento da Trilha. Senhas e e-mails ficam no Netlify Identity;
-// aqui o site só recebe quem entrou e conversa com /trilha/api (netlify/functions/trilha-api.mjs).
+// aqui o site só recebe quem entrou e conversa com /trilha/api (netlify/functions/trilha-api.mts).
 import { getUser, handleAuthCallback, login, logout, refreshSession, requestPasswordRecovery, signup, updateUser } from '@netlify/identity';
 import { CENA } from './cena.js';
 
