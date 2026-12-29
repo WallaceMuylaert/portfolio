@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifica, treina, EXEMPLOS } from '../src/lib/classificador.js';
+import { classifica, treina, EXEMPLOS } from '../src/lib/classificador.ts';
 
 const m = treina();
 const vai = (t) => classifica(t, m);

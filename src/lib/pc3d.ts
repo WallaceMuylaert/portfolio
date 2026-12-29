@@ -3,6 +3,7 @@ import {
   AdditiveBlending, AmbientLight, BoxGeometry, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, DirectionalLight, DoubleSide,
   ExtrudeGeometry, Group, HalfFloatType, InstancedMesh, LatheGeometry, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NeutralToneMapping,
   PerspectiveCamera, PMREMGenerator, Path, PlaneGeometry, PointLight, Scene, ShaderMaterial, Shape, SRGBColorSpace, TorusGeometry, TubeGeometry, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
+  type BufferGeometry, type Material, type Object3D,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -11,7 +12,15 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false } = {}) {
+interface Opcoes {
+  cor?: string;
+  camera?: { alvo?: [number, number, number]; angulo?: number; distancia?: number; altura?: number };
+  quieto?: boolean;
+}
+
+export type PC3D = ReturnType<typeof criaPC>;
+
+export function criaPC(canvas: HTMLCanvasElement, { cor = '#19e68c', camera: vista, quieto = false }: Opcoes = {}) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = NeutralToneMapping;
   const cena = new Scene();
@@ -31,25 +40,25 @@ export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false 
   // vidro: só um reflexo diagonal suave, para não esbranquiçar as peças
   const reflexo = document.createElement('canvas');
   reflexo.width = reflexo.height = 256;
-  const rx = reflexo.getContext('2d'), gr = rx.createLinearGradient(20, 0, 236, 200);
+  const rx = reflexo.getContext('2d')!, gr = rx.createLinearGradient(20, 0, 236, 200);
   [[0, 0.1], [0.24, 0.07], [0.25, 0.015], [0.4, 0.01], [0.41, 0.045], [0.5, 0.03], [0.51, 0], [1, 0]].forEach(([p, a]) => gr.addColorStop(p, `rgba(210,228,255,${a})`));
   rx.fillStyle = gr;
   rx.fillRect(0, 0, 256, 256);
   const texReflexo = new CanvasTexture(reflexo);
   const vidro = new MeshBasicMaterial({ map: texReflexo, transparent: true, depthWrite: false });
   const luz = new MeshBasicMaterial({ color: cor, toneMapped: false });
-  const luzes = [];
-  const descarta = [];
+  const luzes: PointLight[] = [];
+  const descarta: Material[] = [];
 
   const pc = new Group();
   cena.add(pc);
-  const poe = (geo, mat, x, y, z, pai = pc) => {
+  const poe = (geo: BufferGeometry, mat: Material, x: number, y: number, z: number, pai: Object3D = pc) => {
     const m = new Mesh(geo, mat);
     m.position.set(x, y, z);
     pai.add(m);
     return m;
   };
-  const caixa = (l, a, p, r = 0.03) => new RoundedBoxGeometry(l, a, p, 3, Math.min(r, l / 2.1, a / 2.1, p / 2.1));
+  const caixa = (l: number, a: number, p: number, r = 0.03) => new RoundedBoxGeometry(l, a, p, 3, Math.min(r, l / 2.1, a / 2.1, p / 2.1));
 
   // gabinete: x é o comprimento, y a altura, z a largura (o vidro fica em +z e em +x)
   const L = 4.2, A = 4.3, P = 2.3;
@@ -84,8 +93,8 @@ export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false 
   pas.moveTo(0.13, -0.05).bezierCurveTo(0.24, -0.16, 0.36, -0.14, 0.43, -0.03).bezierCurveTo(0.44, 0.06, 0.43, 0.12, 0.41, 0.16).bezierCurveTo(0.33, 0.05, 0.24, 0.05, 0.13, 0.07);
   const gPa = new ExtrudeGeometry(pas, { depth: 0.012, bevelEnabled: false, curveSegments: 14 });
   const gAro = new TorusGeometry(0.462, 0.016, 10, 72), gCubo = new CylinderGeometry(0.14, 0.14, 0.14, 40), gMiolo = new TorusGeometry(0.105, 0.008, 8, 48);
-  const helices = [];
-  const ventoinha = (x, y, z, giro = 0, escala = 1) => {
+  const helices: Group[] = [];
+  const ventoinha = (x: number, y: number, z: number, giro = 0, escala = 1) => {
     const g = new Group();
     g.position.set(x, y, z);
     g.rotation.y = giro;
@@ -130,7 +139,7 @@ export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false 
     poe(caixa(0.06, 1.1, 0.05, 0.02), luz, 0.36 + i * 0.12, 1.02, -P / 2 + 0.49);
   }
   // mangueiras até o topo
-  const mangueira = (a, b, c, d) => poe(new TubeGeometry(new CatmullRomCurve3([a, b, c, d]), 48, 0.062, 12), preto, 0, 0, 0);
+  const mangueira = (a: Vector3, b: Vector3, c: Vector3, d: Vector3) => poe(new TubeGeometry(new CatmullRomCurve3([a, b, c, d]), 48, 0.062, 12), preto, 0, 0, 0);
   mangueira(new Vector3(-0.23, 1.3, -0.78), new Vector3(0.02, 1.62, -0.35), new Vector3(0.57, 1.86, -0.2), new Vector3(1.12, 2.1, -0.25));
   mangueira(new Vector3(-0.51, 1.32, -0.78), new Vector3(-0.33, 1.75, -0.25), new Vector3(0.37, 1.98, 0), new Vector3(0.87, 2.12, -0.05));
   // radiador no topo
@@ -149,7 +158,7 @@ export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false 
   // chão: sombra do gabinete e a luz que escapa da base, sumindo no fundo
   const piso = document.createElement('canvas');
   piso.width = piso.height = 512;
-  const px = piso.getContext('2d'), gp = px.createRadialGradient(256, 256, 40, 256, 256, 250);
+  const px = piso.getContext('2d')!, gp = px.createRadialGradient(256, 256, 40, 256, 256, 250);
   [[0, 0], [0.2, 0.25], [0.36, 0.75], [0.6, 0.22], [1, 0]].forEach(([p, a]) => gp.addColorStop(p, `rgba(255,255,255,${a})`));
   px.fillStyle = gp;
   px.fillRect(0, 0, 512, 512);
@@ -166,12 +175,12 @@ export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false 
   const louca = new MeshPhysicalMaterial({ color: '#3a444f', roughness: 0.32, clearcoat: 0.7, clearcoatRoughness: 0.2, side: DoubleSide });
   const perfil = [[0, 0], [0.36, 0], [0.42, 0.03], [0.45, 0.1], [0.45, 0.94], [0.435, 0.965], [0.41, 0.965], [0.395, 0.94], [0.395, 0.12], [0, 0.1]].map(([a, b]) => new Vector2(a, b));
   poe(new LatheGeometry(perfil, 72), louca, 0, 0, 0, cafe);
-  const alca = new CatmullRomCurve3([[-0.42, 0.78, 0], [-0.66, 0.77, 0], [-0.77, 0.52, 0], [-0.66, 0.25, 0], [-0.42, 0.2, 0]].map((v) => new Vector3(...v)));
+  const alca = new CatmullRomCurve3([[-0.42, 0.78, 0], [-0.66, 0.77, 0], [-0.77, 0.52, 0], [-0.66, 0.25, 0], [-0.42, 0.2, 0]].map(([x, y, z]) => new Vector3(x, y, z)));
   poe(new TubeGeometry(alca, 48, 0.055, 16), louca, 0, 0, 0, cafe);
   poe(new CylinderGeometry(0.395, 0.395, 0.01, 56), new MeshPhysicalMaterial({ color: '#2a1408', roughness: 0.12, clearcoat: 1 }), 0, 0.84, 0, cafe);
   const rotulo = document.createElement('canvas');
   rotulo.width = 512; rotulo.height = 256;
-  const lx = rotulo.getContext('2d');
+  const lx = rotulo.getContext('2d')!;
   lx.strokeStyle = '#fff'; lx.lineWidth = 24; lx.lineCap = lx.lineJoin = 'round';
   for (const pontos of [[[170, 70], [106, 128], [170, 186]], [[342, 70], [406, 128], [342, 186]], [[284, 52], [228, 204]]]) {
     lx.beginPath();
@@ -242,7 +251,7 @@ export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false 
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
   };
-  const desenha = (dt, t) => {
+  const desenha = (dt: number, t: number) => {
     forca = MathUtils.damp(forca, ligado, 3.2, dt);
     vel = MathUtils.damp(vel, ligado * (7 + extra), 1.4, dt);
     extra = MathUtils.damp(extra, 0, 2.5, dt);
@@ -264,7 +273,7 @@ export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false 
     vapor.rotation.y = ang; // a fumaça fica sempre de frente
     composer.render(dt);
   };
-  const laco = (agora) => {
+  const laco = (agora: number) => {
     if (fim) return;
     const dt = MathUtils.clamp((agora - antes) / 1000, 0, 0.05);
     antes = agora;
@@ -280,15 +289,15 @@ export function criaPC(canvas, { cor = '#19e68c', camera: vista, quieto = false 
     anda() { if (!quadro) { antes = performance.now(); quadro = requestAnimationFrame(laco); } },
     para() { cancelAnimationFrame(quadro); quadro = 0; },
     quadroUnico() { for (let i = 0; i < 3; i++) desenha(1, 0); },
-    luz(c) { alvoCor.set(c); },
-    ligar(v) { ligado = v ? 1 : 0; },
-    olha(x, y) { alvoX = x; alvoY = y; },
-    acelera(n) { extra = Math.min(26, extra + n); },
+    luz(c: string) { alvoCor.set(c); },
+    ligar(v: boolean) { ligado = v ? 1 : 0; },
+    olha(x: number, y: number) { alvoX = x; alvoY = y; },
+    acelera(n: number) { extra = Math.min(26, extra + n); },
     fim() {
       fim = true;
       cancelAnimationFrame(quadro);
       tamanho.disconnect();
-      cena.traverse((o) => { o.geometry?.dispose(); if (o.material) descarta.push(o.material); });
+      cena.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); descarta.push(o.material); } });
       descarta.forEach((x) => x.dispose());
       texReflexo.dispose(); texPiso.dispose(); texRotulo.dispose(); ambiente.dispose(); pmrem.dispose(); brilho.dispose(); composer.dispose(); renderer.dispose();
     },

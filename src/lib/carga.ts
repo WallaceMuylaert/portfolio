@@ -5,12 +5,12 @@ import { useSyncExternalStore } from 'react';
 const LIMITE = 12000; // em internet muito ruim, abre assim mesmo e o resto entra depois
 const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const temPC = window.location.pathname === '/' && !quieto;
-const PESOS = { codigo: 30, fontes: 25, pagina: 10, imagens: 15, ...(temPC && { pcBaixou: 20, pcLigou: 20 }) };
+const PESOS: Record<string, number> = { codigo: 30, fontes: 25, pagina: 10, imagens: 15, ...(temPC && { pcBaixou: 20, pcLigou: 20 }) };
 const TOTAL = Object.values(PESOS).reduce((a, b) => a + b, 0);
 const FONTES = ['600 1em Saira', '700 1em Saira', '400 1em Barlow', '500 1em Barlow', '600 1em Barlow', '700 1em Barlow', "400 1em 'JetBrains Mono'"];
 
-const feitas = new Set();
-const ouvintes = new Set();
+const feitas = new Set<string>();
+const ouvintes = new Set<() => void>();
 let aberto = false;
 let mostrado = 0;
 
@@ -25,15 +25,15 @@ function abre() {
   ouvintes.forEach((f) => f());
 }
 
-export function pronta(nome) {
+export function pronta(nome: string) {
   if (nome in PESOS) feitas.add(nome);
 }
 
 export function comeca() {
-  window.cargaComecou = true;
-  const tela = document.getElementById('carga');
-  const anel = tela.querySelector('.anel');
-  const numero = tela.querySelector('b');
+  (window as Window & { cargaComecou?: boolean }).cargaComecou = true;
+  const tela = document.getElementById('carga')!;
+  const anel = tela.querySelector<SVGCircleElement>('.anel')!;
+  const numero = tela.querySelector('b')!;
   const inicio = performance.now();
   pronta('codigo');
   Promise.allSettled([...FONTES.map((f) => document.fonts.load(f)), document.fonts.load("700 1em 'Noto Sans Thai'", 'ใ')]).then(() => pronta('fontes'));
@@ -41,7 +41,7 @@ export function comeca() {
     if (aberto) return;
     const meta = alvo();
     mostrado = meta - mostrado < 0.6 ? meta : mostrado + (meta - mostrado) * 0.2;
-    anel.style.strokeDashoffset = 100 - mostrado;
+    anel.style.strokeDashoffset = String(100 - mostrado);
     numero.textContent = `${Math.round(mostrado)}%`;
     if (mostrado >= 100 || performance.now() - inicio > LIMITE) abre();
     else requestAnimationFrame(passo);

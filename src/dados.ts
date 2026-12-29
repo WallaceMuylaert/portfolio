@@ -2,6 +2,19 @@ import u2 from './assets/u2-sheet.webp';
 import trilha from './assets/trilha.webp';
 import tributo from './assets/tributo.webp';
 
+export interface Caso {
+  nome: string;
+  dor: string;
+  feito: string;
+  selo?: string;
+  demo?: 'classificador' | 'agente' | 'manutencao';
+  imagem?: string;
+  alt?: string;
+  tecnico?: string;
+  links?: { texto: string; url: string }[];
+}
+export interface Topico { id: string; nome: string; curto?: string; chamada: string; texto?: string; casos: Caso[] }
+
 export const NOME = 'Wallace Barbosa';
 export const EMAIL = 'wallacedasilva.barbosa@gmail.com';
 export const zap = (texto = 'Olá, Wallace! Vi o seu portfólio e queria conversar sobre uma ideia.') =>
@@ -106,7 +119,7 @@ export const DUVIDAS = [
 ];
 
 // Casos por assunto. "demo" mostra algo para mexer ali mesmo na página.
-export const TOPICOS = [
+export const TOPICOS: Topico[] = [
   {
     id: 'ia',
     nome: 'Inteligência artificial',

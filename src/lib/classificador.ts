@@ -1,6 +1,13 @@
 // Classificador de textos que roda inteiro no navegador (Naive Bayes multinomial).
 // Todos os exemplos foram inventados para a demonstração.
-export const ASSUNTOS = {
+export type Assunto = 'saude' | 'tributos' | 'servidor' | 'cidade' | 'contratos';
+export type Exemplos = Record<Assunto, string[]>;
+export interface Palavra { original: string; base: string; raiz: string }
+export interface Modelo { classes: Record<Assunto, { contagem: Record<string, number>; total: number }>; vocabulario: Set<string> }
+export interface Pista { palavra: string; raiz: string; peso: number }
+export interface Resultado { ordem: { id: Assunto; p: number }[]; pistas: Pista[]; duvida: boolean }
+
+export const ASSUNTOS: Record<Assunto, string> = {
   saude: 'Saúde',
   tributos: 'Impostos e dívidas',
   servidor: 'Servidor e aposentadoria',
@@ -8,7 +15,7 @@ export const ASSUNTOS = {
   contratos: 'Compras e contratos',
 };
 
-const EXEMPLOS = {
+const EXEMPLOS: Exemplos = {
   saude: [
     'preciso de um remédio que não tem no posto e o médico disse que é urgente',
     'solicito vaga de internação em hospital com UTI para minha mãe',
@@ -88,21 +95,21 @@ const COMUNS = new Set(
     'bom boa dia tarde noite ola oi gostaria favor obrigado porque qual quais onde ano mes semana novo nova outro outra').split(' '),
 );
 
-const limpa = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const limpa = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 // Raiz simples: junta "aposentada" e "aposentadoria", "contrato" e "contratos".
-const raiz = (p) => (p.length > 6 ? p.slice(0, 6) : p.replace(/(oes|ais|s)$/, ''));
+const raiz = (p: string) => (p.length > 6 ? p.slice(0, 6) : p.replace(/(oes|ais|s)$/, ''));
 
-export function palavras(texto) {
+export function palavras(texto: string): Palavra[] {
   return [...texto.matchAll(/[\p{L}\d]+/gu)]
     .map((m) => ({ original: m[0], base: limpa(m[0]) }))
     .filter((p) => p.base.length > 2 && !COMUNS.has(p.base))
     .map((p) => ({ ...p, raiz: raiz(p.base) }));
 }
 
-export function treina(exemplos = EXEMPLOS) {
-  const modelo = { classes: {}, vocabulario: new Set() };
-  for (const [classe, textos] of Object.entries(exemplos)) {
-    const contagem = {};
+export function treina(exemplos: Exemplos = EXEMPLOS): Modelo {
+  const modelo: Modelo = { classes: {} as Modelo['classes'], vocabulario: new Set() };
+  for (const [classe, textos] of Object.entries(exemplos) as [Assunto, string[]][]) {
+    const contagem: Record<string, number> = {};
     let total = 0;
     for (const t of textos) for (const p of palavras(t)) {
       contagem[p.raiz] = (contagem[p.raiz] || 0) + 1;
@@ -116,14 +123,14 @@ export function treina(exemplos = EXEMPLOS) {
 
 const ALFA = 0.35;
 const LIMITE = 0.7;
-const chance = (m, c, r) =>
+const chance = (m: Modelo, c: Assunto, r: string) =>
   ((m.classes[c].contagem[r] || 0) + ALFA) / (m.classes[c].total + ALFA * m.vocabulario.size);
 
-export function classifica(texto, modelo) {
-  const vistas = new Map();
+export function classifica(texto: string, modelo: Modelo): Resultado | null {
+  const vistas = new Map<string, Palavra>();
   for (const p of palavras(texto)) if (modelo.vocabulario.has(p.raiz) && !vistas.has(p.raiz)) vistas.set(p.raiz, p);
   if (!vistas.size) return null;
-  const ids = Object.keys(modelo.classes);
+  const ids = Object.keys(modelo.classes) as Assunto[];
   const pontos = ids.map((c) => [...vistas.keys()].reduce((s, r) => s + Math.log(chance(modelo, c, r)), 0));
   const maior = Math.max(...pontos);
   const exp = pontos.map((p) => Math.exp(p - maior));
