@@ -32,7 +32,7 @@ function Entrada() {
             <span className="linha-h"><motion.span {...sobe(0.35)}>mais leve.</motion.span></span>
           </h1>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.75, duration: 0.7 }}>
-            <p className="grande">Eu sou o Wallace. Crio sistemas, facilito a sua rotina e dou mentoria para o seu sistema aproveitar as novas tecnologias.</p>
+            <p className="grande">Eu sou o Wallace, analista de sistemas. Crio sistemas, facilito a sua rotina e dou mentoria para o seu sistema aproveitar as novas tecnologias.</p>
             <div className="botoes">
               <a className="btn luz" href={zap()} target="_blank" rel="noopener noreferrer"><MessageCircle size={20} aria-hidden /> Conversar no WhatsApp</a>
               <Link className="btn vazado" to="/casos">Ver o que já fiz</Link>

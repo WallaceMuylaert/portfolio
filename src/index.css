@@ -62,7 +62,6 @@ main > section { padding: clamp(72px, 10vw, 120px) 0; position: relative; }
 /* Botões */
 .botoes { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 32px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 12px 26px; border: 0; border-radius: 99px; font-weight: 600; text-decoration: none; transition: transform .18s, box-shadow .25s; }
-.btn:hover { transform: translateY(-2px); }
 .btn:active { transform: scale(.97); }
 .btn.luz { background: var(--luz); color: var(--escuro); }
 .btn.luz:hover { box-shadow: 0 0 28px color-mix(in srgb, var(--luz) 55%, transparent); }
@@ -252,17 +251,44 @@ main > .topico:nth-of-type(even) { background: var(--sup); }
 .tecnico { margin-top: 24px; } .tecnico summary { font-weight: 600; text-decoration: underline; text-underline-offset: 5px; padding: 8px 0; }
 .demo { background: var(--escuro); border: 1px solid var(--linha); border-radius: var(--raio); padding: clamp(22px, 4vw, 48px); margin-top: 48px; }
 .demo-nota { color: var(--tinta-2); font-size: .97rem; margin-top: 24px; max-width: 48em; grid-column: 1 / -1; }
-.demo:has(.demo-entrada) { display: grid; grid-template-columns: 1.1fr .9fr; gap: 0 48px; }
-.demo-entrada label { display: block; font-weight: 600; margin-bottom: 14px; }
-.demo textarea { width: 100%; margin-top: 16px; padding: 16px; border: 1.5px solid #5b6878; border-radius: 14px; resize: vertical; background: var(--fundo); line-height: 1.5; }
-.lido { margin-top: 16px; overflow-wrap: anywhere; }
-mark { background: var(--luz); color: var(--escuro); border-radius: 5px; padding: 1px 4px; }
-.veredito { font: 600 1.35rem/1.35 var(--titulo); min-height: 4.1em; }
-.barras { display: grid; gap: 14px; }
-.barras li { display: grid; grid-template-columns: 1fr auto; font-size: .98rem; }
-.barras li > i { grid-column: 1 / -1; height: 12px; margin-top: 5px; background: var(--sup2); border-radius: 99px; overflow: hidden; }
-.barras li > i > i { display: block; height: 100%; background: #5b6878; transform-origin: 0 50%; }
-.barras .venceu { font-weight: 700; } .barras .venceu > i > i { background: var(--luz); }
+mark { background: none; color: var(--luz); font-weight: 700; text-shadow: 0 0 22px color-mix(in srgb, var(--luz) 60%, transparent); }
+.triagem-palco { display: grid; grid-template-columns: 1.25fr 150px 1fr; }
+.mensagem { display: flex; flex-direction: column; justify-content: center; min-height: 400px; }
+.mensagem-texto { font: 600 clamp(1.5rem, 2.7vw, 2.15rem)/1.36 var(--titulo); overflow-wrap: anywhere; }
+.lendo > * { animation: leitura .35s both; }
+@keyframes leitura { from { color: #3b4654; text-shadow: none; } }
+.veredito { margin-top: 26px; min-height: 3.2em; font-size: 1.1rem; color: var(--tinta-2); } .veredito b { color: var(--tinta); }
+.lendo-aviso { font-family: var(--mono); }
+.fios { position: relative; }
+.fios svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--linha); stroke-width: 1.5; }
+.fios path { vector-effect: non-scaling-stroke; }
+.aceso { position: absolute; inset: 0; animation: segue .65s ease-in-out both; }
+.aceso svg { stroke: var(--luz); stroke-width: 3; filter: drop-shadow(0 0 6px var(--luz)); }
+@keyframes segue { from { clip-path: inset(-20px 100% -20px 0); } to { clip-path: inset(-20px 0 -20px 0); } }
+@keyframes segue-baixo { from { clip-path: inset(0 0 100% -20px); } to { clip-path: inset(0 0 -20px -20px); } }
+.fios.em-pe { display: none; }
+.gavetas-area { display: grid; }
+.gavetas { display: grid; grid-template-rows: repeat(6, 1fr); }
+.gavetas li { display: flex; align-items: center; gap: 14px; padding: 8px 16px; border-radius: var(--raio); color: var(--tinta-2); font-weight: 600; transition: background-color .3s, color .3s, box-shadow .3s; }
+.gavetas li b { margin-left: auto; font: 700 1.3rem var(--titulo); }
+.gavetas svg { flex: none; }
+.gavetas .recebeu { background: var(--luz); color: var(--escuro); box-shadow: 0 0 34px color-mix(in srgb, var(--luz) 45%, transparent); }
+.triagem > .botoes { margin-top: 28px; align-items: center; }
+.triagem-sua { border-top: 1px solid var(--linha); margin-top: 36px; padding-top: 32px; }
+.triagem-sua label { display: block; font-weight: 600; margin-bottom: 12px; }
+.sua-resposta { min-height: 1.6em; margin-top: 12px; }
+.demo textarea { width: 100%; padding: 16px; border: 1.5px solid #5b6878; border-radius: 14px; resize: vertical; background: var(--fundo); line-height: 1.5; }
+.demo textarea::placeholder { color: var(--tinta-2); opacity: 1; }
+.pausa { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; background: none; border: 0; font-weight: 600; color: var(--tinta-2); }
+.pausa:hover { color: var(--tinta); }
+@media (max-width: 860px) {
+  .triagem-palco { grid-template-columns: 1fr; }
+  .mensagem { min-height: 292px; justify-content: flex-start; }
+  .fios.deitado { display: none; } .fios.em-pe { display: block; } .em-pe .aceso { animation-name: segue-baixo; }
+  .gavetas-area { grid-template-columns: 44px 1fr; margin-top: 8px; }
+  .gavetas { grid-template-rows: repeat(6, 50px); }
+  .gavetas li { padding: 0 12px; gap: 12px; line-height: 1.2; }
+}
 .conversa { margin-top: 20px; height: 470px; overflow-y: auto; background: var(--sup); border-radius: 16px; padding: clamp(14px, 2.4vw, 28px); display: flex; flex-direction: column; gap: 14px; }
 .conversa > * { flex: none; }
 .fala { max-width: min(36em, 88%); padding: 13px 18px; border-radius: 18px; }
@@ -283,7 +309,7 @@ mark { background: var(--luz); color: var(--escuro); border-radius: 5px; padding
 .cuidado-texto { margin-top: 28px; min-height: 5em; font-size: clamp(1.15rem, 2vw, 1.4rem); line-height: 1.45; max-width: 34em; }
 .trilho button:not(.passou) > i, .fio { background: var(--sup2); }
 @media (max-width: 860px) {
-  .caso.com-imagem, .demo:has(.demo-entrada), .casos-lista.par, .caso.com-demo dl { grid-template-columns: 1fr; gap: 28px; }
+  .caso.com-imagem, .casos-lista.par, .caso.com-demo dl { grid-template-columns: 1fr; gap: 28px; }
   .caso.com-imagem { gap: 36px; } .caso.com-imagem .tela { order: -1; }
   .casos-lista.par { gap: 80px; }
   .casos-lista.par > .caso + .caso { border-top: 1px solid var(--linha); padding-top: 80px; }
