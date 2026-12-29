@@ -228,15 +228,9 @@ export const TOPICOS: Topico[] = [
   },
   {
     id: 'gestao',
-    nome: 'Gestão e logística',
+    nome: 'Gestão',
     chamada: 'Menos corre-corre no meio do expediente',
     casos: [
-      {
-        nome: 'Romaneio Rápido',
-        dor: 'Separar pedidos na mão demora, e o estoque nunca bate.',
-        feito: 'Um sistema para pequenos e médios negócios separarem pedidos mais rápido e controlarem o estoque.',
-        links: [{ texto: 'Conhecer', url: 'https://romaneiorapido.com.br/' }],
-      },
       {
         nome: 'MedFlow',
         selo: 'Em construção',
