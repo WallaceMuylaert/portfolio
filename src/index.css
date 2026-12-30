@@ -183,25 +183,32 @@ main > .entrada { padding: 0; overflow: clip; }
 }
 
 @keyframes carga { from { transform: scaleX(0); } }
-/* Terminal que digita, logo abaixo do topo */
-main > .terminal-sec { padding-top: 0; }
-.terminal { max-width: 820px; margin: 0 auto; background: var(--painel); border: 1px solid var(--linha); border-radius: var(--raio); overflow: hidden; box-shadow: 0 30px 80px -50px var(--luz); }
-.terminal-barra { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-bottom: 1px solid var(--linha); font: 500 .85rem var(--mono); color: var(--tinta-2); }
-.terminal-barra i { width: 11px; height: 11px; border-radius: 50%; background: var(--sup2); }
-.terminal-barra span { margin-left: 8px; }
-.terminal-corpo { padding: clamp(20px, 3.4vw, 34px); font: 400 clamp(.95rem, 1.5vw, 1.1rem)/1.75 var(--mono); }
-.terminal-corpo p { margin: 0; }
-.terminal-corpo b { display: inline-block; width: 1.4em; text-indent: 0; font-weight: 600; color: var(--luz-texto); }
-.terminal-corpo .pede { color: var(--tinta); font-weight: 600; margin-bottom: 6px; }
-.terminal-corpo p, .terminal-convite > span { display: block; padding-left: 1.4em; text-indent: -1.4em; }
-.terminal-corpo .feito { color: var(--tinta-2); }
-.terminal-convite { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; color: var(--luz-texto); font-weight: 600; text-decoration: underline; text-underline-offset: 5px; }
-.terminal-convite:hover { text-decoration-thickness: 2px; }
+/* Cenas: terminal */
+main > .cenas { background: var(--sup); }
+.cenas-grade { display: grid; grid-template-columns: 1fr 1.2fr; gap: 40px; margin-top: 48px; }
+.cenas-lista { display: grid; align-content: start; }
+.cenas-lista button { position: relative; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--linha); padding: 22px 0 22px 22px; font: 600 1.25rem/1.3 var(--titulo); color: var(--tinta-2); transition: color .2s; }
+.cenas-lista button:hover, .cenas-lista [aria-pressed=true] { color: var(--tinta); }
+.cena-luz { position: absolute; left: 0; top: 16px; bottom: 16px; width: 3px; background: var(--luz-texto); box-shadow: 0 0 16px var(--luz-texto); }
+.terminal { background: var(--painel); border-radius: var(--raio); border: 1px solid var(--linha); padding: clamp(20px, 3.4vw, 36px); display: flex; flex-direction: column; align-items: flex-start; }
+.terminal-texto { flex: 1; min-height: 210px; margin: 26px 0 22px; font: 400 clamp(1.02rem, 1.6vw, 1.2rem)/1.7 var(--mono); }
+.terminal.depois .terminal-texto { color: var(--luz-texto); }
+.chave { display: flex; gap: 26px; }
+.chave button { background: none; border: 0; min-height: 44px; font-weight: 600; color: var(--tinta-2); border-bottom: 2px solid transparent; }
+.chave [aria-pressed=true] { color: var(--tinta); border-color: var(--luz-texto); }
+.carga { width: 100%; height: 3px; background: var(--sup2); margin-top: 14px; overflow: hidden; }
+.carga i { display: block; height: 100%; background: var(--luz-texto); transform-origin: 0 50%; animation: carga .9s cubic-bezier(.3, 0, .1, 1) both; }
+@keyframes carga { from { transform: scaleX(0); } }
 .ponta { position: relative; }
 .falta { visibility: hidden; }
-.cursor { position: absolute; left: 1px; top: .15em; width: .6em; height: 1.15em; background: var(--luz-texto); animation: pisca 1s steps(2, jump-none) infinite; }
+.cursor { position: absolute; left: 1px; top: .1em; width: .6em; height: 1.1em; background: var(--luz-texto); animation: pisca 1s steps(2, jump-none) infinite; }
+/* Enquanto digita, o cursor fica aceso, como em um terminal */
 .cursor.teclando { animation: none; }
 @keyframes pisca { 50% { opacity: 0; } }
+@media (max-width: 800px) {
+  .cenas-grade { grid-template-columns: 1fr; }
+  .cenas-lista button { padding: 16px 0 16px 18px; font-size: 1.12rem; }
+}
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Soluções */
@@ -588,7 +595,10 @@ main > .ia { background: var(--sup); }
   .entrada-texto .grande { margin-top: 18px; }
   .pc { margin-right: 0; }
   .pc-cena { width: min(100%, 100svh - 172px); min-width: 400px; margin-inline: auto; }
-  .ia-grade { margin-top: 32px; }
+  .cenas-grade, .ia-grade { margin-top: 32px; }
+  .cenas-lista button { padding-block: 17px; }
+  .cena-luz { top: 12px; bottom: 12px; }
+  .terminal-texto { min-height: 150px; margin: 20px 0 16px; }
   .conversa { height: 380px; }
   .contato h2 { font-size: clamp(2.2rem, 4.2vw, 3.6rem); }
   main > .casos-capa { padding: clamp(64px, 7vw, 104px) 0; }

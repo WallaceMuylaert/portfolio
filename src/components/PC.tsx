@@ -33,11 +33,9 @@ export default function PC() {
   const caixa = useRef<HTMLDivElement>(null);
   const visivel = useInView(caixa, { amount: 0.3 });
   const quieto = useReducedMotion();
-  // Os nichos só começam a passar depois do primeiro gesto da pessoa, junto com a animação do 3D.
-  const [mexeu, setMexeu] = useState(false);
 
   // Os nichos passam sozinhos até a pessoa escolher um. Fora da tela param, para o site não mudar durante a leitura.
-  const passa = aberto && mexeu && visivel && ligado && !escolheu && !quieto;
+  const passa = aberto && visivel && ligado && !escolheu && !quieto;
   useEffect(() => {
     if (!passa) return undefined;
     const t = setTimeout(() => setQual((qual + 1) % NICHOS.length), TROCA);
@@ -64,7 +62,7 @@ export default function PC() {
     const GESTOS = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown']; // sem 'scroll': o próprio site rola sozinho ao abrir
     let acordou = false, decide = () => {}, solta = () => {};
     const gesto = new Promise<void>((ok) => { solta = ok; });
-    const acorda = () => { acordou = true; setMexeu(true); solta(); GESTOS.forEach((g) => window.removeEventListener(g, acorda)); decide(); };
+    const acorda = () => { acordou = true; solta(); GESTOS.forEach((g) => window.removeEventListener(g, acorda)); decide(); };
     GESTOS.forEach((g) => window.addEventListener(g, acorda, { passive: true }));
     limpa.push(() => GESTOS.forEach((g) => window.removeEventListener(g, acorda)));
     if (quieto) return () => limpa.forEach((f) => f());
