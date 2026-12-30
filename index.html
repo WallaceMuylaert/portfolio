@@ -52,6 +52,16 @@
       }
     } catch (e) {}
   </script>
+  <script>
+    // Quem entra ou recarrega começa sempre no topo: o navegador não volta ao ponto antigo
+    // e a seção que sobrou no endereço (/#solucoes) sai. Um link novo para um caso (/casos#ia) continua valendo.
+    history.scrollRestoration = 'manual';
+    (function () {
+      var nav = performance.getEntriesByType('navigation')[0];
+      var inicio = /^\/(en|es)?\/?$/.test(location.pathname);
+      if (location.hash && !/_token=/.test(location.hash) && (inicio || (nav && nav.type !== 'navigate'))) history.replaceState(history.state, '', location.pathname + location.search);
+    })();
+  </script>
   <link rel="preload" as="font" type="font/woff2" href="/src/assets/fontes/saira-latin-700-normal.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="/src/assets/fontes/barlow-latin-400-normal.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="/src/assets/fontes/barlow-latin-600-normal.woff2" crossorigin />
