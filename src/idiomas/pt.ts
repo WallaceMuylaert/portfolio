@@ -19,7 +19,7 @@ export interface TextoPublico {
   mock: { marca: string; titulo: string; texto: string; botao: string; pontos: string[] };
   landing: string; zap: string;
 }
-export interface Emprego { onde: string; papel: string; quando: string; texto: string; itens: { nome: string; texto: string }[] }
+export interface Emprego { onde: string; papel: string; quando: string; texto: string; itens: { nome: string; comum: string; texto: string }[] } // comum: o termo técnico em palavras simples, entre parênteses
 export interface Marco { quando?: string; onde: string; papel: string; texto?: string }
 
 const pt = {
@@ -239,10 +239,10 @@ const pt = {
         quando: 'Desde fevereiro de 2023',
         texto: 'É o órgão que cuida das questões jurídicas do Estado. Entrei como estagiário, o trabalho deu resultado e fui efetivado como analista. Hoje meu dia é inteligência artificial.',
         itens: [
-          { nome: 'Assistentes inteligentes', texto: 'Crio assistentes que consultam documentos e cumprem tarefas em etapas.' },
-          { nome: 'Organização de textos', texto: 'A inteligência artificial lê cada texto, descobre o assunto e manda para o lugar certo.' },
-          { nome: 'IA dentro da rotina', texto: 'Levo a inteligência artificial para o trabalho jurídico do dia a dia.' },
-          { nome: 'Manutenção de sistemas', texto: 'Corrijo, atualizo e melhoro sistemas que já estão em uso.' },
+          { nome: 'LLM', comum: 'assistentes inteligentes', texto: 'Crio assistentes que consultam documentos e cumprem tarefas em etapas.' },
+          { nome: 'NLP e XGBoost', comum: 'classificação de textos', texto: 'A inteligência artificial lê cada texto, descobre o assunto e manda para o lugar certo.' },
+          { nome: 'IA aplicada', comum: 'inteligência artificial na rotina', texto: 'Levo a inteligência artificial para o trabalho jurídico do dia a dia.' },
+          { nome: 'Sustentação', comum: 'manutenção de sistemas', texto: 'Corrijo, atualizo e melhoro sistemas que já estão em uso.' },
         ],
       },
       {
@@ -251,11 +251,11 @@ const pt = {
         quando: 'Janeiro a junho de 2024',
         texto: 'Criei sistemas novos e melhorei os que a empresa já usava.',
         itens: [
-          { nome: 'Robô que emite boletos', texto: 'A pessoa pedia ao robô, e ele buscava o boleto no sistema da empresa e emitia.' },
-          { nome: 'Sistemas novos', texto: 'Ferramentas feitas para o dia a dia da empresa.' },
-          { nome: 'Melhoria do que já existia', texto: 'Ajustes nos sistemas em uso, para o cliente ser mais bem atendido.' },
-          { nome: 'Apoio aos usuários', texto: 'Ajuda no dia a dia de quem usava os sistemas.' },
-          { nome: 'Computadores e servidor', texto: 'Manutenção dos computadores e apoio no servidor da empresa.' },
+          { nome: 'Bot', comum: 'robô que emite boletos', texto: 'A pessoa pedia ao robô, e ele buscava o boleto no sistema da empresa e emitia.' },
+          { nome: 'Desenvolvimento', comum: 'sistemas novos', texto: 'Ferramentas feitas para o dia a dia da empresa.' },
+          { nome: 'Evolução de sistemas', comum: 'melhoria do que já existia', texto: 'Ajustes nos sistemas em uso, para o cliente ser mais bem atendido.' },
+          { nome: 'Suporte', comum: 'apoio aos usuários', texto: 'Ajuda no dia a dia de quem usava os sistemas.' },
+          { nome: 'Hardware e infraestrutura', comum: 'computadores e servidor', texto: 'Manutenção dos computadores e apoio no servidor da empresa.' },
         ],
       },
     ] as Emprego[],

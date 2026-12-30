@@ -159,7 +159,7 @@ function Historia() {
               <h3>{c.onde}</h3>
               <p className="cargo"><b>{c.papel}</b> <span>{c.quando}</span></p>
               <p>{c.texto}</p>
-              <ul>{c.itens.map((x) => <li key={x.nome}><b>{x.nome}</b><span>{x.texto}</span></li>)}</ul>
+              <ul>{c.itens.map((x) => <li key={x.nome}><b>{x.nome} <small>({x.comum})</small></b><span>{x.texto}</span></li>)}</ul>
             </Surge>
           ))}
           <details className="curriculo">
