@@ -361,8 +361,8 @@ const es: Textos = {
         nome: 'Fragoso Restructuring & Insolvency',
         depoimento: {
           texto: 'Conocí a Wallace cuando estaba iniciando el proyecto de Fragoso R&I. Necesitaba un sitio que atendiera a clientes, al Poder Judicial y a interesados. El tiempo entre la contratación y la entrega del sitio funcionando fue relativamente rápido. Lo que más me gustó fue la ayuda después de la entrega. Quedé muy satisfecho con el servicio.',
-          nome: 'Fragoso Restructuring & Insolvency',
-          papel: 'Dueño del despacho (traducido del portugués)',
+          nome: 'Leonardo Fragoso',
+          papel: 'Dueño de Fragoso Restructuring & Insolvency (traducido del portugués)',
         },
         alt: 'Página de inicio del bufete Fragoso, con un título sobre reestructuración empresarial junto a un edificio en gris claro, en portugués',
         dor: 'Un bufete que lleva casos complejos necesita transmitir seguridad antes de la primera conversación.',

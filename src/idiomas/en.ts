@@ -361,8 +361,8 @@ const en: Textos = {
         nome: 'Fragoso Restructuring & Insolvency',
         depoimento: {
           texto: 'I met Wallace when I was starting the Fragoso R&I project. I needed a website that would serve clients, the courts and other interested parties. The time between hiring him and having the website up and running was relatively short. What I liked most was the support after delivery. I was very satisfied with the service.',
-          nome: 'Fragoso Restructuring & Insolvency',
-          papel: 'Owner of the firm (translated from Portuguese)',
+          nome: 'Leonardo Fragoso',
+          papel: 'Owner of Fragoso Restructuring & Insolvency (translated from Portuguese)',
         },
         alt: 'Home page of the Fragoso law firm, with a heading about corporate restructuring next to a light gray building, in Portuguese',
         dor: 'A law firm that handles complex cases needs to convey confidence before the first conversation.',
