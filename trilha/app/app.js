@@ -134,7 +134,7 @@ const QM=1.6, hm=m=>{m=Math.round(m);return m<60?m+' min':Math.floor(m/60)+'h'+(
 const foco=()=>Math.max(25,Math.round(S.cfg.min/30)*25), blocos=()=>foco()/25;
 const left=()=>TR.filter(x=>!isDone(x.id)).reduce((a,x)=>a+(x.k==='s'?SIM[x.id].n*2:(S.read[x.id]?0:CAPM)+Math.max(3,MINQ-stat(x.id).n)*QM),0);
 let extra=false;
-const novosDia=()=>Math.max(1,Math.min(5,Math.round(foco()*.65/21))), reforco=()=>META.top.filter(t=>!t.x&&isDone(t.id)&&est(t.id)<3&&stat(t.id).n<t.q).map(t=>[Object.values(S.ans[t.id]||{}).reduce((a,x)=>x[2]>a?x[2]:a,''),t]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).map(x=>x[1]);
+const novosDia=()=>Math.max(1,Math.min(5,Math.round(foco()*.65/21))), reforco=()=>META.top.filter(t=>!t.x&&isDone(t.id)&&!(S.done[t.id]&&!stat(t.id).n)&&est(t.id)<3&&stat(t.id).n<t.q).map(t=>[Object.values(S.ans[t.id]||{}).reduce((a,x)=>x[2]>a?x[2]:a,''),t]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).map(x=>x[1]);
 /* poucos capitulos novos por dia: o resto do tempo vai para revisar e reforcar */
 function plano(){let nv=extra?2:Math.max(0,novosDia()-Object.values(S.read).filter(d=>d===today()).length);let r=foco()-(S.mins[today()]||0);const o=[],d=due().filter(valid).length;if(extra)r=Math.max(r,25);if(r<5)return o;
  if(d){const c=Math.min(d,Math.max(5,Math.floor(r*.3/1.2))),m=Math.ceil(c*1.2);r-=m;o.push([m,`Revise ${pl(c,'questão','questões')}`,'São as que você errou antes. Rever no dia certo é o que faz o assunto fixar.','#revisao','Revisar'])}
