@@ -60,9 +60,11 @@ export function Topo() {
   );
 }
 
-export function Surge({ children, atraso = 0, ...resto }: HTMLMotionProps<'div'> & { atraso?: number }) {
+// "como" troca a tag quando o elemento precisa ser outro, como um item de lista dentro de <ol>.
+export function Surge({ children, atraso = 0, como = 'div', ...resto }: HTMLMotionProps<'div'> & { atraso?: number; como?: 'div' | 'li' }) {
+  const Tag = (como === 'li' ? motion.li : motion.div) as typeof motion.div;
   return (
-    <motion.div
+    <Tag
       initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '0px 0px -60px' }}
@@ -70,7 +72,7 @@ export function Surge({ children, atraso = 0, ...resto }: HTMLMotionProps<'div'>
       {...resto}
     >
       {children}
-    </motion.div>
+    </Tag>
   );
 }
 
@@ -125,9 +127,11 @@ export function Flutuantes() {
   const { t } = useIdioma();
   return (
     <>
-      <a className="whatsapp-float" href={zap(t.zap)} target="_blank" rel="noopener noreferrer" aria-label={t.contato.flutuante}>
-        <MessageCircle size={28} aria-hidden />
-      </a>
+      <aside aria-label={t.contato.flutuante}>
+        <a className="whatsapp-float" href={zap(t.zap)} target="_blank" rel="noopener noreferrer" aria-label={t.contato.flutuante}>
+          <MessageCircle size={28} aria-hidden />
+        </a>
+      </aside>
       <CookieBanner />
     </>
   );

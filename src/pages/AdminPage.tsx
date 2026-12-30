@@ -10,6 +10,6 @@ export default function AdminPage() {
   useEffect(confere, [confere]);
 
   if (usuario === undefined) return <div className="espera" />;
-  if (usuario === null) return <LoginPage onLoginSuccess={confere} />;
+  if (usuario === null) return <main><LoginPage onLoginSuccess={confere} /></main>;
   return <AdminDashboard usuario={usuario} onSair={() => setUsuario(null)} />;
 }
