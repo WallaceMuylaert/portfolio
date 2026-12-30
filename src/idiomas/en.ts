@@ -230,6 +230,8 @@ const en: Textos = {
           { nome: 'A bot that issues payment slips', texto: 'People asked the bot, and it fetched the boleto, Brazil’s bank payment slip, from the company’s system and issued it.' },
           { nome: 'New systems', texto: 'Tools made for the company’s daily work.' },
           { nome: 'Improving what was there', texto: 'Adjustments to live systems, so customers were better looked after.' },
+          { nome: 'User support', texto: 'Day-to-day help for the people using the systems and computers.' },
+          { nome: 'Hardware and server', texto: 'Hardware maintenance and infrastructure support.' },
         ],
       },
     ],

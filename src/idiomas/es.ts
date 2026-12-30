@@ -230,6 +230,8 @@ const es: Textos = {
           { nome: 'Bot que emite boletos', texto: 'La persona se lo pedía al robot, y él buscaba el boleto, el documento de pago bancario de Brasil, en el sistema de la empresa y lo emitía.' },
           { nome: 'Sistemas nuevos', texto: 'Herramientas hechas para el día a día de la empresa.' },
           { nome: 'Mejora de lo que ya existía', texto: 'Ajustes en los sistemas en uso, para atender mejor al cliente.' },
+          { nome: 'Apoyo a los usuarios', texto: 'Ayuda en el día a día a quienes usaban los sistemas y las computadoras.' },
+          { nome: 'Equipos y servidor', texto: 'Mantenimiento de hardware y apoyo en la infraestructura.' },
         ],
       },
     ],

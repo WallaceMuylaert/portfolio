@@ -254,6 +254,8 @@ const pt = {
           { nome: 'Bot que emite boletos', texto: 'A pessoa pedia ao robô, e ele buscava o boleto no sistema da empresa e emitia.' },
           { nome: 'Sistemas novos', texto: 'Ferramentas feitas para o dia a dia da empresa.' },
           { nome: 'Melhoria do que já existia', texto: 'Ajustes nos sistemas em uso, para o cliente ser mais bem atendido.' },
+          { nome: 'Apoio aos usuários', texto: 'Ajuda no dia a dia de quem usava os sistemas e os computadores.' },
+          { nome: 'Equipamentos e servidor', texto: 'Manutenção de hardware e apoio na infraestrutura.' },
         ],
       },
     ] as Emprego[],
