@@ -240,6 +240,7 @@ main > .caminho { background: var(--sup); }
 @media (max-width: 1100px) { .vitrine { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) {
   .vitrine, .voz { grid-template-columns: 1fr; }
+  .voz .tela { order: 2; } /* no celular, o depoimento vem antes da imagem */
 }
 
 /* IA na página inicial */
