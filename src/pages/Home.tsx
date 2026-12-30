@@ -1,15 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { ArrowRight, MessageCircle, Plus } from 'lucide-react';
 import foto from '../assets/wallace.webp';
-import Agenda from '../components/Agenda';
+import { PedidoDeHorario } from '../components/Agenda';
 import Agente from '../components/Agente';
-import Calculadora from '../components/Calculadora';
 import PC from '../components/PC';
 import { useAberto } from '../lib/carga';
 import { Contato, Flutuantes, Surge, Topo } from '../components/Casca';
-import { NOME, PUBLICOS, topicos, zap } from '../dados';
+import { NOME, topicos, zap } from '../dados';
 import { useIdioma } from '../idiomas';
 import type { Textos } from '../idiomas/pt';
 import { useCabeca } from '../lib/cabeca';
@@ -55,88 +54,7 @@ function Entrada() {
   );
 }
 
-// Digita tecla por tecla, no ritmo irregular de uma pessoa: pausa maior no fim das frases.
-function pausa(tecla: string) {
-  if ('.!?'.includes(tecla)) return 320;
-  if (tecla === ',') return 170;
-  return 16 + Math.random() * 38;
-}
-
-function Digitado({ texto }: { texto: string }) {
-  const linha = useRef<HTMLParagraphElement>(null);
-  const naTela = useInView(linha, { once: true, amount: 0.3 });
-  const quieto = useReducedMotion();
-  const [n, setN] = useState(0);
-  const digitadas = quieto ? texto.length : n;
-  const acabou = digitadas >= texto.length;
-
-  useEffect(() => {
-    if (!naTela || acabou) return undefined;
-    const t = setTimeout(() => setN(n + 1), n === 0 ? 350 : pausa(texto[n - 1]));
-    return () => clearTimeout(t);
-  }, [naTela, acabou, n, texto]);
-
-  // O que falta já ocupa o lugar, invisível, para as linhas não pularem. O leitor de tela recebe a frase inteira de uma vez.
-  return (
-    <motion.p ref={linha} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
-      <span className="so-leitor">{texto}</span>
-      <span aria-hidden="true">
-        {texto.slice(0, digitadas)}
-        <span className="ponta"><i className={acabou ? 'cursor' : 'cursor teclando'} /></span>
-        <span className="falta">{texto.slice(digitadas)}</span>
-      </span>
-    </motion.p>
-  );
-}
-
-function Cenas() {
-  const { cenas } = useIdioma().t;
-  const [id, setId] = useState(0);
-  const [depois, setDepois] = useState(false);
-  const painel = useRef<HTMLDivElement>(null);
-  const cena = cenas.itens[id];
-  const escolhe = (novo: number) => {
-    setId(novo);
-    setDepois(false);
-    // No celular o painel fica abaixo da lista.
-    if (window.matchMedia('(max-width: 800px)').matches) painel.current?.scrollIntoView({ block: 'nearest' });
-  };
-  return (
-    <section id="cenas" className="cenas">
-      <div className="miolo">
-        <Surge><h2>{cenas.titulo}</h2></Surge>
-        <div className="cenas-grade">
-          <div className="cenas-lista" role="group" aria-label={cenas.grupo}>
-            {cenas.itens.map((c, i) => (
-              <button key={i} type="button" aria-pressed={i === id} onClick={() => escolhe(i)}>
-                {i === id && <motion.span layoutId="cena" className="cena-luz" transition={{ type: 'spring', stiffness: 380, damping: 34 }} />}
-                {c.fala}
-              </button>
-            ))}
-          </div>
-          <div ref={painel} className={depois ? 'terminal depois' : 'terminal'}>
-            <div className="chave" role="group" aria-label={cenas.comparar}>
-              {([[cenas.hoje, false], [cenas.depois, true]] as const).map(([nome, v]) => (
-                <button key={nome} type="button" aria-pressed={depois === v} onClick={() => setDepois(v)}>{nome}</button>
-              ))}
-            </div>
-            <span className="carga" aria-hidden="true"><i key={`${id}${depois}`} /></span>
-            <div className="terminal-texto" aria-live="polite">
-              <AnimatePresence mode="wait" initial={false}><Digitado key={`${id}${depois}`} texto={depois ? cena.depois : cena.hoje} /></AnimatePresence>
-            </div>
-            {depois ? (
-              <a className="btn luz" href={zap(cena.zap)} target="_blank" rel="noopener noreferrer">{cenas.falar} <ArrowRight size={19} aria-hidden /></a>
-            ) : (
-              <button className="btn luz" type="button" onClick={() => setDepois(true)}>{cenas.ver} <ArrowRight size={19} aria-hidden /></button>
-            )}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// Os casos de IA aparecem cedo na página, com uma demonstração que anda sozinha.
+// Os casos de IA aparecem na página inicial, com uma demonstração que anda sozinha.
 function IaNaPratica() {
   const { t: { ia, topicos: { ia: { casos } } }, para } = useIdioma();
   return (
@@ -158,9 +76,8 @@ function IaNaPratica() {
 }
 
 function Solucoes() {
-  const { solucoes, passos } = useIdioma().t;
+  const { solucoes } = useIdioma().t;
   return (
-    <>
     <section id="solucoes" className="solucoes">
       <div className="miolo">
         <Surge><h2>{solucoes.titulo}</h2></Surge>
@@ -178,6 +95,12 @@ function Solucoes() {
         </div>
       </div>
     </section>
+  );
+}
+
+function Caminho() {
+  const { passos } = useIdioma().t;
+  return (
     <section className="caminho">
       <div className="miolo">
         <Surge><h2>{passos.titulo}</h2></Surge>
@@ -188,26 +111,6 @@ function Solucoes() {
             </Surge>
           ))}
         </ol>
-      </div>
-    </section>
-    </>
-  );
-}
-
-// Uma página para cada público, com o que mais ajuda em cada área.
-function Areas() {
-  const { t, para } = useIdioma();
-  return (
-    <section id="areas" className="areas">
-      <div className="miolo">
-        <Surge className="resumo-topo"><h2>{t.areas.titulo}</h2><p>{t.areas.texto}</p></Surge>
-        <ul className="indice">
-          {PUBLICOS.map((id) => (
-            <li key={id}>
-              <Link to={para(`/para-${id}`)}><strong>{t.publicos[id].nome}</strong><span>{t.publicos[id].resumo}</span><ArrowRight size={22} aria-hidden /></Link>
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );
@@ -235,17 +138,6 @@ function CasosResumo() {
             </Surge>
           ))}
         </div>
-        <ul className="indice">
-          {lista.map((x) => (
-            <li key={x.id}>
-              <Link to={para(`/casos#${x.id}`)}>
-                <strong>{x.nome}</strong>
-                <span>{x.casos.map((c) => c.nome).join(', ')}</span>
-                <ArrowRight size={22} aria-hidden />
-              </Link>
-            </li>
-          ))}
-        </ul>
         <Link className="btn luz" to={para('/casos')}>{t.resumo.todos}</Link>
       </div>
     </section>
@@ -273,24 +165,31 @@ function Historia() {
   return (
     <section id="experiencia" className="historia">
       <div className="miolo historia-grade">
-        <Surge><h2>{historia.titulo}</h2><p className="grande">{historia.texto}</p><img className="retrato" src={foto} alt={historia.foto} loading="lazy" width="840" height="1118" /></Surge>
-        <div className="historia-partes">
-          {historia.partes.map((parte, i) => (
-            <div key={i}>
-              <h3 className="historia-titulo">{parte.titulo}</h3>
-              <div className="linha">
-                {parte.marcos.map((h, n) => (
-                  <Surge key={n} className="linha-item">
-                    {h.quando && <span className="quando">{h.quando}</span>}
-                    <h4>{h.papel}</h4>
-                    <p className="onde">{h.onde}</p>
-                    {h.texto && <p>{h.texto}</p>}
-                  </Surge>
-                ))}
-              </div>
+        <Surge><img className="retrato" src={foto} alt={historia.foto} loading="lazy" width="840" height="1118" /></Surge>
+        <Surge>
+          <h2>{historia.titulo}</h2>
+          <p className="grande">{historia.texto}</p>
+          <details className="curriculo">
+            <summary>{historia.curriculo}<Plus size={22} aria-hidden /></summary>
+            <div className="historia-partes">
+              {historia.partes.map((parte, i) => (
+                <div key={i}>
+                  <h3 className="historia-titulo">{parte.titulo}</h3>
+                  <div className="linha">
+                    {parte.marcos.map((h, n) => (
+                      <Surge key={n} className="linha-item">
+                        {h.quando && <span className="quando">{h.quando}</span>}
+                        <h4>{h.papel}</h4>
+                        <p className="onde">{h.onde}</p>
+                        {h.texto && <p>{h.texto}</p>}
+                      </Surge>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          </details>
+        </Surge>
       </div>
     </section>
   );
@@ -331,17 +230,14 @@ export default function Home() {
       <Topo />
       <main id="conteudo">
         <Entrada />
-        <Cenas />
-        <Calculadora />
-        <IaNaPratica />
         <Solucoes />
-        <Areas />
+        <IaNaPratica />
         <CasosResumo />
         <Garra />
         <Historia />
         <Duvidas />
-        <Agenda />
-        <Contato />
+        <Caminho />
+        <Contato><PedidoDeHorario /></Contato>
       </main>
       <Flutuantes />
     </>

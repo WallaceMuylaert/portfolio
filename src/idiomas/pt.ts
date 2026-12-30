@@ -14,7 +14,7 @@ export interface TextoTopico { nome: string; curto?: string; chamada: string; te
 // Páginas por público: /para-escolas, /para-clinicas, /para-escritorios e /para-restaurantes.
 export type IdPublico = 'escolas' | 'clinicas' | 'escritorios' | 'restaurantes';
 export interface TextoPublico {
-  nome: string; resumo: string; seoTitulo: string; seoDescricao: string; titulo: string; texto: string;
+  nome: string; seoTitulo: string; seoDescricao: string; titulo: string; texto: string;
   itens: { dor: string; feito: string }[];
   mock: { marca: string; titulo: string; texto: string; botao: string; pontos: string[] };
   landing: string; zap: string;
@@ -70,42 +70,6 @@ const pt = {
       { nome: 'Professores', frase: 'A chamada fica pronta sem caderno.', antes: 'Quem veio hoje?', depois: 'Chamada feita', guias: [], itens: ['Ana', 'Bruno', 'Clara', 'Davi', 'Elisa', 'Felipe'] },
       { nome: 'Saúde', frase: 'Cada paciente no seu horário.', antes: 'Pedidos de consulta', depois: 'Semana organizada', guias: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'], itens: ['9h Lia', '14h Rui', '10h Bia', '16h Ivo', '8h Noa', '15h Léo'] },
       { nome: 'Restaurantes', frase: 'A cozinha sabe o que sai primeiro.', antes: 'Pedidos chegando', depois: 'Cozinha em ordem', guias: [], itens: ['Mesa 4', 'Entrega 12', 'Mesa 7', 'Balcão'] },
-    ],
-  },
-  cenas: {
-    titulo: 'Alguma destas cenas é a sua?',
-    grupo: 'Situações do dia a dia',
-    comparar: 'Comparar',
-    hoje: 'Hoje',
-    depois: 'Depois',
-    ver: 'Ver como pode ficar',
-    falar: 'Quero falar sobre isso',
-    // Situações do dia a dia, escritas para quem não é de tecnologia.
-    itens: [
-      {
-        fala: 'Copio a mesma informação de um lugar para outro',
-        hoje: 'Você abre o e-mail, copia o nome, cola na planilha, copia o valor, cola no sistema. E torce para não errar uma linha.',
-        depois: 'A informação entra uma vez só. O sistema preenche o resto e avisa quando algo parece errado.',
-        zap: 'Olá, Wallace! Perco tempo copiando a mesma informação de um lugar para outro. Dá para melhorar?',
-      },
-      {
-        fala: 'Minha empresa inteira mora em uma planilha',
-        hoje: 'Só uma pessoa entende a planilha. Se ela falta, ninguém mexe. Se alguém apaga uma coluna, o dia acaba.',
-        depois: 'Cada pessoa vê uma tela simples, com o que ela precisa. O histórico fica guardado e ninguém apaga nada sem querer.',
-        zap: 'Olá, Wallace! Minha empresa depende de uma planilha e queria algo mais seguro. Podemos conversar?',
-      },
-      {
-        fala: 'Respondo as mesmas perguntas o dia todo',
-        hoje: 'Horário, preço, documento, prazo. Você responde a mesma coisa vinte vezes e o trabalho de verdade fica para depois.',
-        depois: 'Um assistente prepara as respostas repetidas. O que foge do comum chega até você, já separado por assunto.',
-        zap: 'Olá, Wallace! Respondo as mesmas perguntas o dia todo e queria um assistente. Como funciona?',
-      },
-      {
-        fala: 'O sistema dá problema e quem fez sumiu',
-        hoje: 'O sistema trava, ninguém sabe mexer e todo mundo tem medo de encostar.',
-        depois: 'Eu estudo o que já existe, conserto o que dói mais e deixo tudo anotado, para você não depender de uma pessoa só.',
-        zap: 'Olá, Wallace! Tenho um sistema que dá problema e preciso de manutenção. Você pode olhar?',
-      },
     ],
   },
   ia: { titulo: 'Veja a inteligência artificial trabalhando', testar: 'Testar com as suas palavras' },
@@ -181,11 +145,10 @@ const pt = {
     zap: 'Olá, Wallace! Podemos conversar {quando} (horário de Brasília)? Assunto: {assunto}.',
     sou: ' Meu nome é {nome}.',
   },
-  areas: { titulo: 'Feito para a sua área', texto: 'Separei o que mais ajuda em cada uma.', dores: 'O que costuma pesar', pagina: 'A sua landing page pode ser assim', exemplo: 'Exemplo ilustrativo', caso: 'Um projeto meu nessa área', ver: 'Ver nos casos de sucesso' },
+  areas: { titulo: 'Feito para a sua área', dores: 'O que costuma pesar', pagina: 'A sua landing page pode ser assim', exemplo: 'Exemplo ilustrativo', caso: 'Um projeto meu nessa área', ver: 'Ver nos casos de sucesso' },
   publicos: {
     escolas: {
       nome: 'Escolas e cursos',
-      resumo: 'Matrículas, turmas, frequência e pagamentos.',
       seoTitulo: 'Sistemas e landing pages para escolas | Wallace Barbosa',
       seoDescricao: 'Sistema para turmas, frequência e pagamentos, e landing page de matrículas para escolas, cursos e professores. Converse com Wallace Barbosa.',
       titulo: 'Mais tempo para ensinar, menos papelada',
@@ -201,7 +164,6 @@ const pt = {
     },
     clinicas: {
       nome: 'Clínicas e consultórios',
-      resumo: 'Agenda, faltas, atendimento e cadastro.',
       seoTitulo: 'Sistemas e landing pages para clínicas | Wallace Barbosa',
       seoDescricao: 'Sistema de agenda e cadastro, e landing page para clínicas, consultórios e profissionais da saúde. Converse com Wallace Barbosa.',
       titulo: 'A recepção respira, o paciente é bem atendido',
@@ -217,7 +179,6 @@ const pt = {
     },
     escritorios: {
       nome: 'Escritórios de advocacia',
-      resumo: 'Prazos, documentos e primeiro contato.',
       seoTitulo: 'Sistemas e landing pages para advocacia | Wallace Barbosa',
       seoDescricao: 'IA para organizar documentos e prazos, sistemas e landing page sóbria para escritórios de advocacia, com quem vive a rotina jurídica. Wallace Barbosa.',
       titulo: 'Menos tempo procurando, mais tempo advogando',
@@ -233,7 +194,6 @@ const pt = {
     },
     restaurantes: {
       nome: 'Restaurantes e lanchonetes',
-      resumo: 'Pedidos, cardápio, entrega e fechamento do dia.',
       seoTitulo: 'Sistemas e landing pages para restaurantes | Wallace Barbosa',
       seoDescricao: 'Sistema de pedidos e fechamento do dia, e landing page com cardápio para restaurantes, lanchonetes e delivery. Converse com Wallace Barbosa.',
       titulo: 'Pedido certo, cozinha tranquila',
@@ -270,6 +230,7 @@ const pt = {
     titulo: 'Minha história',
     texto: 'Comecei como estagiário, na PGE-RJ. Continuo lá, agora ajudando a mudar como o trabalho é feito.',
     foto: 'Wallace Barbosa sorrindo',
+    curriculo: 'Ver carreira e formação',
     partes: [
       {
         titulo: 'Carreira',

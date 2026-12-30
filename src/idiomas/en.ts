@@ -49,41 +49,6 @@ const en: Textos = {
       { nome: 'Restaurants', frase: 'The kitchen knows what goes out first.', antes: 'Orders coming in', depois: 'Kitchen in order', guias: [], itens: ['Table 4', 'Delivery 12', 'Table 7', 'Counter'] },
     ],
   },
-  cenas: {
-    titulo: 'Does any of this sound like you?',
-    grupo: 'Everyday situations',
-    comparar: 'Compare',
-    hoje: 'Today',
-    depois: 'After',
-    ver: 'See how it could be',
-    falar: 'I want to talk about this',
-    itens: [
-      {
-        fala: 'I copy the same information from one place to another',
-        hoje: 'You open the email, copy the name, paste it into the spreadsheet, copy the amount, paste it into the system. And hope you didn’t miss a line.',
-        depois: 'The information goes in once. The system fills in the rest and warns you when something looks wrong.',
-        zap: 'Hi, Wallace! I waste time copying the same information from one place to another. Can this get better?',
-      },
-      {
-        fala: 'My whole company lives in one spreadsheet',
-        hoje: 'Only one person understands the spreadsheet. If they’re out, nobody touches it. If someone deletes a column, the day is over.',
-        depois: 'Each person sees a simple screen with just what they need. The history is kept and nobody deletes anything by accident.',
-        zap: 'Hi, Wallace! My company depends on a spreadsheet and I’d like something safer. Can we talk?',
-      },
-      {
-        fala: 'I answer the same questions all day',
-        hoje: 'Opening hours, prices, documents, deadlines. You answer the same thing twenty times and the real work waits.',
-        depois: 'An assistant drafts the repeated answers. Anything unusual reaches you already sorted by subject.',
-        zap: 'Hi, Wallace! I answer the same questions all day and would like an assistant. How does it work?',
-      },
-      {
-        fala: 'The system breaks and whoever built it is gone',
-        hoje: 'The system freezes, nobody knows how it works and everyone is afraid to touch it.',
-        depois: 'I study what’s there, fix what hurts most and write everything down, so you never depend on a single person.',
-        zap: 'Hi, Wallace! I have a system that keeps breaking and needs maintenance. Could you take a look?',
-      },
-    ],
-  },
   ia: { titulo: 'Watch artificial intelligence at work', testar: 'Try it with your own words' },
   solucoes: {
     titulo: 'How I can help',
@@ -157,11 +122,10 @@ const en: Textos = {
     zap: 'Hi, Wallace! Can we talk {quando} (Brasília time)? Subject: {assunto}.',
     sou: ' My name is {nome}.',
   },
-  areas: { titulo: 'Made for your field', texto: 'Here is what helps most in each one.', dores: 'What usually weighs on you', pagina: 'Your landing page could look like this', exemplo: 'Illustrative example', caso: 'A project of mine in this field', ver: 'See it in the case studies' },
+  areas: { titulo: 'Made for your field', dores: 'What usually weighs on you', pagina: 'Your landing page could look like this', exemplo: 'Illustrative example', caso: 'A project of mine in this field', ver: 'See it in the case studies' },
   publicos: {
     escolas: {
       nome: 'Schools and courses',
-      resumo: 'Enrollment, classes, attendance and payments.',
       seoTitulo: 'Software and landing pages for schools | Wallace Barbosa',
       seoDescricao: 'Software for classes, attendance and payments, plus enrollment landing pages for schools, courses and private teachers. Talk to Wallace Barbosa.',
       titulo: 'More time to teach, less paperwork',
@@ -177,7 +141,6 @@ const en: Textos = {
     },
     clinicas: {
       nome: 'Clinics and practices',
-      resumo: 'Scheduling, no-shows, front desk and records.',
       seoTitulo: 'Software and landing pages for clinics | Wallace Barbosa',
       seoDescricao: 'Scheduling and records software, plus landing pages for clinics, practices and health professionals. Talk to Wallace Barbosa.',
       titulo: 'A calmer front desk, well cared-for patients',
@@ -193,7 +156,6 @@ const en: Textos = {
     },
     escritorios: {
       nome: 'Law firms',
-      resumo: 'Deadlines, documents and first contact.',
       seoTitulo: 'Software and landing pages for law firms | Wallace Barbosa',
       seoDescricao: 'AI to organize documents and deadlines, software and sober landing pages for law firms, by someone who works in legal routines. Wallace Barbosa.',
       titulo: 'Less time searching, more time practicing law',
@@ -209,7 +171,6 @@ const en: Textos = {
     },
     restaurantes: {
       nome: 'Restaurants and cafés',
-      resumo: 'Orders, menu, delivery and closing the day.',
       seoTitulo: 'Software and landing pages for restaurants | Wallace Barbosa',
       seoDescricao: 'Order and daily closing software, plus landing pages with your menu for restaurants, cafés and delivery. Talk to Wallace Barbosa.',
       titulo: 'The right order, a calm kitchen',
@@ -246,6 +207,7 @@ const en: Textos = {
     titulo: 'My story',
     texto: 'I started as an intern at the State Attorney General’s Office of Rio de Janeiro. I’m still there, now helping change how the work gets done.',
     foto: 'Wallace Barbosa smiling',
+    curriculo: 'See career and education',
     partes: [
       {
         titulo: 'Career',

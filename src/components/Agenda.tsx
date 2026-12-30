@@ -7,7 +7,7 @@ import { HORAS, formata, formataHora, preenche, proximosDias } from '../lib/agen
 
 // Monta um pedido de horário e abre o WhatsApp com a mensagem pronta. Nada fica guardado no site.
 // "sobre" entra no assunto nas páginas por público.
-export default function Agenda({ sobre }: { sobre?: string }) {
+export function PedidoDeHorario({ sobre }: { sobre?: string }) {
   const { idioma, t: { agenda: t } } = useIdioma();
   const codigo = IDIOMAS.find((i) => i.id === idioma)!.codigo;
   const [dias] = useState(() => proximosDias());
@@ -22,41 +22,48 @@ export default function Agenda({ sobre }: { sobre?: string }) {
   const mensagem = quando && preenche(t.zap, { quando, assunto: t.assuntos[assunto] + (sobre ? ` (${sobre})` : '') }) + (nome.trim() && preenche(t.sou, { nome: nome.trim() }));
 
   return (
+    <div className="agenda-passos">
+      <fieldset>
+        <legend>{t.assunto}</legend>
+        <div className="fichas">
+          {t.assuntos.map((a, i) => <button key={i} type="button" aria-pressed={assunto === i} onClick={() => setAssunto(i)}>{a}</button>)}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>{t.dia}</legend>
+        <div className="dias">
+          {dias.map((d, i) => (
+            <button key={i} type="button" aria-pressed={dia === i} aria-label={formata(d, codigo, { weekday: 'long', day: 'numeric', month: 'long' })} onClick={() => setDia(i)}>
+              <span>{formata(d, codigo, { weekday: 'short' }).replace('.', '')}</span><b>{d.getUTCDate()}</b><span>{formata(d, codigo, { month: 'short' }).replace('.', '')}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>{t.hora} <small>{t.fuso}</small></legend>
+        <div className="fichas">
+          {HORAS.map((h) => <button key={h} type="button" aria-pressed={hora === h} onClick={() => setHora(h)}>{formataHora(h, codigo)}</button>)}
+        </div>
+      </fieldset>
+      <label className="agenda-nome">{t.nome}<input type="text" autoComplete="given-name" maxLength={60} value={nome} onChange={(e) => setNome(e.target.value)} /></label>
+      <div className="agenda-fim">
+        <p className="agenda-escolha" aria-live="polite">{quando || t.falta}</p>
+        {mensagem
+          ? <a className="btn luz" href={zap(mensagem)} target="_blank" rel="noopener noreferrer"><MessageCircle size={20} aria-hidden /> {t.enviar}</a>
+          : <button type="button" className="btn luz" disabled><MessageCircle size={20} aria-hidden /> {t.enviar}</button>}
+        <p>{t.aviso}</p>
+      </div>
+    </div>
+  );
+}
+
+export default function Agenda({ sobre }: { sobre?: string }) {
+  const { agenda: t } = useIdioma().t;
+  return (
     <section id="agendar" className="agenda">
       <div className="miolo agenda-grade">
         <Surge><h2>{t.titulo}</h2><p className="grande">{t.texto}</p></Surge>
-        <div className="agenda-passos">
-          <fieldset>
-            <legend>{t.assunto}</legend>
-            <div className="fichas">
-              {t.assuntos.map((a, i) => <button key={i} type="button" aria-pressed={assunto === i} onClick={() => setAssunto(i)}>{a}</button>)}
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend>{t.dia}</legend>
-            <div className="dias">
-              {dias.map((d, i) => (
-                <button key={i} type="button" aria-pressed={dia === i} aria-label={formata(d, codigo, { weekday: 'long', day: 'numeric', month: 'long' })} onClick={() => setDia(i)}>
-                  <span>{formata(d, codigo, { weekday: 'short' }).replace('.', '')}</span><b>{d.getUTCDate()}</b><span>{formata(d, codigo, { month: 'short' }).replace('.', '')}</span>
-                </button>
-              ))}
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend>{t.hora} <small>{t.fuso}</small></legend>
-            <div className="fichas">
-              {HORAS.map((h) => <button key={h} type="button" aria-pressed={hora === h} onClick={() => setHora(h)}>{formataHora(h, codigo)}</button>)}
-            </div>
-          </fieldset>
-          <label className="agenda-nome">{t.nome}<input type="text" autoComplete="given-name" maxLength={60} value={nome} onChange={(e) => setNome(e.target.value)} /></label>
-          <div className="agenda-fim">
-            <p className="agenda-escolha" aria-live="polite">{quando || t.falta}</p>
-            {mensagem
-              ? <a className="btn luz" href={zap(mensagem)} target="_blank" rel="noopener noreferrer"><MessageCircle size={20} aria-hidden /> {t.enviar}</a>
-              : <button type="button" className="btn luz" disabled><MessageCircle size={20} aria-hidden /> {t.enviar}</button>}
-            <p>{t.aviso}</p>
-          </div>
-        </div>
+        <PedidoDeHorario sobre={sobre} />
       </div>
     </section>
   );
