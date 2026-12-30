@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from 'react';
+import { separa } from '../idiomas';
 
 // Tela de abertura: o número só sobe quando uma parte do site fica pronta de verdade.
 // O desenho dela está no index.html, para aparecer antes de qualquer código.
 const LIMITE = 12000; // em internet muito ruim, abre assim mesmo e o resto entra depois
 const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const temPC = window.location.pathname === '/' && !quieto;
+const temPC = separa(window.location.pathname).caminho === '/' && !quieto;
 const PESOS: Record<string, number> = { codigo: 30, fontes: 25, pagina: 10, imagens: 15, ...(temPC && { pcBaixou: 20, pcLigou: 20 }) };
 const TOTAL = Object.values(PESOS).reduce((a, b) => a + b, 0);
 const FONTES = ['600 1em Saira', '700 1em Saira', '400 1em Barlow', '500 1em Barlow', '600 1em Barlow', '700 1em Barlow', "400 1em 'JetBrains Mono'"];

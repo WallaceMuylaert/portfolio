@@ -1,10 +1,13 @@
 import { useLayoutEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { separa } from '../idiomas';
 
 // Ao trocar de página, vai para a seção do endereço (#ia) ou volta ao topo.
+// Trocar só o idioma deixa a pessoa onde ela estava.
 // A página de casos chega depois do endereço, por isso cada página chama isto quando já está na tela.
 export function useRolagem() {
   const { pathname, hash } = useLocation();
+  const { caminho } = separa(pathname);
   useLayoutEffect(() => {
     const alvo = hash && document.getElementById(decodeURIComponent(hash.slice(1)));
     if (!alvo) {
@@ -21,5 +24,5 @@ export function useRolagem() {
     const y = window.scrollY;
     document.fonts?.ready.then(() => ativo && Math.abs(window.scrollY - y) < 300 && requestAnimationFrame(vai));
     return () => { ativo = false; };
-  }, [pathname, hash]);
+  }, [caminho, hash]);
 }

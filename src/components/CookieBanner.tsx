@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Cookie, Shield, X } from 'lucide-react';
+import { Cookie, X } from 'lucide-react';
+import { useIdioma } from '../idiomas';
 
 const COOKIE_CONSENT_KEY = '_portfolio_cookie_consent';
 
@@ -20,6 +21,7 @@ function saveConsent(accepted: boolean) {
 }
 
 const CookieBanner = () => {
+  const { cookies } = useIdioma().t;
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -57,27 +59,22 @@ const CookieBanner = () => {
               <Cookie size={20} />
             </div>
             <div className="cookie-text">
-              <h4>🍪 Este site utiliza cookies</h4>
-              <p>
-                Utilizamos cookies e tecnologias semelhantes para melhorar sua experiência
-                de navegação, personalizar conteúdo e analisar o tráfego do site. 
-                Ao continuar navegando, você concorda com nossa política de privacidade.
-              </p>
+              <h2>{cookies.titulo}</h2>
+              <p>{cookies.texto}</p>
             </div>
           </div>
           <div className="cookie-actions">
             <button className="cookie-btn-accept" onClick={handleAccept}>
-              <Shield size={16} />
-              Aceitar Todos
+              {cookies.aceitar}
             </button>
             <button className="cookie-btn-decline" onClick={handleDecline}>
-              Recusar
+              {cookies.recusar}
             </button>
           </div>
           <button
             className="cookie-close"
             onClick={handleDecline}
-            aria-label="Fechar banner de cookies"
+            aria-label={cookies.fechar}
           >
             <X size={16} />
           </button>

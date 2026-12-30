@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Navigate, Routes, Route, useParams } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import Home from './pages/Home';
 import { paginaMontou, useAberto } from './lib/carga';
@@ -7,6 +7,12 @@ import { paginaMontou, useAberto } from './lib/carga';
 const buscaCasos = () => import('./pages/Casos');
 const Casos = lazy(buscaCasos);
 const AdminPage = lazy(() => import('./pages/AdminPage'));
+
+// /en e /es são os outros idiomas; qualquer outro endereço volta ao início.
+function Inicio() {
+  const { idioma } = useParams();
+  return !idioma || idioma === 'en' || idioma === 'es' ? <Home /> : <Navigate to="/" replace />;
+}
 
 // Dentro do Suspense, só roda quando a página já chegou.
 function Chegou() {
@@ -23,9 +29,12 @@ export default function App() {
       <BrowserRouter>
         <Suspense fallback={<div className="espera" />}>
           <Routes>
-            <Route path="/" element={<Home />} />
+            <Route path="/:idioma?" element={<Inicio />} />
             <Route path="/casos" element={<Casos />} />
+            <Route path="/en/casos" element={<Casos />} />
+            <Route path="/es/casos" element={<Casos />} />
             <Route path="/admin" element={<AdminPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           <Chegou />
         </Suspense>

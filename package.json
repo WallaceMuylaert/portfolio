@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "pytest",
-    "postbuild": "node tributo/scripts/publicar-no-portfolio.js && node trilha/scripts/montar.mjs",
+    "postbuild": "node tributo/scripts/publicar-no-portfolio.js && node trilha/scripts/montar.mjs && node scripts/paginas.mjs",
     "test:js": "node --experimental-strip-types --test trilha/tests/*.test.mjs tests/*.test.mjs"
   },
   "dependencies": {

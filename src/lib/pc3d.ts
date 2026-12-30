@@ -1,6 +1,6 @@
 // PC gamer em 3D (three.js). Recebe um <canvas> e devolve controles: luz, ligar e desmontar.
 import {
-  AdditiveBlending, AmbientLight, BoxGeometry, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, DirectionalLight, DoubleSide,
+  AdditiveBlending, NormalBlending, AmbientLight, BoxGeometry, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, DirectionalLight, DoubleSide,
   ExtrudeGeometry, Group, HalfFloatType, InstancedMesh, LatheGeometry, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NeutralToneMapping,
   PerspectiveCamera, PMREMGenerator, Path, PlaneGeometry, PointLight, Scene, ShaderMaterial, Shape, SRGBColorSpace, TorusGeometry, TubeGeometry, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
   type BufferGeometry, type Material, type Object3D,
@@ -16,20 +16,25 @@ interface Opcoes {
   cor?: string;
   camera?: { alvo?: [number, number, number]; angulo?: number; distancia?: number; altura?: number };
   quieto?: boolean;
+  claro?: boolean;
 }
+
+// Peças no tema escuro e no claro: gabinete, detalhes, peças pretas, placas e pás.
+const PALETAS = {
+  escuro: { metal: '#171b21', metalClaro: '#59626d', preto: '#0b0d10', placa: '#12161c', pa: '#5b6772' },
+  claro: { metal: '#dde3ea', metalClaro: '#8d98a5', preto: '#4a5561', placa: '#77838f', pa: '#eef2f6' },
+};
 
 export type PC3D = ReturnType<typeof criaPC>;
 
-export function criaPC(canvas: HTMLCanvasElement, { cor = '#19e68c', camera: vista, quieto = false }: Opcoes = {}) {
+export function criaPC(canvas: HTMLCanvasElement, { cor = '#19e68c', camera: vista, quieto = false, claro: comecaClaro = false }: Opcoes = {}) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = NeutralToneMapping;
   const cena = new Scene();
-  // O ajuste de tons escurece o preto; este valor sai na tela como o #0a0d12 do site.
-  cena.background = new Color().setRGB(0.0219, 0.0229, 0.0249);
+  cena.background = new Color();
   const pmrem = new PMREMGenerator(renderer);
   const ambiente = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   cena.environment = ambiente;
-  cena.environmentIntensity = 0.32;
   const cam = new PerspectiveCamera(28, 1, 0.1, 60);
 
   const metal = new MeshStandardMaterial({ color: '#171b21', metalness: 0.75, roughness: 0.42 });
@@ -156,13 +161,17 @@ export function criaPC(canvas: HTMLCanvasElement, { cor = '#19e68c', camera: vis
   }
 
   // chão: sombra do gabinete e a luz que escapa da base, sumindo no fundo
-  const piso = document.createElement('canvas');
-  piso.width = piso.height = 512;
-  const px = piso.getContext('2d')!, gp = px.createRadialGradient(256, 256, 40, 256, 256, 250);
-  [[0, 0], [0.2, 0.25], [0.36, 0.75], [0.6, 0.22], [1, 0]].forEach(([p, a]) => gp.addColorStop(p, `rgba(255,255,255,${a})`));
-  px.fillStyle = gp;
-  px.fillRect(0, 0, 512, 512);
-  const texPiso = new CanvasTexture(piso);
+  const pinta = (faixas: [number, number][]) => {
+    const piso = document.createElement('canvas');
+    piso.width = piso.height = 512;
+    const px = piso.getContext('2d')!, gp = px.createRadialGradient(256, 256, 0, 256, 256, 250);
+    faixas.forEach(([p, a]) => gp.addColorStop(p, `rgba(255,255,255,${a})`));
+    px.fillStyle = gp;
+    px.fillRect(0, 0, 512, 512);
+    return new CanvasTexture(piso);
+  };
+  const texPiso = pinta([[0.16, 0], [0.33, 0.25], [0.46, 0.75], [0.66, 0.22], [1, 0]]);
+  const texSombra = pinta([[0, 1], [0.24, 0.85], [0.42, 0.35], [0.66, 0.1], [1, 0]]);
   const matChao = new MeshBasicMaterial({ map: texPiso, transparent: true, depthWrite: false });
   const chao = poe(new PlaneGeometry(13, 11), matChao, 0, -A / 2 - 0.21, 0, cena);
   chao.rotation.x = -Math.PI / 2;
@@ -194,10 +203,10 @@ export function criaPC(canvas: HTMLCanvasElement, { cor = '#19e68c', camera: vis
   poe(new CylinderGeometry(0.454, 0.454, 0.38, 40, 1, true, -abre / 2, abre), matRotulo, 0, 0.5, 0, cafe);
   const fumaca = new ShaderMaterial({
     transparent: true, depthWrite: false, blending: AdditiveBlending,
-    uniforms: { t: { value: 3 }, cor: { value: new Color(cor) } },
+    uniforms: { t: { value: 3 }, cor: { value: new Color(cor) }, base: { value: new Vector3(0.8, 0.86, 0.92) }, opaca: { value: 0.42 } },
     vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `
-      varying vec2 u; uniform float t; uniform vec3 cor;
+      varying vec2 u; uniform float t; uniform vec3 cor; uniform vec3 base; uniform float opaca;
       float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
@@ -211,12 +220,13 @@ export function criaPC(canvas: HTMLCanvasElement, { cor = '#19e68c', camera: vis
         float a = fio(0.42, 1.0) + fio(0.5, 5.0) + fio(0.58, 13.0);
         // Na borda, a suavização pode passar de 1; pow de número negativo dá valor inválido e o brilho o espalha: a tela pisca preta.
         a *= smoothstep(0.0, 0.1, u.y) * pow(clamp(1.0 - u.y, 0.0, 1.0), 1.3) * smoothstep(0.0, 0.12, u.x) * (1.0 - smoothstep(0.88, 1.0, u.x));
-        gl_FragColor = vec4(mix(vec3(0.8, 0.86, 0.92), cor, 0.3) * a * 0.42, 1.0);
+        gl_FragColor = vec4(mix(base, cor, 0.3), clamp(a * opaca, 0.0, 1.0));
       }`,
   });
   const vapor = poe(new PlaneGeometry(1.5, 1.9), fumaca, 0, 1.78, 0, cafe);
 
-  cena.add(new AmbientLight('#ffffff', 0.12));
+  const geral = new AmbientLight('#ffffff', 0.12);
+  cena.add(geral);
   const chave = new DirectionalLight('#dfe9ff', 1.1);
   chave.position.set(4, 7, 6);
   cena.add(chave);
@@ -237,8 +247,28 @@ export function criaPC(canvas: HTMLCanvasElement, { cor = '#19e68c', camera: vis
   composer.addPass(brilho);
   composer.addPass(new OutputPass());
 
+  let claro = comecaClaro;
+  const veste = () => {
+    const p = PALETAS[claro ? 'claro' : 'escuro'];
+    metal.color.set(p.metal); metalClaro.color.set(p.metalClaro); preto.color.set(p.preto); placa.color.set(p.placa); pa.color.set(p.pa);
+    metal.metalness = claro ? 0.1 : 0.75;
+    metalClaro.metalness = claro ? 0.4 : 0.9;
+    // O ajuste de tons muda um pouco as cores; estes valores saem na tela como o fundo do site em cada tema.
+    if (claro) (cena.background as Color).setRGB(1.776, 1.812, 1.868);
+    else (cena.background as Color).setRGB(0.0219, 0.0229, 0.0249);
+    cena.environmentIntensity = claro ? 0.6 : 0.32;
+    geral.intensity = claro ? 0.5 : 0.12;
+    // No claro o brilho em volta das luzes lavaria a imagem inteira.
+    brilho.enabled = !claro;
+    matChao.map = claro ? texSombra : texPiso;
+    fumaca.uniforms.opaca.value = claro ? 0.9 : 0.42;
+    fumaca.blending = claro ? NormalBlending : AdditiveBlending;
+    fumaca.uniforms.base.value.set(...((claro ? [0.13, 0.17, 0.22] : [0.8, 0.86, 0.92]) as [number, number, number]));
+  };
+  veste();
   let ligado = 1, forca = quieto ? 1 : 0, giro = 0, vel = 0, extra = 0, alvoX = 0, alvoY = 0, olhaX = 0, olhaY = 0, fim = false, quadro = 0, antes = 0;
   const alvoCor = new Color(cor), atual = new Color(cor);
+  const apagada = new Color('#9aa5b1');
   const mira = new Vector3(...(vista?.alvo ?? [0, -0.3, 0]));
   const enquadra = () => {
     const { clientWidth: w, clientHeight: h } = canvas;
@@ -259,10 +289,13 @@ export function criaPC(canvas: HTMLCanvasElement, { cor = '#19e68c', camera: vis
     helices.forEach((h, i) => { h.rotation.z = -giro + i; });
     atual.lerp(alvoCor, 1 - Math.exp(-4 * dt));
     luz.color.copy(atual).multiplyScalar(0.04 + forca * 1.2);
+    if (claro) luz.color.lerp(apagada, 1 - forca);
     matRotulo.color.copy(luz.color);
     fumaca.uniforms.cor.value.copy(atual);
+    if (claro) fumaca.uniforms.cor.value.multiplyScalar(0.25);
     if (!quieto) fumaca.uniforms.t.value = t % 1000;
-    matChao.color.copy(atual).multiplyScalar(0.2 * forca);
+    if (claro) matChao.color.set('#7d8996').lerp(atual, 0.4 * forca);
+    else matChao.color.copy(atual).multiplyScalar(0.2 * forca);
     luzes.forEach((p) => { p.color.copy(atual); p.intensity = p.userData.f * forca; });
     olhaX = MathUtils.damp(olhaX, alvoX, 3, dt);
     olhaY = MathUtils.damp(olhaY, alvoY, 3, dt);
@@ -290,6 +323,7 @@ export function criaPC(canvas: HTMLCanvasElement, { cor = '#19e68c', camera: vis
     para() { cancelAnimationFrame(quadro); quadro = 0; },
     quadroUnico() { for (let i = 0; i < 3; i++) desenha(1, 0); },
     luz(c: string) { alvoCor.set(c); },
+    tema(v: boolean) { if (v !== claro) { claro = v; veste(); } },
     ligar(v: boolean) { ligado = v ? 1 : 0; },
     olha(x: number, y: number) { alvoX = x; alvoY = y; },
     acelera(n: number) { extra = Math.min(26, extra + n); },
@@ -299,7 +333,7 @@ export function criaPC(canvas: HTMLCanvasElement, { cor = '#19e68c', camera: vis
       tamanho.disconnect();
       cena.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); descarta.push(o.material); } });
       descarta.forEach((x) => x.dispose());
-      texReflexo.dispose(); texPiso.dispose(); texRotulo.dispose(); ambiente.dispose(); pmrem.dispose(); brilho.dispose(); composer.dispose(); renderer.dispose();
+      texReflexo.dispose(); texPiso.dispose(); texSombra.dispose(); texRotulo.dispose(); ambiente.dispose(); pmrem.dispose(); brilho.dispose(); composer.dispose(); renderer.dispose();
     },
   };
 }

@@ -32,6 +32,32 @@
   to = "/trilha/"
   status = 301
 
+# Cada idioma e a página de casos têm um arquivo próprio, com título e descrição certos para o Google
+[[redirects]]
+  from = "/en"
+  to = "/en.html"
+  status = 200
+
+[[redirects]]
+  from = "/es"
+  to = "/es.html"
+  status = 200
+
+[[redirects]]
+  from = "/casos"
+  to = "/casos.html"
+  status = 200
+
+[[redirects]]
+  from = "/en/casos"
+  to = "/en/casos.html"
+  status = 200
+
+[[redirects]]
+  from = "/es/casos"
+  to = "/es/casos.html"
+  status = 200
+
 # Redirect all routes to index.html for client-side routing
 [[redirects]]
   from = "/*"

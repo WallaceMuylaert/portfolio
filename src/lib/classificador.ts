@@ -3,17 +3,9 @@
 export type Assunto = 'saude' | 'tributos' | 'servidor' | 'cidade' | 'contratos';
 export type Exemplos = Record<Assunto, string[]>;
 export interface Palavra { original: string; base: string; raiz: string }
-export interface Modelo { classes: Record<Assunto, { contagem: Record<string, number>; total: number }>; vocabulario: Set<string> }
+export interface Modelo { classes: Record<Assunto, { contagem: Record<string, number>; total: number }>; vocabulario: Set<string>; comuns: Set<string> }
 export interface Pista { palavra: string; raiz: string; peso: number }
 export interface Resultado { ordem: { id: Assunto; p: number }[]; pistas: Pista[]; duvida: boolean }
-
-export const ASSUNTOS: Record<Assunto, string> = {
-  saude: 'Saúde',
-  tributos: 'Impostos e dívidas',
-  servidor: 'Servidor e aposentadoria',
-  cidade: 'Obras e cidade',
-  contratos: 'Compras e contratos',
-};
 
 const EXEMPLOS: Exemplos = {
   saude: [
@@ -88,7 +80,7 @@ const EXEMPLOS: Exemplos = {
   ],
 };
 
-const COMUNS = new Set(
+const COMUNS = new Set<string>(
   ('a o as os um uma uns umas de do da dos das em no na nos nas por pelo pela para pra com sem e ou que se ja nao sim ' +
     'eu meu minha meus minhas seu sua ele ela esta este esse essa isso foi ser sao tem ter ha mais muito quando desde antes ' +
     'preciso quero solicito pedido pede requer sobre ao aos ate como mas estou sou esta estao me lhe nem so ainda depois ' +
@@ -99,19 +91,19 @@ const limpa = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\
 // Raiz simples: junta "aposentada" e "aposentadoria", "contrato" e "contratos".
 const raiz = (p: string) => (p.length > 6 ? p.slice(0, 6) : p.replace(/(oes|ais|s)$/, ''));
 
-export function palavras(texto: string): Palavra[] {
+export function palavras(texto: string, comuns = COMUNS): Palavra[] {
   return [...texto.matchAll(/[\p{L}\d]+/gu)]
     .map((m) => ({ original: m[0], base: limpa(m[0]) }))
-    .filter((p) => p.base.length > 2 && !COMUNS.has(p.base))
+    .filter((p) => p.base.length > 2 && !comuns.has(p.base))
     .map((p) => ({ ...p, raiz: raiz(p.base) }));
 }
 
-export function treina(exemplos: Exemplos = EXEMPLOS): Modelo {
-  const modelo: Modelo = { classes: {} as Modelo['classes'], vocabulario: new Set() };
+export function treina(exemplos: Exemplos = EXEMPLOS, comuns = COMUNS): Modelo {
+  const modelo: Modelo = { classes: {} as Modelo['classes'], vocabulario: new Set(), comuns };
   for (const [classe, textos] of Object.entries(exemplos) as [Assunto, string[]][]) {
     const contagem: Record<string, number> = {};
     let total = 0;
-    for (const t of textos) for (const p of palavras(t)) {
+    for (const t of textos) for (const p of palavras(t, comuns)) {
       contagem[p.raiz] = (contagem[p.raiz] || 0) + 1;
       total += 1;
       modelo.vocabulario.add(p.raiz);
@@ -128,7 +120,7 @@ const chance = (m: Modelo, c: Assunto, r: string) =>
 
 export function classifica(texto: string, modelo: Modelo): Resultado | null {
   const vistas = new Map<string, Palavra>();
-  for (const p of palavras(texto)) if (modelo.vocabulario.has(p.raiz) && !vistas.has(p.raiz)) vistas.set(p.raiz, p);
+  for (const p of palavras(texto, modelo.comuns)) if (modelo.vocabulario.has(p.raiz) && !vistas.has(p.raiz)) vistas.set(p.raiz, p);
   if (!vistas.size) return null;
   const ids = Object.keys(modelo.classes) as Assunto[];
   const pontos = ids.map((c) => [...vistas.keys()].reduce((s, r) => s + Math.log(chance(modelo, c, r)), 0));
