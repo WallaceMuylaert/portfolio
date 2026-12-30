@@ -7,20 +7,15 @@ import fotoP from '../assets/wallace-420.webp';
 import { PedidoDeHorario } from '../components/Agenda';
 import Agente from '../components/Agente';
 import PC from '../components/PC';
+import TituloDigitado, { useTituloPronto } from '../components/TituloDigitado';
 import { Contato, Flutuantes, Surge, Topo } from '../components/Casca';
 import { NOME, conjunto, topicos, zap } from '../dados';
 import { useIdioma } from '../idiomas';
-import type { Textos } from '../idiomas/pt';
 import { useCabeca } from '../lib/cabeca';
 import { useRolagem } from '../lib/rolagem';
 import { trackSectionView, trackVisit } from '../services/analytics';
 
-function saudacao(t: Textos['entrada'], h = new Date().getHours()) {
-  if (h >= 5 && h < 12) return t.manha;
-  return h >= 12 && h < 18 ? t.tarde : t.noite;
-}
-
-// O topo já está pronto por baixo da tela de abertura: quando ela sai, nada mais entra depois.
+// O topo já está pronto por baixo da tela de abertura; quando ela sai, só o título entra digitando.
 function Entrada() {
   const { t: { entrada, zap: oi }, para } = useIdioma();
   return (
@@ -28,12 +23,7 @@ function Entrada() {
       <div className="miolo entrada-grade">
         <div className="entrada-texto">
           <p className="quem">{NOME}, <b>{entrada.cargo}</b></p>
-          <h1>
-            <span className="linha-h"><span className="cor">{saudacao(entrada)}</span></span>
-            {entrada.titulo.map((linha, i) => (
-              <span key={i} className="linha-h"><span>{linha}</span></span>
-            ))}
-          </h1>
+          <TituloDigitado entrada={entrada} />
           <div>
             <p className="grande">{entrada.texto}</p>
             <div className="botoes">
@@ -58,7 +48,9 @@ function pausa(tecla: string) {
 
 function Digitado({ texto }: { texto: string }) {
   const linha = useRef<HTMLParagraphElement>(null);
-  const naTela = useInView(linha, { once: true, amount: 0.3 });
+  // Só começa depois que o título do topo terminou de digitar: uma digitação por vez na tela.
+  const visto = useInView(linha, { once: true, amount: 0.3 });
+  const naTela = useTituloPronto() && visto;
   const quieto = useReducedMotion();
   const [n, setN] = useState(0);
   const digitadas = quieto ? texto.length : n;

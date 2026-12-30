@@ -209,6 +209,12 @@ main > .cenas { background: var(--sup); }
   .cenas-grade { grid-template-columns: 1fr; }
   .cenas-lista button { padding: 16px 0 16px 18px; font-size: 1.12rem; }
 }
+/* Título do topo que entra digitando: a frase final segura o espaço, o digitado fica por cima */
+.titulo-digitado .linha-h { overflow: visible; }
+.linha-h > .pilha { display: grid; }
+.pilha > * { grid-area: 1 / 1; }
+.titulo-digitado .cursor { left: .03em; top: .04em; width: .07em; height: .92em; border-radius: 1px; }
+.titulo-digitado .cursor.apaga { opacity: 0; animation: none; transition: opacity .6s; }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Soluções */

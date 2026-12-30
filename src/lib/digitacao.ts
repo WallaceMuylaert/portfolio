@@ -1,0 +1,65 @@
+// Roteiro da digitação do topo: cada passo é o texto de todas as linhas naquele instante
+// e quanto tempo esperar até o próximo. Fica separado do React para ser testado sem navegador.
+//
+// A brincadeira: a saudação sempre começa como a da manhã. De tarde ou de noite, a "pessoa"
+// percebe o erro, apaga até onde as duas frases começam iguais e escreve a certa
+// ("Bom dia" -> "Bo" -> "Boa tarde!"; "Good morning" -> "Good " -> "Good evening!").
+
+export type Periodo = 'manha' | 'tarde' | 'noite';
+export type Passo = { linhas: string[]; ativa: number; espera: number };
+
+export function periodo(h: number): Periodo {
+  if (h >= 5 && h < 12) return 'manha';
+  return h >= 12 && h < 18 ? 'tarde' : 'noite';
+}
+
+// Pontuação do fim fica de fora do engano: ninguém digita "Bom dia!" e depois apaga o "!".
+const semFim = (s: string) => s.replace(/[!.?¡¿\s]+$/u, '');
+
+function prefixoComum(a: string, b: string) {
+  const x = [...a], y = [...b];
+  let i = 0;
+  while (i < x.length && i < y.length && x[i] === y[i]) i++;
+  return x.slice(0, i).join('');
+}
+
+type Ritmo = { letra: [number, number]; espaco: number; percebe: number; apaga: number; pensa: number; troca: number };
+const SAUDACAO: Ritmo = { letra: [70, 125], espaco: 60, percebe: 650, apaga: 55, pensa: 240, troca: 260 };
+const TITULO: Ritmo = { letra: [38, 72], espaco: 35, percebe: 0, apaga: 0, pensa: 0, troca: 140 };
+
+export function roteiro(manha: string, certa: string, titulo: string[], sorteio: () => number = Math.random): Passo[] {
+  const passos: Passo[] = [];
+  const linhas = ['', ...titulo.map(() => '')];
+  const marca = (ativa: number, espera: number) => passos.push({ linhas: [...linhas], ativa, espera: Math.round(espera) });
+  const pausa = (ms: number) => { if (passos.length) passos[passos.length - 1].espera += ms; };
+  const tecla = (r: Ritmo, c: string) => r.letra[0] + sorteio() * (r.letra[1] - r.letra[0]) + (c === ' ' ? r.espaco : 0);
+
+  const escreve = (i: number, ate: string, r: Ritmo) => {
+    for (const c of [...ate].slice([...linhas[i]].length)) {
+      linhas[i] += c;
+      marca(i, tecla(r, c));
+    }
+  };
+  const apaga = (i: number, ate: string, r: Ritmo) => {
+    while ([...linhas[i]].length > [...ate].length) {
+      linhas[i] = [...linhas[i]].slice(0, -1).join('');
+      marca(i, r.apaga);
+    }
+  };
+
+  if (certa === manha) escreve(0, certa, SAUDACAO);
+  else {
+    escreve(0, semFim(manha), SAUDACAO);
+    pausa(SAUDACAO.percebe);
+    apaga(0, prefixoComum(semFim(manha), certa), SAUDACAO);
+    pausa(SAUDACAO.pensa);
+    escreve(0, certa, SAUDACAO);
+  }
+  pausa(SAUDACAO.troca);
+  titulo.forEach((linha, i) => {
+    escreve(i + 1, linha, TITULO);
+    pausa(TITULO.troca);
+  });
+  if (passos.length) passos[passos.length - 1].espera = 0;
+  return passos;
+}
