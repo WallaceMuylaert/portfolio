@@ -3,7 +3,7 @@ import { MessageCircle } from 'lucide-react';
 import { Surge } from './Casca';
 import { zap } from '../dados';
 import { IDIOMAS, useIdioma } from '../idiomas';
-import { HORAS, formata, formataHora, preenche, proximosDias } from '../lib/agenda';
+import { HORAS, formata, horasDoDia, formataHora, preenche, proximosDias } from '../lib/agenda';
 
 // Monta um pedido de horário e abre o WhatsApp com a mensagem pronta. Nada fica guardado no site.
 // "sobre" entra no assunto nas páginas por público.
@@ -15,6 +15,12 @@ export function PedidoDeHorario({ sobre }: { sobre?: string }) {
   const [dia, setDia] = useState<number | null>(null);
   const [hora, setHora] = useState<number | null>(null);
   const [nome, setNome] = useState('');
+  // Antes de escolher o dia, mostra todas; depois, só as do horário de atendimento daquele dia.
+  const livres = dia === null ? HORAS : horasDoDia(dias[dia]);
+  const escolheDia = (i: number) => {
+    setDia(i);
+    if (hora !== null && !horasDoDia(dias[i]).includes(hora)) setHora(null);
+  };
 
   const quando = dia !== null && hora !== null
     ? preenche(t.quando, { dia: formata(dias[dia], codigo, { weekday: 'long', day: 'numeric', month: 'long' }), hora: formataHora(hora, codigo) })
@@ -33,7 +39,7 @@ export function PedidoDeHorario({ sobre }: { sobre?: string }) {
         <legend>{t.dia}</legend>
         <div className="dias">
           {dias.map((d, i) => (
-            <button key={i} type="button" aria-pressed={dia === i} onClick={() => setDia(i)}>
+            <button key={i} type="button" aria-pressed={dia === i} onClick={() => escolheDia(i)}>
               {/* O leitor de tela lê a data por extenso; a abreviação na tela fica só para os olhos. */}
               <span className="so-leitor">{formata(d, codigo, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
               <span aria-hidden="true">{formata(d, codigo, { weekday: 'short' }).replace('.', '')}</span><b aria-hidden="true">{d.getUTCDate()}</b><span aria-hidden="true">{formata(d, codigo, { month: 'short' }).replace('.', '')}</span>
@@ -44,7 +50,7 @@ export function PedidoDeHorario({ sobre }: { sobre?: string }) {
       <fieldset>
         <legend>{t.hora} <small>{t.fuso}</small></legend>
         <div className="fichas">
-          {HORAS.map((h) => <button key={h} type="button" aria-pressed={hora === h} onClick={() => setHora(h)}>{formataHora(h, codigo)}</button>)}
+          {HORAS.map((h) => <button key={h} type="button" aria-pressed={hora === h} disabled={!livres.includes(h)} onClick={() => setHora(h)}>{formataHora(h, codigo)}</button>)}
         </div>
       </fieldset>
       <label className="agenda-nome">{t.nome}<input type="text" autoComplete="given-name" maxLength={60} value={nome} onChange={(e) => setNome(e.target.value)} /></label>

@@ -258,6 +258,7 @@ const es: Textos = {
     email: 'Prefiero correo',
     cafe: 'Hecho con café por Wallace Barbosa, en Río de Janeiro.',
     flutuante: 'Hablar por WhatsApp',
+    horario: { titulo: 'Horario de atención', faixa: '{abre} a {fecha}', fechado: 'cerrado' },
   },
   cookies: {
     titulo: 'Este sitio usa cookies',

@@ -287,6 +287,10 @@ summary::-webkit-details-marker { display: none; }
 main > .contato { padding-bottom: 0; overflow: clip; background: radial-gradient(90% 75% at 50% 112%, color-mix(in srgb, var(--luz) 38%, var(--fundo)), var(--fundo)); }
 .contato h2 { font-size: clamp(2.3rem, 6vw, 4.8rem); max-width: 13em; }
 .contato p { font-size: 1.2rem; margin-top: 20px; max-width: 32em; color: var(--tinta-2); }
+.expediente { margin-top: 28px; }
+.expediente h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 600 1.05rem var(--titulo); }
+.expediente h3 small { font: 400 .95rem var(--texto); color: var(--tinta-2); }
+.expediente ul { list-style: none; padding: 0; margin-top: 8px; display: grid; gap: 4px; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
 .contato-agenda { max-width: 760px; margin-top: 40px; padding: clamp(20px, 4vw, 40px); background: var(--sup); border: 1px solid var(--linha); border-radius: var(--raio); animation: desce .25s ease-out; }
 .contato .agenda-passos p { margin-top: 0; font-size: inherit; }
 .contato .agenda-passos .agenda-escolha { font-size: 1.25rem; color: var(--tinta); }
@@ -312,6 +316,8 @@ main > .casos-capa { overflow: clip; padding: clamp(80px, 12vw, 170px) 0; }
 .fichas button { background: none; border: 1.5px solid var(--borda); border-radius: 99px; padding: 8px 17px; min-height: 44px; font-weight: 500; transition: background-color .18s, color .18s; }
 .fichas button:hover { border-color: var(--luz-texto); }
 .fichas button[aria-pressed=true] { background: var(--luz); border-color: var(--luz); color: var(--sobre-luz); }
+.fichas button:disabled { opacity: .35; text-decoration: line-through; cursor: not-allowed; }
+.fichas button:disabled:hover { border-color: var(--borda); }
 .filtro .fichas { padding: 12px 0; }
 .topico { scroll-margin-top: 66px; }
 main > .topico { padding: clamp(96px, 11vw, 152px) 0; }

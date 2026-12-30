@@ -283,6 +283,7 @@ const pt = {
     email: 'Prefiro e-mail',
     cafe: 'Feito com café por Wallace Barbosa, no Rio de Janeiro.',
     flutuante: 'Falar no WhatsApp',
+    horario: { titulo: 'Horário de atendimento', faixa: '{abre} às {fecha}', fechado: 'fechado' },
   },
   cookies: {
     titulo: 'Este site utiliza cookies',
