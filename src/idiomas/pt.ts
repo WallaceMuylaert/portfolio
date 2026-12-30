@@ -240,7 +240,7 @@ const pt = {
         texto: 'É o órgão que cuida das questões jurídicas do Estado. Entrei como estagiário, o trabalho deu resultado e fui efetivado como analista. Hoje meu dia é inteligência artificial.',
         itens: [
           { nome: 'Assistentes com LLM', texto: 'Uso modelos de linguagem, a tecnologia por trás do ChatGPT, para criar assistentes que consultam documentos e cumprem tarefas em etapas.' },
-          { nome: 'Leitura de textos com NLP', texto: 'A máquina lê cada texto, entende o assunto e separa para o lugar certo.' },
+          { nome: 'Classificação de textos com NLP e XGBoost', texto: 'Uso modelos de decisão que leem o texto, descobrem o assunto e mandam cada um para o lugar certo.' },
           { nome: 'IA dentro da rotina', texto: 'Levo a inteligência artificial para o trabalho jurídico do dia a dia, com uma pessoa sempre na decisão.' },
           { nome: 'Manutenção de sistemas', texto: 'Corrijo, atualizo e melhoro sistemas que já estão em uso.' },
         ],

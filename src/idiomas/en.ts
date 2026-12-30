@@ -216,7 +216,7 @@ const en: Textos = {
         texto: 'It is the agency that handles the State’s legal matters. I joined as an intern, the work paid off and I was hired as an analyst. Today my day is artificial intelligence.',
         itens: [
           { nome: 'LLM assistants', texto: 'I use language models, the technology behind ChatGPT, to build assistants that look up documents and carry out tasks step by step.' },
-          { nome: 'Reading text with NLP', texto: 'The machine reads each text, understands the subject and sends it to the right place.' },
+          { nome: 'Text classification with NLP and XGBoost', texto: 'I use decision models that read the text, work out the subject and send each one to the right place.' },
           { nome: 'AI in the daily routine', texto: 'I bring artificial intelligence into everyday legal work, always with a person making the decision.' },
           { nome: 'System maintenance', texto: 'I fix, update and improve systems already in use.' },
         ],

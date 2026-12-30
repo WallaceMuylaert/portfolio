@@ -216,7 +216,7 @@ const es: Textos = {
         texto: 'Es el organismo que se ocupa de los asuntos jurídicos del Estado. Entré como pasante, el trabajo dio resultado y me contrataron como analista. Hoy mi día es la inteligencia artificial.',
         itens: [
           { nome: 'Asistentes con LLM', texto: 'Uso modelos de lenguaje, la tecnología detrás de ChatGPT, para crear asistentes que consultan documentos y cumplen tareas por etapas.' },
-          { nome: 'Lectura de textos con NLP', texto: 'La máquina lee cada texto, entiende el tema y lo manda al lugar correcto.' },
+          { nome: 'Clasificación de textos con NLP y XGBoost', texto: 'Uso modelos de decisión que leen el texto, descubren el tema y mandan cada uno al lugar correcto.' },
           { nome: 'IA dentro de la rutina', texto: 'Llevo la inteligencia artificial al trabajo jurídico del día a día, siempre con una persona en la decisión.' },
           { nome: 'Mantenimiento de sistemas', texto: 'Corrijo, actualizo y mejoro sistemas que ya están en uso.' },
         ],
