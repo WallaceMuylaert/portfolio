@@ -219,7 +219,7 @@ export default function Home() {
   return (
     <>
       <Topo />
-      <main id="conteudo">
+      <main id="conteudo" tabIndex={-1}>
         <Entrada />
         <Solucoes />
         <IaNaPratica />

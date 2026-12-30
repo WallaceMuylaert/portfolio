@@ -26,7 +26,7 @@ export default function Publico({ id }: { id: IdPublico }) {
   return (
     <>
       <Topo />
-      <main id="conteudo">
+      <main id="conteudo" tabIndex={-1}>
         <section className="publico-capa">
           <div className="miolo">
             <p className="quem">{p.nome}</p>

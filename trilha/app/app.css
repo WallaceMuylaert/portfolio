@@ -8,6 +8,8 @@ h1{font-size:clamp(28px,4.4vw,42px)}h2{font-size:24px}h3{font-size:18px}p{margin
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+main:focus{outline:none}
+.pular{position:absolute;left:12px;top:-60px;z-index:100;padding:10px 16px;border-radius:999px;background:var(--act);color:var(--acton);font-weight:600;text-decoration:none}.pular:focus{top:12px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 18px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer;text-decoration:none;text-align:center}
 .btn:hover{border-color:var(--act)}.btn.p{background:var(--act);color:var(--acton);border-color:var(--act)}.btn.lime{background:var(--lime);color:#10243a;border-color:var(--lime)}.btn.ghost{background:transparent;border-color:#ffffff66;color:#fff}.btn:disabled{opacity:.45;cursor:default}.btn.on{background:var(--lime);color:#10243a;border-color:var(--lime)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between}
@@ -102,7 +104,7 @@ body.tem .wrap{padding-bottom:130px}body.tem #toast{bottom:76px}
 .opt small{grid-column:2;font-size:15px;color:var(--mut)}.opt.ok small,.opt.no small{color:inherit}
 .res{font-weight:700;font-size:19px}.res.ok{color:var(--ok)}.res.no{color:var(--bad)}
 .bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--act)}
-.nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}.nums button{min-height:40px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;padding:0;font-size:14px}.nums .a{background:var(--lime);color:#10243a;border-color:var(--lime)}.nums .ok{background:var(--okbg);border-color:var(--ok)}.nums .no{background:var(--badbg);border-color:var(--bad)}.nums .cur{outline:3px solid var(--coral)}
+.nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}.nums button{min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;padding:0;font-size:14px}.nums .a{background:var(--lime);color:#10243a;border-color:var(--lime)}.nums .ok{background:var(--okbg);border-color:var(--ok)}.nums .no{background:var(--badbg);border-color:var(--bad)}.nums .cur{outline:3px solid var(--coral)}
 /* tabela */
 .dt{display:grid;gap:0}.dt>div{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,2fr) 74px 74px;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .bn{display:grid;grid-template-columns:1fr 28px;gap:8px;align-items:center}.dt .hd{font-size:14px;color:var(--mut);padding:6px 0}.dt .r{text-align:right;font-variant-numeric:tabular-nums}

@@ -73,7 +73,7 @@ export default function Casos() {
   return (
     <>
       <Topo />
-      <main id="conteudo" className="casos">
+      <main id="conteudo" tabIndex={-1} className="casos">
         <section className="casos-capa">
           <img src={claro ? pertoClaro : perto} alt="" width="1600" height="800" />
           <div className="miolo">
