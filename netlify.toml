@@ -103,6 +103,21 @@
   to = "/es/para-escritorios.html"
   status = 200
 
+[[redirects]]
+  from = "/para-restaurantes"
+  to = "/para-restaurantes.html"
+  status = 200
+
+[[redirects]]
+  from = "/en/para-restaurantes"
+  to = "/en/para-restaurantes.html"
+  status = 200
+
+[[redirects]]
+  from = "/es/para-restaurantes"
+  to = "/es/para-restaurantes.html"
+  status = 200
+
 # Redirect all routes to index.html for client-side routing
 [[redirects]]
   from = "/*"

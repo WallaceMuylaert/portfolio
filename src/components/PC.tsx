@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useInView, useReducedMotion } from 'framer-motion';
-import { Power } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Power } from 'lucide-react';
+import { NICHOS } from '../dados';
 import { useIdioma } from '../idiomas';
 import { pronta, useAberto } from '../lib/carga';
 import type { PC3D } from '../lib/pc3d';
@@ -9,8 +11,7 @@ import { useClaro } from '../lib/tema';
 import escuro from '../assets/pc.webp';
 import clara from '../assets/pc-claro.webp';
 
-const TROCA = 5000; // tempo de cada cor enquanto ninguém escolhe
-const CORES = ['#19e68c', '#1fa8ff', '#a05cff', '#ff2e55', '#ffb01f']; // verde, azul, violeta, vermelho e âmbar
+const TROCA = 8000; // tempo de cada nicho enquanto ninguém escolhe: dá para ver a tela se arrumar e ler
 
 // O PC em 3D. A foto pronta aparece na hora; o 3D entra por cima quando termina de carregar.
 // A cor da luz vale para o site todo, pela variável --luz.
@@ -21,20 +22,22 @@ export default function PC() {
   const [ligado, setLigado] = useState(true);
   const aberto = useAberto();
   const claro = useClaro();
-  const { pc: t } = useIdioma().t;
-  const [cor, setCor] = useState(CORES[0]);
+  const { t: { pc: t }, para } = useIdioma();
+  const [qual, setQual] = useState(0);
+  const { cor, cena, publico } = NICHOS[qual];
+  const nicho = t.nichos[qual];
   const [escolheu, setEscolheu] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
   const visivel = useInView(caixa, { amount: 0.3 });
   const quieto = useReducedMotion();
 
-  // As cores passam sozinhas até a pessoa escolher uma. Fora da tela param, para o site não mudar durante a leitura.
+  // Os nichos passam sozinhos até a pessoa escolher um. Fora da tela param, para o site não mudar durante a leitura.
   const passa = aberto && visivel && ligado && !escolheu && !quieto;
   useEffect(() => {
     if (!passa) return undefined;
-    const t = setTimeout(() => setCor(CORES[(CORES.indexOf(cor) + 1) % CORES.length]), TROCA);
+    const t = setTimeout(() => setQual((qual + 1) % NICHOS.length), TROCA);
     return () => clearTimeout(t);
-  }, [passa, cor]);
+  }, [passa, qual]);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--luz', cor);
@@ -54,7 +57,7 @@ export default function PC() {
     import('../lib/pc3d').then(({ criaPC }) => {
       pronta('pcBaixou');
       if (fora) return;
-      const p = criaPC(canvas, { cor: CORES[0], claro: document.documentElement.dataset.tema === 'claro' });
+      const p = criaPC(canvas, { cor: NICHOS[0].cor, claro: document.documentElement.dataset.tema === 'claro' });
       p.ligar(false);
       pc.current = p;
       limpa.push(() => { pc.current = null; p.fim(); });
@@ -81,14 +84,17 @@ export default function PC() {
           <img src={claro ? clara : escuro} alt="" width="1170" height="1170" {...{ fetchpriority: 'high' }} />
           <canvas ref={tela} aria-hidden="true" />
         </div>
-        <Tela ligada={ligado && aberto} anda={visivel} />
+        <Tela key={qual} cena={cena} textos={nicho} ligada={ligado && aberto} anda={visivel} />
       </div>
       <div className="pc-painel">
-        <p aria-live="polite">{!ligado ? t.apagado : escolheu ? t.escolheu : t.escolha}</p>
         <button type="button" className="liga" onClick={() => setLigado(!ligado)}><Power size={19} aria-hidden /> {ligado ? t.desligar : t.ligar}</button>
-        <div className="cores" role="group" aria-label={t.cor}>
-          {CORES.map((c, i) => (
-            <button key={c} type="button" aria-label={t.cores[i]} title={t.cores[i]} aria-pressed={cor === c} style={{ '--c': c } as CSSProperties} onClick={() => { setCor(c); setEscolheu(true); setLigado(true); }} />
+        <p aria-live={passa ? 'off' : 'polite'}>
+          {ligado ? nicho.frase : t.apagado}{' '}
+          {ligado && <Link to={publico ? para(`/para-${publico}`) : '#solucoes'} aria-label={`${t.ver}: ${nicho.nome}`}>{t.ver} <ArrowRight size={16} aria-hidden /></Link>}
+        </p>
+        <div className="nichos" role="group" aria-label={t.cor}>
+          {NICHOS.map((n, i) => (
+            <button key={n.cor} type="button" aria-pressed={qual === i} style={{ '--c': n.cor } as CSSProperties} onClick={() => { setQual(i); setEscolheu(true); setLigado(true); }}>{t.nichos[i].nome}</button>
           ))}
         </div>
       </div>

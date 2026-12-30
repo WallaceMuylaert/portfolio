@@ -11,8 +11,8 @@ export interface TextoCaso {
 }
 export type IdTopico = 'ia' | 'manutencao' | 'ferramentas' | 'educacao' | 'gestao' | 'juridico' | 'diversao';
 export interface TextoTopico { nome: string; curto?: string; chamada: string; texto?: string; casos: TextoCaso[] }
-// Páginas por público: /para-escolas, /para-clinicas e /para-escritorios.
-export type IdPublico = 'escolas' | 'clinicas' | 'escritorios';
+// Páginas por público: /para-escolas, /para-clinicas, /para-escritorios e /para-restaurantes.
+export type IdPublico = 'escolas' | 'clinicas' | 'escritorios' | 'restaurantes';
 export interface TextoPublico {
   nome: string; resumo: string; seoTitulo: string; seoDescricao: string; titulo: string; texto: string;
   itens: { dor: string; feito: string }[];
@@ -60,17 +60,17 @@ const pt = {
   pc: {
     desligar: 'Desligar o PC',
     ligar: 'Ligar o PC',
-    cor: 'Cor da luz',
-    cores: ['Verde', 'Azul', 'Violeta', 'Vermelho', 'Âmbar'],
-    escolha: 'Pode mexer: escolha a cor ou desligue o PC',
-    escolheu: 'Ficou com a sua cara!',
+    cor: 'Escolha a sua área',
     apagado: 'PC desligado. Ligue quando quiser.',
-    tela: {
-      colunas: ['Vendas', 'Agenda', 'Pagamentos'],
-      mensagens: ['Qual o preço?', 'Tem horário?', 'Segunda via', 'Orçamento', 'Remarcar', 'Já paguei'],
-      bagunca: 'Mensagens misturadas',
-      pronto: 'Tudo no lugar',
-    },
+    ver: 'Ver como ajudo',
+    // Um nicho para cada cor, na ordem de NICHOS em dados.ts. Aparece no monitor ao lado do PC.
+    nichos: [
+      { nome: 'Comércio', frase: 'Cada mensagem vai para quem resolve.', antes: 'Mensagens misturadas', depois: 'Tudo no lugar', guias: ['Vendas', 'Agenda', 'Pagamentos'], itens: ['Qual o preço?', 'Tem horário?', 'Segunda via', 'Orçamento', 'Remarcar', 'Já paguei'] },
+      { nome: 'Advogados', frase: 'O prazo que vence antes fica em cima.', antes: 'Prazos espalhados', depois: 'Prazos em ordem', guias: ['Hoje', '2 dias', '5 dias', '8 dias', '15 dias'], itens: ['Recurso', 'Contestação', 'Audiência', 'Procuração', 'Contrato'] },
+      { nome: 'Professores', frase: 'A chamada fica pronta sem caderno.', antes: 'Quem veio hoje?', depois: 'Chamada feita', guias: [], itens: ['Ana', 'Bruno', 'Clara', 'Davi', 'Elisa', 'Felipe'] },
+      { nome: 'Saúde', frase: 'Cada paciente no seu horário.', antes: 'Pedidos de consulta', depois: 'Semana organizada', guias: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'], itens: ['9h Lia', '14h Rui', '10h Bia', '16h Ivo', '8h Noa', '15h Léo'] },
+      { nome: 'Restaurantes', frase: 'A cozinha sabe o que sai primeiro.', antes: 'Pedidos chegando', depois: 'Cozinha em ordem', guias: [], itens: ['Mesa 4', 'Entrega 12', 'Mesa 7', 'Balcão'] },
+    ],
   },
   cenas: {
     titulo: 'Alguma destas cenas é a sua?',
@@ -230,6 +230,22 @@ const pt = {
       mock: { marca: 'Prado Advocacia', titulo: 'Direito empresarial, com clareza', texto: 'Conheça as áreas de atuação.', botao: 'Falar com o escritório', pontos: ['Áreas de atuação', 'Equipe', 'Contato'] },
       landing: 'Áreas de atuação, equipe e contato, com texto informativo e sóbrio, pensado nas regras de publicidade da OAB.',
       zap: 'Olá, Wallace! Tenho um escritório de advocacia e queria conversar.',
+    },
+    restaurantes: {
+      nome: 'Restaurantes e lanchonetes',
+      resumo: 'Pedidos, cardápio, entrega e fechamento do dia.',
+      seoTitulo: 'Sistemas e landing pages para restaurantes | Wallace Barbosa',
+      seoDescricao: 'Sistema de pedidos e fechamento do dia, e landing page com cardápio para restaurantes, lanchonetes e delivery. Converse com Wallace Barbosa.',
+      titulo: 'Pedido certo, cozinha tranquila',
+      texto: 'Crio sistemas e landing pages para restaurantes, lanchonetes e delivery.',
+      itens: [
+        { dor: 'O pedido chega por mensagem, telefone e balcão, tudo ao mesmo tempo.', feito: 'Todos entram em uma fila só, e a cozinha vê o que sai primeiro.' },
+        { dor: 'O cliente pede o cardápio e recebe uma foto antiga, com preço errado.', feito: 'O cardápio fica em uma página que você atualiza sozinho.' },
+        { dor: 'No fim da noite alguém soma tudo na calculadora.', feito: 'O sistema fecha o dia e mostra o que mais vendeu.' },
+      ],
+      mock: { marca: 'Cantina da Praça', titulo: 'Comida de casa, quentinha', texto: 'Aberto de terça a domingo.', botao: 'Fazer um pedido', pontos: ['Cardápio', 'Horários', 'Onde fica'] },
+      landing: 'Cardápio, horários, endereço e um botão que abre o pedido no seu WhatsApp. Boa para quem acha você no Google ou no Instagram.',
+      zap: 'Olá, Wallace! Tenho um restaurante ou lanchonete e queria conversar.',
     },
   } as Record<IdPublico, TextoPublico>,
   passos: {

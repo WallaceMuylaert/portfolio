@@ -136,6 +136,16 @@ main > .entrada { padding: 0; overflow: clip; }
 .pc:not(.pronto).desligado img { filter: brightness(.25) saturate(.3); }
 [data-tema=claro] .pc:not(.pronto).desligado img { filter: brightness(.9) saturate(.1); }
 .pc-tela { cursor: pointer; }
+/* Um nicho para cada cor */
+.nichos { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%; }
+.nichos button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 13px; background: none; border: 1.5px solid transparent; border-radius: 99px; font-weight: 600; color: var(--tinta-2); transition: color .2s, border-color .2s; }
+.nichos button::before { content: ''; width: 13px; height: 13px; border-radius: 50%; background: var(--c); }
+.nichos button:hover { color: var(--tinta); }
+.nichos [aria-pressed=true] { color: var(--tinta); border-color: var(--c); }
+@media (min-width: 861px) {
+  .nichos { gap: 0; flex-wrap: nowrap; }
+  .nichos button { gap: 7px; padding-inline: 10px; font-size: 15px; }
+}
 /* Monitor ao lado do PC: as mensagens chegam misturadas e vão para o lugar */
 .monitor { position: absolute; left: -4%; bottom: 12%; width: 50%; pointer-events: none; }
 .monitor-tela { position: relative; aspect-ratio: 16 / 11; container-type: size; overflow: hidden; background: var(--painel); border: 5px solid #232b35; border-radius: 10px; box-shadow: 0 0 0 1px var(--linha), 0 18px 40px -18px #000, 0 0 46px -18px var(--luz); line-height: 1.1; }
@@ -145,26 +155,30 @@ main > .entrada { padding: 0; overflow: clip; }
 .monitor-dentro.apagada, .monitor-dentro.saindo { opacity: 0; }
 .monitor-aviso { position: absolute; left: 4cqw; right: 4cqw; top: 4.5cqh; display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: max(11px, 4.8cqw); }
 .monitor-aviso svg { color: var(--luz-texto); }
-.monitor-coluna { position: absolute; top: 19cqh; bottom: 5cqh; width: 29.4cqw; padding-top: 3.5cqh; border: 1px dashed var(--linha); border-radius: 6px; text-align: center; color: var(--tinta-2); font-weight: 600; transition: border-color .4s, color .4s; }
+.monitor-coluna { position: absolute; top: 19cqh; bottom: 5cqh; padding-top: 3.5cqh; border: 1px dashed var(--linha); border-radius: 6px; text-align: center; color: var(--tinta-2); font-weight: 600; transition: border-color .4s, color .4s; }
 .arrumada .monitor-coluna { border-color: var(--luz-texto); color: var(--tinta); }
-.recado { position: absolute; left: 0; top: 0; width: 26cqw; height: 19cqh; display: grid; place-items: center; text-align: center; padding: 2px; border-radius: 5px; background: var(--sup2); color: var(--tinta); font-weight: 500; transition: transform .6s cubic-bezier(.3, 1.2, .4, 1), background-color .5s, color .5s; }
+.monitor-prazo { position: absolute; display: flex; align-items: center; justify-content: flex-end; color: var(--tinta-2); font-weight: 600; opacity: .35; transition: opacity .4s, color .4s; }
+.monitor-prazo.certo { opacity: 1; color: var(--tinta); }
+.monitor-vaga { position: absolute; border: 1px dashed var(--linha); border-radius: 6px; }
+.monitor-barra { position: absolute; background: var(--sup2); border-radius: 99px; overflow: hidden; }
+.monitor-barra i { display: block; height: 100%; border-radius: inherit; background: var(--luz); transform: scaleX(0); transform-origin: 0 50%; transition: transform 1.6s cubic-bezier(.2, .7, .2, 1) .3s; }
+.recado { position: absolute; left: 0; top: 0; display: grid; place-items: center; text-align: center; padding: 2px; border-radius: 5px; background: var(--sup2); color: var(--tinta); font-weight: 500; transition: transform .6s cubic-bezier(.3, 1.2, .4, 1), background-color .5s, color .5s; }
+.recado-nome { display: flex; align-items: center; gap: 6px; }
 .recado.certo { background: var(--luz); color: var(--sobre-luz); }
 .pc-painel { position: relative; margin-top: -4%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; }
-.pc-painel p { width: 100%; text-align: center; font-weight: 600; }
+.pc-painel p { flex: 1; min-width: 0; font-weight: 600; line-height: 1.35; }
+.pc-painel p a { color: var(--luz-texto); white-space: nowrap; text-underline-offset: 4px; }
+.pc-painel p svg { display: inline; vertical-align: -3px; }
 .liga { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 8px 20px; border: 1.5px solid var(--borda); border-radius: 99px; background: var(--fundo); font-weight: 600; transition: background-color .2s, color .2s; }
 .liga:hover { border-color: var(--luz-texto); }
 .desligado .liga { background: var(--luz); border-color: var(--luz); color: var(--sobre-luz); }
-.cores { display: flex; }
-.cores button { width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; }
-.cores button::before { content: ''; width: 16px; height: 16px; border-radius: 50%; background: var(--c); transition: transform .2s, box-shadow .2s; }
-.cores button:hover::before { transform: scale(1.25); }
-.cores [aria-pressed=true]::before { box-shadow: 0 0 0 4px var(--fundo), 0 0 0 6px var(--c); }
 @media (max-width: 860px) {
   .entrada-grade { grid-template-columns: 1fr; }
   .entrada-texto { padding: 44px 0 0; }
   .pc { margin: -14px -20px 0; padding-bottom: 28px; }
   .monitor { left: 4%; width: 58%; bottom: 11%; }
-  .recado { height: 23cqh; }
+  .pc-painel { padding-inline: 20px; }
+  .pc-painel p { flex-basis: 100%; order: -1; text-align: center; }
 }
 
 /* Cenas: terminal */
@@ -539,7 +553,7 @@ main > .ia { background: var(--sup); }
   .entrada-texto { padding: 20px 0; }
   .entrada-texto .grande { margin-top: 18px; }
   .pc { margin-right: 0; }
-  .pc-cena { width: min(100%, 100svh - 150px); min-width: 400px; margin-inline: auto; }
+  .pc-cena { width: min(100%, 100svh - 172px); min-width: 400px; margin-inline: auto; }
   .cenas-grade, .ia-grade { margin-top: 32px; }
   .cenas-lista button { padding-block: 17px; }
   .cena-luz { top: 12px; bottom: 12px; }
