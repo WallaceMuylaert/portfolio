@@ -9,7 +9,7 @@ const meio = () => 0.5;
 const saudacoes = (r) => r.map((p) => p.linhas[0]);
 
 test('o período sai da hora do visitante', () => {
-  assert.deepEqual([4, 5, 11, 12, 17, 18, 23].map(periodo), ['noite', 'manha', 'manha', 'tarde', 'tarde', 'noite', 'noite']);
+  assert.deepEqual([0, 4, 5, 11, 12, 17, 18, 23].map(periodo), ['madrugada', 'madrugada', 'manha', 'manha', 'tarde', 'tarde', 'noite', 'noite']);
 });
 
 test('de manhã digita direto, sem apagar nada', () => {
@@ -39,7 +39,9 @@ test('de noite escreve "Boa tarde" e apaga só o "tarde"', () => {
 });
 
 test('a escada: manhã direto, tarde vem da manhã, noite vem da tarde', () => {
-  assert.deepEqual(ANTES, { manha: null, tarde: 'manha', noite: 'tarde' });
+  assert.deepEqual(ANTES, { manha: null, tarde: 'manha', noite: 'tarde', madrugada: 'noite' });
+  const s = saudacoes(roteiro('Boa noite!', 'Boa madrugada!', ['x'], meio));
+  assert.ok(s.includes('Boa noite') && s.includes('Boa ') && s.at(-1) === 'Boa madrugada!');
 });
 
 test('inglês e espanhol também corrigem pelo começo igual', () => {
@@ -56,14 +58,14 @@ test('inglês e espanhol também corrigem pelo começo igual', () => {
 
 test('todas as combinações terminam no texto certo, com pausas humanas e a última sem espera', () => {
   for (const { entrada: e } of [pt, en, es]) {
-    for (const quando of ['manha', 'tarde', 'noite']) {
+    for (const quando of ['manha', 'tarde', 'noite', 'madrugada']) {
       const certa = e[quando];
-      const r = roteiro(ANTES[quando] && e[ANTES[quando]], certa, e.titulo);
+      const r = roteiro(ANTES[quando] && e[ANTES[quando]], certa, e.titulo, () => 1); // pior caso: toda tecla no ritmo mais lento
       assert.deepEqual(r.at(-1).linhas, [certa, ...e.titulo]);
       assert.equal(r.at(-1).espera, 0);
       assert.ok(r.slice(0, -1).every((p) => p.espera >= 30 && p.espera <= 1200));
       const total = r.reduce((s, p) => s + p.espera, 0);
-      assert.ok(total < 6000, `digitação longa demais: ${total}ms`);
+      assert.ok(total < 6500, `digitação longa demais: ${total}ms (${quando})`);
     }
   }
 });

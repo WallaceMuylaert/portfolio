@@ -54,6 +54,7 @@ const pt = {
     manha: 'Bom dia!',
     tarde: 'Boa tarde!',
     noite: 'Boa noite!',
+    madrugada: 'Boa madrugada!',
     titulo: ['Seu trabalho', 'pode ser', 'mais leve!'],
     texto: 'Crio sistemas e landing pages, facilito a sua rotina e dou mentoria para o seu sistema aproveitar as novas tecnologias.',
     zap: 'Conversar no WhatsApp',

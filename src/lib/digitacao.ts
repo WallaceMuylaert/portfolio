@@ -3,17 +3,19 @@
 //
 // A brincadeira, em escada: a "pessoa" começa com a saudação do período anterior, percebe o erro,
 // apaga até onde as duas frases começam iguais e escreve a certa. De manhã digita direto;
-// de tarde "Bom dia" -> "Bo" -> "Boa tarde!"; de noite "Boa tarde" -> "Boa " -> "Boa noite!".
+// de tarde "Bom dia" -> "Bo" -> "Boa tarde!"; de noite "Boa tarde" -> "Boa " -> "Boa noite!";
+// de madrugada "Boa noite" -> "Boa " -> "Boa madrugada!".
 
-export type Periodo = 'manha' | 'tarde' | 'noite';
+export type Periodo = 'manha' | 'tarde' | 'noite' | 'madrugada';
 export type Passo = { linhas: string[]; ativa: number; espera: number };
 
 // Saudação com que a digitação começa em cada período: a do período anterior (de manhã, nenhuma).
-export const ANTES: Record<Periodo, Periodo | null> = { manha: null, tarde: 'manha', noite: 'tarde' };
+export const ANTES: Record<Periodo, Periodo | null> = { manha: null, tarde: 'manha', noite: 'tarde', madrugada: 'noite' };
 
 export function periodo(h: number): Periodo {
-  if (h >= 5 && h < 12) return 'manha';
-  return h >= 12 && h < 18 ? 'tarde' : 'noite';
+  if (h < 5) return 'madrugada';
+  if (h < 12) return 'manha';
+  return h < 18 ? 'tarde' : 'noite';
 }
 
 // Pontuação do fim fica de fora do engano: ninguém digita "Bom dia!" e depois apaga o "!".
@@ -27,8 +29,8 @@ function prefixoComum(a: string, b: string) {
 }
 
 type Ritmo = { letra: [number, number]; espaco: number; percebe: number; apaga: number; pensa: number; troca: number };
-const SAUDACAO: Ritmo = { letra: [70, 125], espaco: 60, percebe: 650, apaga: 55, pensa: 240, troca: 260 };
-const TITULO: Ritmo = { letra: [38, 72], espaco: 35, percebe: 0, apaga: 0, pensa: 0, troca: 140 };
+const SAUDACAO: Ritmo = { letra: [55, 100], espaco: 50, percebe: 550, apaga: 45, pensa: 200, troca: 220 };
+const TITULO: Ritmo = { letra: [30, 58], espaco: 30, percebe: 0, apaga: 0, pensa: 0, troca: 120 };
 
 export function roteiro(engano: string | null, certa: string, titulo: string[], sorteio: () => number = Math.random): Passo[] {
   const passos: Passo[] = [];

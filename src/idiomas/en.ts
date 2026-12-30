@@ -30,6 +30,7 @@ const en: Textos = {
     manha: 'Good morning!',
     tarde: 'Good afternoon!',
     noite: 'Good evening!',
+    madrugada: 'Good early morning!',
     titulo: ['Your work', 'can feel', 'lighter!'],
     texto: 'I build software and landing pages, simplify your daily work and mentor you on bringing new technology into the system you already have.',
     zap: 'Chat on WhatsApp',

@@ -30,6 +30,7 @@ const es: Textos = {
     manha: '¡Buenos días!',
     tarde: '¡Buenas tardes!',
     noite: '¡Buenas noches!',
+    madrugada: '¡Buena madrugada!',
     titulo: ['¡Tu trabajo', 'puede ser', 'más ligero!'],
     texto: 'Creo sistemas y landing pages, facilito tu rutina y doy mentoría para que tu sistema aproveche las nuevas tecnologías.',
     zap: 'Conversar por WhatsApp',
