@@ -19,9 +19,9 @@ const visivel = (sel) => {
 
 const CSS = `#tour{position:fixed;inset:0;z-index:90}
 #tour .th{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px #04121ecc,0 0 0 3px var(--lime) inset;pointer-events:auto;cursor:pointer;transition:left .25s,top .25s,width .25s,height .25s}
-#tour .th.c{box-shadow:0 0 0 9999px #04121ecc}
+#tour.c{background:#04121ecc}#tour.c .th{display:none}
 #tour .tc{position:fixed;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 18px 50px #0007;display:grid;gap:10px}
-#tour .tc:focus{outline:none}#tour .tc:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+#tour .tc:focus,#tour .tc:focus-visible{outline:none}
 #tour .tn{font:600 13px Lexend,Inter,sans-serif;color:var(--mut);margin:0}
 #tour h2{font-size:21px;margin:0}#tour p{margin:0}
 #tour .tp{display:flex;gap:6px}#tour .tp i{width:8px;height:8px;border-radius:50%;background:var(--line)}#tour .tp i.on{width:22px;border-radius:8px;background:var(--act)}
@@ -51,13 +51,13 @@ export function rodar(passos, { fim = 'Começar', aoFechar } = {}) {
     const vw = innerWidth, vh = innerHeight, m = 12, pad = 8;
     if (alvo && !alvo.isConnected) alvo = visivel(passos[i].el); /* a tela foi redesenhada (ex.: progresso chegou da conta) */
     if (!alvo) {
-      furo.classList.add('c');
+      raiz.classList.add('c'); /* passo sem destaque: a tela toda escurece */
       furo.style.cssText = `left:${vw / 2}px;top:${vh / 2}px;width:0;height:0`;
       card.style.left = Math.max(m, (vw - card.offsetWidth) / 2) + 'px';
       card.style.top = Math.max(m, (vh - card.offsetHeight) / 2) + 'px';
       return;
     }
-    furo.classList.remove('c');
+    raiz.classList.remove('c');
     const r = alvo.getBoundingClientRect();
     const x = Math.max(4, r.left - pad), y = Math.max(4, r.top - pad);
     const w = Math.min(vw - x - 4, r.width + pad * 2), h = Math.min(vh - y - 4, r.height + pad * 2);
