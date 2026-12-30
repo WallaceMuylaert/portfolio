@@ -154,30 +154,31 @@ function Historia() {
         <Surge>
           <h2>{historia.titulo}</h2>
           <p className="grande">{historia.texto}</p>
-          <div className="garra">
-            <span className="tailandes" lang="th" aria-hidden="true">ใจสู้</span>
-            <div><h3>{garra.titulo}</h3><p><b>Jai su</b>{garra.texto}</p></div>
-          </div>
+          {historia.carreira.map((c) => (
+            <Surge key={c.onde} className="emprego">
+              <h3>{c.onde}</h3>
+              <p className="cargo"><b>{c.papel}</b> <span>{c.quando}</span></p>
+              <p>{c.texto}</p>
+              <ul>{c.itens.map((x) => <li key={x.nome}><b>{x.nome}</b><span>{x.texto}</span></li>)}</ul>
+            </Surge>
+          ))}
           <details className="curriculo">
             <summary>{historia.curriculo}<Plus size={22} aria-hidden /></summary>
-            <div className="historia-partes">
-              {historia.partes.map((parte, i) => (
-                <div key={i}>
-                  <h3 className="historia-titulo">{parte.titulo}</h3>
-                  <div className="linha">
-                    {parte.marcos.map((h, n) => (
-                      <Surge key={n} className="linha-item">
-                        {h.quando && <span className="quando">{h.quando}</span>}
-                        <h4>{h.papel}</h4>
-                        <p className="onde">{h.onde}</p>
-                        {h.texto && <p>{h.texto}</p>}
-                      </Surge>
-                    ))}
-                  </div>
+            <div className="linha">
+              {historia.formacao.map((h) => (
+                <div key={h.papel} className="linha-item">
+                  {h.quando && <span className="quando">{h.quando}</span>}
+                  <h4>{h.papel}</h4>
+                  <p className="onde">{h.onde}</p>
+                  {h.texto && <p>{h.texto}</p>}
                 </div>
               ))}
             </div>
           </details>
+          <div className="garra">
+            <span className="tailandes" lang="th" aria-hidden="true">ใจสู้</span>
+            <div><h3>{garra.titulo}</h3><p><b>Jai su</b>{garra.texto}</p></div>
+          </div>
         </Surge>
       </div>
     </section>

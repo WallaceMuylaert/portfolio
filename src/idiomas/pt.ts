@@ -19,6 +19,7 @@ export interface TextoPublico {
   mock: { marca: string; titulo: string; texto: string; botao: string; pontos: string[] };
   landing: string; zap: string;
 }
+export interface Emprego { onde: string; papel: string; quando: string; texto: string; itens: { nome: string; texto: string }[] }
 export interface Marco { quando?: string; onde: string; papel: string; texto?: string }
 
 const pt = {
@@ -228,36 +229,39 @@ const pt = {
   },
   historia: {
     titulo: 'Minha história',
-    texto: 'Comecei como estagiário, na PGE-RJ. Continuo lá, agora ajudando a mudar como o trabalho é feito.',
+    texto: 'Comecei como estagiário em um órgão do Estado. Hoje sou analista e ajudo a mudar como o trabalho é feito lá.',
     foto: 'Wallace Barbosa sorrindo',
-    curriculo: 'Ver carreira e formação',
-    partes: [
+    curriculo: 'Ver formação e cursos',
+    carreira: [
       {
-        titulo: 'Carreira',
-        marcos: [
-          {
-            quando: 'Desde fevereiro de 2023',
-            onde: 'Procuradoria Geral do Estado do Rio de Janeiro',
-            papel: 'De estagiário a analista',
-            texto: 'Entrei como estagiário, com vontade de usar a tecnologia para tirar burocracia do caminho. O trabalho deu resultado e fui efetivado como analista. Hoje cuido de sistemas e de inteligência artificial para a rotina jurídica.',
-          },
-          {
-            quando: 'Janeiro a junho de 2024',
-            onde: 'HBM Proteção Veicular',
-            papel: 'Desenvolvedor de sistemas',
-            texto: 'Criei ferramentas para facilitar o dia a dia da empresa e melhorar o atendimento ao cliente.',
-          },
+        onde: 'Procuradoria Geral do Estado do Rio de Janeiro',
+        papel: 'De estagiário a analista',
+        quando: 'Desde fevereiro de 2023',
+        texto: 'É o órgão que cuida das questões jurídicas do Estado. Entrei como estagiário, o trabalho deu resultado e fui efetivado como analista. Hoje meu dia é inteligência artificial.',
+        itens: [
+          { nome: 'Assistentes com LLM', texto: 'Uso modelos de linguagem, a tecnologia por trás do ChatGPT, para criar assistentes que consultam documentos e cumprem tarefas em etapas.' },
+          { nome: 'Leitura de textos com NLP', texto: 'A máquina lê cada texto, entende o assunto e separa para o lugar certo.' },
+          { nome: 'IA dentro da rotina', texto: 'Levo a inteligência artificial para o trabalho jurídico do dia a dia, com uma pessoa sempre na decisão.' },
+          { nome: 'Manutenção de sistemas', texto: 'Corrijo, atualizo e melhoro sistemas que já estão em uso.' },
         ],
       },
       {
-        titulo: 'Formação e cursos',
-        marcos: [
-          { quando: 'Agosto de 2022 a dezembro de 2026', onde: 'Universidade Veiga de Almeida', papel: 'Tecnólogo em TI' },
-          { quando: '2024', onde: 'PGE-RJ', papel: 'Curso "ChatGPT e outras IAs na Advocacia Pública"' },
-          { onde: 'Certificação', papel: 'Scrum Fundamentals', texto: 'Ensina a entregar projetos em partes pequenas.' },
+        onde: 'HBM Proteção Veicular',
+        papel: 'Desenvolvedor de sistemas',
+        quando: 'Janeiro a junho de 2024',
+        texto: 'Criei sistemas novos e melhorei os que a empresa já usava.',
+        itens: [
+          { nome: 'Bot que emite boletos', texto: 'Um robô que gera o boleto sozinho, sem alguém precisar fazer um por um.' },
+          { nome: 'Sistemas novos', texto: 'Ferramentas feitas para o dia a dia da empresa.' },
+          { nome: 'Melhoria do que já existia', texto: 'Ajustes nos sistemas em uso, para o cliente ser mais bem atendido.' },
         ],
       },
-    ] as { titulo: string; marcos: Marco[] }[],
+    ] as Emprego[],
+    formacao: [
+      { quando: 'Agosto de 2022 a dezembro de 2026', onde: 'Universidade Veiga de Almeida', papel: 'Tecnólogo em TI' },
+      { quando: '2024', onde: 'PGE-RJ', papel: 'Curso "ChatGPT e outras IAs na Advocacia Pública"' },
+      { onde: 'Certificação', papel: 'Scrum Fundamentals', texto: 'Ensina a entregar projetos em partes pequenas.' },
+    ] as Marco[],
   },
   duvidas: {
     titulo: 'Pode perguntar',
