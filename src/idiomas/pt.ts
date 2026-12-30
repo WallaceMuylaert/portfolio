@@ -7,6 +7,7 @@ export interface TextoCaso {
   alt?: string;
   tecnico?: string;
   links?: string[];
+  depoimento?: { texto: string; nome: string; papel: string }; // só com palavras reais e autorização da pessoa
   telas?: { alt: string; legenda: string }[];
 }
 export type IdTopico = 'ia' | 'manutencao' | 'ferramentas' | 'educacao' | 'gestao' | 'juridico' | 'diversao';
@@ -251,7 +252,7 @@ const pt = {
         quando: 'Janeiro a junho de 2024',
         texto: 'Criei sistemas novos e melhorei os que a empresa já usava.',
         itens: [
-          { nome: 'Bot', comum: 'robô que emite boletos', texto: 'A pessoa pedia ao robô, e ele buscava o boleto no sistema da empresa e emitia.' },
+          { nome: 'Bot', comum: 'robô que emite boletos', texto: 'O cliente pedia ao robô, que buscava o boleto no sistema da empresa e emitia. Ficou mais prático: sem precisar ligar e passar pela URA (atendimento automático por telefone).' },
           { nome: 'Desenvolvimento', comum: 'sistemas novos', texto: 'Ferramentas feitas para o dia a dia da empresa.' },
           { nome: 'Evolução de sistemas', comum: 'melhoria do que já existia', texto: 'Ajustes nos sistemas em uso, para o cliente ser mais bem atendido.' },
           { nome: 'Suporte', comum: 'apoio aos usuários', texto: 'Ajuda no dia a dia de quem usava os sistemas.' },
@@ -383,7 +384,13 @@ const pt = {
       nome: 'Jurídico',
       chamada: 'Confiança já na primeira visita',
       casos: [{
-        nome: 'Fragosori',
+        nome: 'Fragoso Restructuring & Insolvency',
+        depoimento: {
+          texto: 'Conheci o Wallace quando estava iniciando o projeto da Fragoso R&I. Precisava de um site que atendesse clientes, o Poder Judiciário e interessados. O tempo entre a contratação e a entrega do site funcionando foi relativamente rápido. O ponto que mais gostei foi o auxílio pós entrega. Fiquei muito satisfeito com o serviço.',
+          nome: 'Leonardo Fragoso',
+          papel: 'Dono da Fragoso Restructuring & Insolvency',
+        },
+        alt: 'Página inicial do escritório Fragoso, com o título Reestruturação Empresarial ao lado de um prédio em cinza claro',
         dor: 'Um escritório que cuida de casos complexos precisa transmitir segurança antes da primeira conversa.',
         feito: 'O site de um escritório de advocacia especializado em reestruturação empresarial, com visual sóbrio e informação direta.',
         links: ['Visitar o site'],

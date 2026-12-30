@@ -1,6 +1,7 @@
 import chatAprovacao from './assets/chat-aprovacao.webp';
 import chatCelular from './assets/chat-celular.webp';
 import chatPlanilha from './assets/chat-planilha.webp';
+import fragosori from './assets/fragosori.webp';
 import u2 from './assets/u2-sheet.webp';
 import trilha from './assets/trilha.webp';
 import tributo from './assets/tributo.webp';
@@ -40,7 +41,7 @@ const TOPICOS: [IdTopico, DadosCaso[]][] = [
   ['ferramentas', [{ imagem: u2, links: ['https://wallacemuylaert.github.io/u2-sheet/', 'https://github.com/WallaceMuylaert/u2-sheet'] }]],
   ['educacao', [{ imagem: trilha, links: ['/trilha/'] }, { links: ['https://myteacherapp.com.br/'] }]],
   ['gestao', [{}]],
-  ['juridico', [{ links: ['https://fragosori.com.br/'] }]],
+  ['juridico', [{ imagem: fragosori, links: ['https://fragosori.com.br/'] }]],
   ['diversao', [{ imagem: tributo, links: ['/tributo/'] }]],
 ];
 

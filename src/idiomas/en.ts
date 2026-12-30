@@ -227,7 +227,7 @@ const en: Textos = {
         quando: 'January to June 2024',
         texto: 'I built new systems and improved the ones the company already used.',
         itens: [
-          { nome: 'Bot', comum: 'a robot that issues payment slips', texto: 'People asked the robot, and it fetched the boleto, Brazil’s bank payment slip, from the company’s system and issued it.' },
+          { nome: 'Bot', comum: 'a robot that issues payment slips', texto: 'Customers asked the robot, which fetched the boleto, Brazil’s bank payment slip, from the company’s system and issued it. It became easier: no need to call and go through the IVR (automated phone menu).' },
           { nome: 'Development', comum: 'new systems', texto: 'Tools made for the company’s daily work.' },
           { nome: 'System evolution', comum: 'improving what was there', texto: 'Adjustments to live systems, so customers were better looked after.' },
           { nome: 'User support', comum: 'day-to-day help', texto: 'Day-to-day help for the people using the systems.' },
@@ -358,7 +358,13 @@ const en: Textos = {
       nome: 'Legal',
       chamada: 'Trust from the very first visit',
       casos: [{
-        nome: 'Fragosori',
+        nome: 'Fragoso Restructuring & Insolvency',
+        depoimento: {
+          texto: 'I met Wallace when I was starting the Fragoso R&I project. I needed a website that would serve clients, the courts and other interested parties. The time between hiring him and having the website up and running was relatively short. What I liked most was the support after delivery. I was very satisfied with the service.',
+          nome: 'Leonardo Fragoso',
+          papel: 'Owner of Fragoso Restructuring & Insolvency (translated from Portuguese)',
+        },
+        alt: 'Home page of the Fragoso law firm, with a heading about corporate restructuring next to a light gray building, in Portuguese',
         dor: 'A law firm that handles complex cases needs to convey confidence before the first conversation.',
         feito: 'The website of a law firm specialized in corporate restructuring, with a sober look and straightforward information.',
         links: ['Visit the site (in Portuguese)'],

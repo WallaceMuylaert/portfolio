@@ -3,6 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { Contato, Flutuantes, Surge, Topo } from '../components/Casca';
 import Agente from '../components/Agente';
 import Classificador from '../components/Classificador';
+import Depoimento from '../components/Depoimento';
 import Cuidado from '../components/Cuidado';
 import perto from '../assets/pc-perto.webp';
 import pertoClaro from '../assets/pc-perto-claro.webp';
@@ -26,6 +27,7 @@ function Caso({ caso }: { caso: TipoCaso }) {
           <div><dt>{t.problema}</dt><dd>{caso.dor}</dd></div>
           <div><dt>{t.feito}</dt><dd>{caso.feito}</dd></div>
         </dl>
+        {caso.depoimento && <Depoimento {...caso.depoimento} />}
         {caso.tecnico && <details className="tecnico"><summary>{t.tecnico}</summary><p>{caso.tecnico}</p></details>}
         {caso.links && (
           <p className="caso-links">

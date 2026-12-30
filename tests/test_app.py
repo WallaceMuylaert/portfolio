@@ -35,8 +35,8 @@ def test_success_cases_presence(page):
         assert page.locator("text=My Teacher App").is_visible()
         # Verifica se o projeto MedFlow está presente
         assert page.locator("text=MedFlow").is_visible()
-        # Verifica se o projeto Fragosori está presente
-        assert page.locator("text=Fragosori").is_visible()
+        # Verifica se o projeto Fragoso está presente
+        assert page.locator("text=Fragoso").is_visible()
     except Exception as e:
         pytest.skip(f"Servidor local não detectado: {e}")
 

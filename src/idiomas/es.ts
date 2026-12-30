@@ -227,7 +227,7 @@ const es: Textos = {
         quando: 'Enero a junio de 2024',
         texto: 'Creé sistemas nuevos y mejoré los que la empresa ya usaba.',
         itens: [
-          { nome: 'Bot', comum: 'robot que emite boletos', texto: 'La persona se lo pedía al robot, y él buscaba el boleto, el documento de pago bancario de Brasil, en el sistema de la empresa y lo emitía.' },
+          { nome: 'Bot', comum: 'robot que emite boletos', texto: 'El cliente se lo pedía al robot, que buscaba el boleto, el documento de pago bancario de Brasil, en el sistema de la empresa y lo emitía. Quedó más práctico: sin tener que llamar y pasar por el IVR (atención telefónica automática).' },
           { nome: 'Desarrollo', comum: 'sistemas nuevos', texto: 'Herramientas hechas para el día a día de la empresa.' },
           { nome: 'Evolución de sistemas', comum: 'mejora de lo que ya existía', texto: 'Ajustes en los sistemas en uso, para atender mejor al cliente.' },
           { nome: 'Soporte', comum: 'apoyo a los usuarios', texto: 'Ayuda en el día a día a quienes usaban los sistemas.' },
@@ -358,7 +358,13 @@ const es: Textos = {
       nome: 'Jurídico',
       chamada: 'Confianza desde la primera visita',
       casos: [{
-        nome: 'Fragosori',
+        nome: 'Fragoso Restructuring & Insolvency',
+        depoimento: {
+          texto: 'Conocí a Wallace cuando estaba iniciando el proyecto de Fragoso R&I. Necesitaba un sitio que atendiera a clientes, al Poder Judicial y a interesados. El tiempo entre la contratación y la entrega del sitio funcionando fue relativamente rápido. Lo que más me gustó fue la ayuda después de la entrega. Quedé muy satisfecho con el servicio.',
+          nome: 'Leonardo Fragoso',
+          papel: 'Dueño de Fragoso Restructuring & Insolvency (traducido del portugués)',
+        },
+        alt: 'Página de inicio del bufete Fragoso, con un título sobre reestructuración empresarial junto a un edificio en gris claro, en portugués',
         dor: 'Un bufete que lleva casos complejos necesita transmitir seguridad antes de la primera conversación.',
         feito: 'El sitio de un bufete de abogados especializado en reestructuración empresarial, con diseño sobrio e información directa.',
         links: ['Visitar el sitio (en portugués)'],
