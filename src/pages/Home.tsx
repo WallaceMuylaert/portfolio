@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
+import { useInView, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { ArrowRight, MessageCircle, Plus } from 'lucide-react';
 import foto from '../assets/wallace.webp';
@@ -39,88 +39,73 @@ function Entrada() {
 }
 
 // Os casos de IA aparecem na página inicial, com uma demonstração que anda sozinha.
-// Digita tecla por tecla, no ritmo irregular de uma pessoa: pausa maior no fim das frases.
-function pausa(tecla: string) {
-  if ('.!?'.includes(tecla)) return 320;
-  if (tecla === ',') return 170;
-  return 16 + Math.random() * 38;
-}
+// Um terminal que digita, tecla por tecla, o que eu resolvo para o cliente, e termina no convite para conversar.
+// O texto que falta já ocupa o lugar, invisível, para nada pular; o leitor de tela recebe tudo de uma vez.
+const pausa = (c: string) => ('.?!'.includes(c) ? 320 : c === ',' ? 170 : 10 + Math.random() * 22);
+const FIM_DA_LINHA = 380;
 
-function Digitado({ texto }: { texto: string }) {
-  const linha = useRef<HTMLParagraphElement>(null);
+function Terminal() {
+  const { t: { terminal: t, zap: oi } } = useIdioma();
+  const caixa = useRef<HTMLDivElement>(null);
   // Só começa depois que o título do topo terminou de digitar: uma digitação por vez na tela.
-  const visto = useInView(linha, { once: true, amount: 0.3 });
+  const visto = useInView(caixa, { once: true, amount: 0.4 });
   const naTela = useTituloPronto() && visto;
   const quieto = useReducedMotion();
+  const linhas = [t.pergunta, ...t.linhas, t.convite];
+  const total = linhas.reduce((s, l) => s + l.length, 0);
   const [n, setN] = useState(0);
-  const digitadas = quieto ? texto.length : n;
-  const acabou = digitadas >= texto.length;
+  const digitadas = quieto ? total : n;
+  const acabou = digitadas >= total;
 
   useEffect(() => {
     if (!naTela || acabou) return undefined;
-    const t = setTimeout(() => setN(n + 1), n === 0 ? 350 : pausa(texto[n - 1]));
-    return () => clearTimeout(t);
-  }, [naTela, acabou, n, texto]);
+    let resto = n, l = 0;
+    while (resto >= linhas[l].length) resto -= linhas[l++].length;
+    const espera = n === 0 ? 400 : resto === 0 ? FIM_DA_LINHA : pausa(linhas[l][resto - 1]);
+    const id = setTimeout(() => setN(n + 1), espera);
+    return () => clearTimeout(id);
+  }, [naTela, acabou, n]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // O que falta já ocupa o lugar, invisível, para as linhas não pularem. O leitor de tela recebe a frase inteira de uma vez.
-  return (
-    <motion.p ref={linha} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
-      <span className="so-leitor">{texto}</span>
-      <span aria-hidden="true">
-        {texto.slice(0, digitadas)}
-        <span className="ponta"><i className={acabou ? 'cursor' : 'cursor teclando'} /></span>
-        <span className="falta">{texto.slice(digitadas)}</span>
-      </span>
-    </motion.p>
-  );
-}
-
-function Cenas() {
-  const { cenas } = useIdioma().t;
-  const [id, setId] = useState(0);
-  const [depois, setDepois] = useState(false);
-  const painel = useRef<HTMLDivElement>(null);
-  const cena = cenas.itens[id];
-  const escolhe = (novo: number) => {
-    setId(novo);
-    setDepois(false);
-    // No celular o painel fica abaixo da lista.
-    if (window.matchMedia('(max-width: 800px)').matches) painel.current?.scrollIntoView({ block: 'nearest' });
+  let antes = 0;
+  // Cada linha traz o seu sinal (> ou ✓), que só aparece quando ela começa a ser digitada.
+  const parte = (linha: string, sinal: string) => {
+    const comecou = digitadas > antes || (digitadas === antes && (n > 0 || quieto || antes === 0));
+    const k = Math.max(0, Math.min(linha.length, digitadas - antes));
+    const aqui = !acabou && digitadas >= antes && digitadas < antes + linha.length + (antes + linha.length === total ? 1 : 0);
+    antes += linha.length;
+    return (
+      <>
+        <b className={comecou ? undefined : 'falta'}>{sinal}</b>
+        {linha.slice(0, k)}
+        {(aqui || (acabou && antes === total)) && <span className="ponta"><i className={acabou ? 'cursor' : 'cursor teclando'} /></span>}
+        <span className="falta">{linha.slice(k)}</span>
+      </>
+    );
   };
+
   return (
-    <section id="cenas" className="cenas">
+    <section id="atendimento" className="terminal-sec" aria-labelledby="terminal-titulo">
       <div className="miolo">
-        <Surge><h2>{cenas.titulo}</h2></Surge>
-        <div className="cenas-grade">
-          <div className="cenas-lista" role="group" aria-label={cenas.grupo}>
-            {cenas.itens.map((c, i) => (
-              <button key={i} type="button" aria-pressed={i === id} onClick={() => escolhe(i)}>
-                {i === id && <motion.span layoutId="cena" className="cena-luz" transition={{ type: 'spring', stiffness: 380, damping: 34 }} />}
-                {c.fala}
-              </button>
-            ))}
-          </div>
-          <div ref={painel} className={depois ? 'terminal depois' : 'terminal'}>
-            <div className="chave" role="group" aria-label={cenas.comparar}>
-              {([[cenas.hoje, false], [cenas.depois, true]] as const).map(([nome, v]) => (
-                <button key={nome} type="button" aria-pressed={depois === v} onClick={() => setDepois(v)}>{nome}</button>
-              ))}
+        <Surge><h2 id="terminal-titulo">{t.titulo}</h2></Surge>
+        <div ref={caixa} className="terminal">
+          <div className="terminal-barra" aria-hidden="true"><i /><i /><i /><span>{t.janela}</span></div>
+          <div className="terminal-corpo">
+            <p className="so-leitor">{t.pergunta}</p>
+            <ul className="so-leitor">{t.linhas.map((l) => <li key={l}>{l}</li>)}</ul>
+            <div aria-hidden="true">
+              <p className="pede">{parte(t.pergunta, '>')}</p>
+              {t.linhas.map((l) => <p key={l} className="feito">{parte(l, '✓')}</p>)}
             </div>
-            <span className="carga" aria-hidden="true"><i key={`${id}${depois}`} /></span>
-            <div className="terminal-texto" aria-live="polite">
-              <AnimatePresence mode="wait" initial={false}><Digitado key={`${id}${depois}`} texto={depois ? cena.depois : cena.hoje} /></AnimatePresence>
-            </div>
-            {depois ? (
-              <a className="btn luz" href={zap(cena.zap)} target="_blank" rel="noopener noreferrer">{cenas.falar} <ArrowRight size={19} aria-hidden /></a>
-            ) : (
-              <button className="btn luz" type="button" onClick={() => setDepois(true)}>{cenas.ver} <ArrowRight size={19} aria-hidden /></button>
-            )}
+            <a className="terminal-convite" href={zap(oi)} target="_blank" rel="noopener noreferrer" aria-label={t.convite}>
+              <span aria-hidden="true">{parte(t.convite, '>')}</span>
+            </a>
           </div>
         </div>
       </div>
     </section>
   );
 }
+
 
 
 function IaNaPratica() {
@@ -317,7 +302,7 @@ export default function Home() {
       <Topo />
       <main id="conteudo" tabIndex={-1}>
         <Entrada />
-        <Cenas />
+        <Terminal />
         <Solucoes />
         <IaNaPratica />
         <CasosResumo />
