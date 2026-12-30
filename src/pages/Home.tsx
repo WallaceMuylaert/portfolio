@@ -144,24 +144,9 @@ function CasosResumo() {
   );
 }
 
-// "Jai su" (ใจสู้) é usado sozinho, como expressão do muay thai: jai é coração, su é lutar.
-function Garra() {
-  const { garra } = useIdioma().t;
-  return (
-    <section id="garra" className="garra">
-      <div className="miolo">
-        <Surge>
-          <p className="tailandes" lang="th">ใจสู้</p>
-          <h2>{garra.titulo}</h2>
-          <p className="grande"><b>Jai su</b>{garra.texto}</p>
-        </Surge>
-      </div>
-    </section>
-  );
-}
-
+// "Jai su" (ใจสู้) é usado sozinho, como expressão do muay thai: jai é coração, su é lutar. Fecha a história, em vez de ter uma seção só dele.
 function Historia() {
-  const { historia } = useIdioma().t;
+  const { historia, garra } = useIdioma().t;
   return (
     <section id="experiencia" className="historia">
       <div className="miolo historia-grade">
@@ -169,26 +154,31 @@ function Historia() {
         <Surge>
           <h2>{historia.titulo}</h2>
           <p className="grande">{historia.texto}</p>
+          {historia.carreira.map((c) => (
+            <Surge key={c.onde} className="emprego">
+              <h3>{c.onde}</h3>
+              <p className="cargo"><b>{c.papel}</b> <span>{c.quando}</span></p>
+              <p>{c.texto}</p>
+              <ul>{c.itens.map((x) => <li key={x.nome}><b>{x.nome} <small>({x.comum})</small></b><span>{x.texto}</span></li>)}</ul>
+            </Surge>
+          ))}
           <details className="curriculo">
             <summary>{historia.curriculo}<Plus size={22} aria-hidden /></summary>
-            <div className="historia-partes">
-              {historia.partes.map((parte, i) => (
-                <div key={i}>
-                  <h3 className="historia-titulo">{parte.titulo}</h3>
-                  <div className="linha">
-                    {parte.marcos.map((h, n) => (
-                      <Surge key={n} className="linha-item">
-                        {h.quando && <span className="quando">{h.quando}</span>}
-                        <h4>{h.papel}</h4>
-                        <p className="onde">{h.onde}</p>
-                        {h.texto && <p>{h.texto}</p>}
-                      </Surge>
-                    ))}
-                  </div>
+            <div className="linha">
+              {historia.formacao.map((h) => (
+                <div key={h.papel} className="linha-item">
+                  {h.quando && <span className="quando">{h.quando}</span>}
+                  <h4>{h.papel}</h4>
+                  <p className="onde">{h.onde}</p>
+                  {h.texto && <p>{h.texto}</p>}
                 </div>
               ))}
             </div>
           </details>
+          <div className="garra">
+            <span className="tailandes" lang="th" aria-hidden="true">ใจสู้</span>
+            <div><h3>{garra.titulo}</h3><p><b>Jai su</b>{garra.texto}</p></div>
+          </div>
         </Surge>
       </div>
     </section>
@@ -233,7 +223,6 @@ export default function Home() {
         <Solucoes />
         <IaNaPratica />
         <CasosResumo />
-        <Garra />
         <Historia />
         <Duvidas />
         <Caminho />

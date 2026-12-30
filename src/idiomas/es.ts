@@ -205,35 +205,40 @@ const es: Textos = {
   },
   historia: {
     titulo: 'Mi historia',
-    texto: 'Empecé como pasante en la Procuraduría General del Estado de Río de Janeiro. Sigo allí, ahora ayudando a cambiar cómo se hace el trabajo.',
+    texto: 'Empecé como pasante en un organismo del Estado. Hoy soy analista y ayudo a cambiar cómo se hace el trabajo allí.',
     foto: 'Wallace Barbosa sonriendo',
-    curriculo: 'Ver trayectoria y formación',
-    partes: [
+    curriculo: 'Ver formación y cursos',
+    carreira: [
       {
-        titulo: 'Trayectoria',
-        marcos: [
-          {
-            quando: 'Desde febrero de 2023',
-            onde: 'Procuraduría General del Estado de Río de Janeiro (PGE-RJ)',
-            papel: 'De pasante a analista',
-            texto: 'Entré como pasante, con ganas de usar la tecnología para quitar burocracia del camino. El trabajo dio resultado y me contrataron como analista. Hoy cuido sistemas e inteligencia artificial para la rutina jurídica.',
-          },
-          {
-            quando: 'Enero a junio de 2024',
-            onde: 'HBM Proteção Veicular',
-            papel: 'Desarrollador de sistemas',
-            texto: 'Creé herramientas para facilitar el día a día de la empresa y mejorar la atención al cliente.',
-          },
+        onde: 'Procuraduría General del Estado de Río de Janeiro (PGE-RJ)',
+        papel: 'De pasante a analista',
+        quando: 'Desde febrero de 2023',
+        texto: 'Es el organismo que se ocupa de los asuntos jurídicos del Estado. Entré como pasante, el trabajo dio resultado y me contrataron como analista. Hoy mi día es la inteligencia artificial.',
+        itens: [
+          { nome: 'LLM', comum: 'asistentes inteligentes', texto: 'Creo asistentes que consultan documentos y cumplen tareas por etapas.' },
+          { nome: 'NLP y XGBoost', comum: 'clasificación de textos', texto: 'La inteligencia artificial lee cada texto, descubre el tema y lo manda al lugar correcto.' },
+          { nome: 'IA aplicada', comum: 'inteligencia artificial en la rutina', texto: 'Llevo la inteligencia artificial al trabajo jurídico del día a día.' },
+          { nome: 'Soporte de sistemas', comum: 'mantenimiento', texto: 'Corrijo, actualizo y mejoro sistemas que ya están en uso.' },
         ],
       },
       {
-        titulo: 'Formación y cursos',
-        marcos: [
-          { quando: 'Agosto de 2022 a diciembre de 2026', onde: 'Universidade Veiga de Almeida', papel: 'Tecnólogo en TI' },
-          { quando: '2024', onde: 'PGE-RJ', papel: 'Curso «ChatGPT y otras IA en la Abogacía Pública»' },
-          { onde: 'Certificación', papel: 'Scrum Fundamentals', texto: 'Enseña a entregar proyectos en partes pequeñas.' },
+        onde: 'HBM Proteção Veicular',
+        papel: 'Desarrollador de sistemas',
+        quando: 'Enero a junio de 2024',
+        texto: 'Creé sistemas nuevos y mejoré los que la empresa ya usaba.',
+        itens: [
+          { nome: 'Bot', comum: 'robot que emite boletos', texto: 'La persona se lo pedía al robot, y él buscaba el boleto, el documento de pago bancario de Brasil, en el sistema de la empresa y lo emitía.' },
+          { nome: 'Desarrollo', comum: 'sistemas nuevos', texto: 'Herramientas hechas para el día a día de la empresa.' },
+          { nome: 'Evolución de sistemas', comum: 'mejora de lo que ya existía', texto: 'Ajustes en los sistemas en uso, para atender mejor al cliente.' },
+          { nome: 'Soporte', comum: 'apoyo a los usuarios', texto: 'Ayuda en el día a día a quienes usaban los sistemas.' },
+          { nome: 'Hardware e infraestructura', comum: 'computadoras y servidor', texto: 'Mantenimiento de las computadoras y apoyo con el servidor de la empresa.' },
         ],
       },
+    ],
+    formacao: [
+      { quando: 'Agosto de 2022 a diciembre de 2026', onde: 'Universidade Veiga de Almeida', papel: 'Tecnólogo en TI' },
+      { quando: '2024', onde: 'PGE-RJ', papel: 'Curso «ChatGPT y otras IA en la Abogacía Pública»' },
+      { onde: 'Certificación', papel: 'Scrum Fundamentals', texto: 'Enseña a entregar proyectos en partes pequeñas.' },
     ],
   },
   duvidas: {

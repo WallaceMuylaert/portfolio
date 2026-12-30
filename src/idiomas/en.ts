@@ -205,35 +205,40 @@ const en: Textos = {
   },
   historia: {
     titulo: 'My story',
-    texto: 'I started as an intern at the State Attorney General’s Office of Rio de Janeiro. I’m still there, now helping change how the work gets done.',
+    texto: 'I started as an intern at a state agency. Today I’m an analyst there, helping change how the work gets done.',
     foto: 'Wallace Barbosa smiling',
-    curriculo: 'See career and education',
-    partes: [
+    curriculo: 'See education and courses',
+    carreira: [
       {
-        titulo: 'Career',
-        marcos: [
-          {
-            quando: 'Since February 2023',
-            onde: 'State Attorney General’s Office of Rio de Janeiro (PGE-RJ)',
-            papel: 'From intern to analyst',
-            texto: 'I joined as an intern, eager to use technology to clear red tape. The work paid off and I was hired as an analyst. Today I look after systems and artificial intelligence for legal work.',
-          },
-          {
-            quando: 'January to June 2024',
-            onde: 'HBM Proteção Veicular',
-            papel: 'Software developer',
-            texto: 'I built tools to make the company’s daily work easier and improve customer service.',
-          },
+        onde: 'State Attorney General’s Office of Rio de Janeiro (PGE-RJ)',
+        papel: 'From intern to analyst',
+        quando: 'Since February 2023',
+        texto: 'It is the agency that handles the State’s legal matters. I joined as an intern, the work paid off and I was hired as an analyst. Today my day is artificial intelligence.',
+        itens: [
+          { nome: 'LLM', comum: 'smart assistants', texto: 'I build assistants that look up documents and carry out tasks step by step.' },
+          { nome: 'NLP and XGBoost', comum: 'text classification', texto: 'Artificial intelligence reads each text, works out the subject and sends it to the right place.' },
+          { nome: 'Applied AI', comum: 'artificial intelligence in the routine', texto: 'I bring artificial intelligence into everyday legal work.' },
+          { nome: 'Support and upkeep', comum: 'system maintenance', texto: 'I fix, update and improve systems already in use.' },
         ],
       },
       {
-        titulo: 'Education and courses',
-        marcos: [
-          { quando: 'August 2022 to December 2026', onde: 'Universidade Veiga de Almeida', papel: 'Technology degree in IT' },
-          { quando: '2024', onde: 'PGE-RJ', papel: 'Course “ChatGPT and other AIs in Public Law”' },
-          { onde: 'Certification', papel: 'Scrum Fundamentals', texto: 'It teaches how to deliver projects in small parts.' },
+        onde: 'HBM Proteção Veicular',
+        papel: 'Software developer',
+        quando: 'January to June 2024',
+        texto: 'I built new systems and improved the ones the company already used.',
+        itens: [
+          { nome: 'Bot', comum: 'a robot that issues payment slips', texto: 'People asked the robot, and it fetched the boleto, Brazil’s bank payment slip, from the company’s system and issued it.' },
+          { nome: 'Development', comum: 'new systems', texto: 'Tools made for the company’s daily work.' },
+          { nome: 'System evolution', comum: 'improving what was there', texto: 'Adjustments to live systems, so customers were better looked after.' },
+          { nome: 'User support', comum: 'day-to-day help', texto: 'Day-to-day help for the people using the systems.' },
+          { nome: 'Hardware and infrastructure', comum: 'computers and server', texto: 'Computer maintenance and support with the company’s server.' },
         ],
       },
+    ],
+    formacao: [
+      { quando: 'August 2022 to December 2026', onde: 'Universidade Veiga de Almeida', papel: 'Technology degree in IT' },
+      { quando: '2024', onde: 'PGE-RJ', papel: 'Course “ChatGPT and other AIs in Public Law”' },
+      { onde: 'Certification', papel: 'Scrum Fundamentals', texto: 'It teaches how to deliver projects in small parts.' },
     ],
   },
   duvidas: {
