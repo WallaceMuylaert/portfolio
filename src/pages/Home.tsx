@@ -3,12 +3,13 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, MessageCircle, Plus } from 'lucide-react';
 import foto from '../assets/wallace.webp';
+import fotoP from '../assets/wallace-420.webp';
 import { PedidoDeHorario } from '../components/Agenda';
 import Agente from '../components/Agente';
 import PC from '../components/PC';
 import { useAberto } from '../lib/carga';
 import { Contato, Flutuantes, Surge, Topo } from '../components/Casca';
-import { NOME, topicos, zap } from '../dados';
+import { NOME, conjunto, topicos, zap } from '../dados';
 import { useIdioma } from '../idiomas';
 import type { Textos } from '../idiomas/pt';
 import { useCabeca } from '../lib/cabeca';
@@ -106,8 +107,8 @@ function Caminho() {
         <Surge><h2>{passos.titulo}</h2></Surge>
         <ol className="passos">
           {passos.itens.map((p, i) => (
-            <Surge key={i} atraso={i * 0.12} className="passo">
-              <li><b aria-hidden="true">{i + 1}</b><h3>{p.titulo}</h3><p>{p.texto}</p></li>
+            <Surge key={i} como="li" atraso={i * 0.12} className="passo">
+              <b aria-hidden="true">{i + 1}</b><h3>{p.titulo}</h3><p>{p.texto}</p>
             </Surge>
           ))}
         </ol>
@@ -132,7 +133,7 @@ function CasosResumo() {
           {([[u2, 'ferramentas', t.resumo.planilha], [trilha, 'educacao', t.resumo.trilha]] as const).map(([c, id, frase]) => (
             <Surge key={c.nome}>
               <Link to={para(`/casos#${id}`)} className="vitrine-item">
-                <span className="tela"><img src={c.imagem} alt={c.alt} loading="lazy" width="1280" height="800" /></span>
+                <span className="tela"><img src={c.imagem} srcSet={conjunto(c)} sizes="(max-width: 900px) 92vw, 560px" alt={c.alt} loading="lazy" width="1280" height="800" /></span>
                 <strong>{c.nome}</strong><span>{frase}</span>
               </Link>
             </Surge>
@@ -150,7 +151,7 @@ function Historia() {
   return (
     <section id="experiencia" className="historia">
       <div className="miolo historia-grade">
-        <Surge><img className="retrato" src={foto} alt={historia.foto} loading="lazy" width="840" height="1118" /></Surge>
+        <Surge><img className="retrato" src={foto} srcSet={`${fotoP} 420w, ${foto} 840w`} sizes="(max-width: 700px) 180px, 320px" alt={historia.foto} loading="lazy" width="840" height="1118" /></Surge>
         <Surge>
           <h2>{historia.titulo}</h2>
           <p className="grande">{historia.texto}</p>

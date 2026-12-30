@@ -10,6 +10,8 @@ import Tela from './Tela';
 import { useClaro } from '../lib/tema';
 import escuro from '../assets/pc.webp';
 import clara from '../assets/pc-claro.webp';
+import escuroP from '../assets/pc-600.webp';
+import claraP from '../assets/pc-claro-600.webp';
 
 const TROCA = 8000; // tempo de cada nicho enquanto ninguém escolhe: dá para ver a tela se arrumar e ler
 
@@ -54,23 +56,26 @@ export default function PC() {
     let fora = false;
     const ouve = (alvo: EventTarget, nome: string, fn: (e: any) => void) => { alvo.addEventListener(nome, fn, { passive: true }); limpa.push(() => alvo.removeEventListener(nome, fn)); };
     if (quieto) return undefined;
-    import('../lib/pc3d').then(({ criaPC }) => {
+    Promise.all([import('../lib/pc3d'), import('../lib/qualidade')]).then(async ([{ criaPC }, { nivelInicial, sondaAparelho }]) => {
       pronta('pcBaixou');
       if (fora) return;
-      const p = criaPC(canvas, { cor: NICHOS[0].cor, claro: document.documentElement.dataset.tema === 'claro' });
+      // Todo aparelho recebe o 3D; o nível de detalhe é que muda, e continua se ajustando pelo tempo de cada quadro.
+      const p = criaPC(canvas, { cor: NICHOS[0].cor, claro: document.documentElement.dataset.tema === 'claro', nivel: nivelInicial(sondaAparelho()) });
       p.ligar(false);
       pc.current = p;
       limpa.push(() => { pc.current = null; p.fim(); });
-      const olho = new IntersectionObserver(([e]) => (e.isIntersecting ? p.anda() : p.para()));
-      olho.observe(canvas);
-      limpa.push(() => olho.disconnect());
       ouve(window, 'pointermove', (e: PointerEvent) => e.pointerType === 'mouse' && p.olha(e.clientX / window.innerWidth - 0.5, e.clientY / window.innerHeight - 0.5));
       let y = window.scrollY;
       ouve(window, 'scroll', () => { p.acelera(Math.abs(window.scrollY - y) / 14); y = window.scrollY; });
+      // O primeiro quadro é o mais pesado: os shaders compilam antes, sem travar a página, onde o aparelho permite.
+      await p.prepara().catch(() => p.quadroUnico());
+      if (fora) return;
+      // Só anima com o PC na tela.
+      const olho = new IntersectionObserver(([e]) => (e.isIntersecting ? p.anda() : p.para()));
+      olho.observe(canvas);
+      limpa.push(() => olho.disconnect());
       // Se a placa de vídeo falhar, fica a foto.
       ouve(canvas, 'webglcontextlost', () => { olho.disconnect(); p.para(); setPronto(false); });
-      // O primeiro quadro é o mais pesado: o aparelho prepara a cena inteira nele.
-      p.quadroUnico();
       requestAnimationFrame(() => requestAnimationFrame(() => { if (!fora && !p.renderer.getContext().isContextLost()) setPronto(true); pronta('pcLigou'); }));
     }).catch(() => { pronta('pcBaixou'); pronta('pcLigou'); /* sem WebGL: fica a foto */ });
     return () => { fora = true; limpa.forEach((f) => f()); };
@@ -81,7 +86,7 @@ export default function PC() {
       <div className="pc-cena">
         {/* Tocar no próprio PC também liga e desliga; para o teclado existe o botão logo abaixo. */}
         <div className="pc-tela" onClick={() => setLigado(!ligado)}>
-          <img src={claro ? clara : escuro} alt="" width="1170" height="1170" {...{ fetchpriority: 'high' }} />
+          <img src={claro ? clara : escuro} srcSet={claro ? `${claraP} 600w, ${clara} 1170w` : `${escuroP} 600w, ${escuro} 1170w`} sizes="(max-width: 900px) 92vw, 600px" alt="" width="1170" height="1170" {...{ fetchpriority: 'high' }} />
           <canvas ref={tela} aria-hidden="true" />
         </div>
         <Tela key={qual} cena={cena} textos={nicho} ligada={ligado && aberto} anda={visivel} />

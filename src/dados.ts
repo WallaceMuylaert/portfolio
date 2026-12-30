@@ -2,15 +2,20 @@ import chatAprovacao from './assets/chat-aprovacao.webp';
 import chatCelular from './assets/chat-celular.webp';
 import chatPlanilha from './assets/chat-planilha.webp';
 import fragosori from './assets/fragosori.webp';
+import fragosoriP from './assets/fragosori-640.webp';
 import u2 from './assets/u2-sheet.webp';
+import u2P from './assets/u2-sheet-640.webp';
 import trilha from './assets/trilha.webp';
+import trilhaP from './assets/trilha-640.webp';
 import tributo from './assets/tributo.webp';
+import tributoP from './assets/tributo-640.webp';
 import type { IdPublico, IdTopico, TextoCaso, Textos } from './idiomas/pt';
 
 // Aqui ficam as partes que não mudam com o idioma. Os textos estão em src/idiomas/.
 interface DadosCaso {
   demo?: 'classificador' | 'agente' | 'manutencao';
   imagem?: string;
+  pequena?: string; // a mesma imagem com 640 px, para telas pequenas e para os cartões (srcset)
   telas?: { imagem: string; largura: number; altura: number }[];
   links?: string[];
 }
@@ -22,6 +27,8 @@ export interface Topico { id: string; nome: string; curto?: string; chamada: str
 
 export const NOME = 'Wallace Barbosa';
 export const EMAIL = 'wallacedasilva.barbosa@gmail.com';
+// srcset de uma imagem de caso: o navegador escolhe a menor que fica nítida na tela.
+export const conjunto = (c: { imagem?: string; pequena?: string }) => (c.pequena ? `${c.pequena} 640w, ${c.imagem} 1280w` : undefined);
 export const zap = (texto: string) => `https://wa.me/5521994152560?text=${encodeURIComponent(texto)}`;
 
 // Casos por assunto, na mesma ordem dos textos. "demo" mostra algo para mexer ali mesmo na página.
@@ -38,11 +45,11 @@ const TOPICOS: [IdTopico, DadosCaso[]][] = [
     { demo: 'classificador' },
   ]],
   ['manutencao', [{ demo: 'manutencao' }]],
-  ['ferramentas', [{ imagem: u2, links: ['https://wallacemuylaert.github.io/u2-sheet/', 'https://github.com/WallaceMuylaert/u2-sheet'] }]],
-  ['educacao', [{ imagem: trilha, links: ['/trilha/'] }, { links: ['https://myteacherapp.com.br/'] }]],
+  ['ferramentas', [{ imagem: u2, pequena: u2P, links: ['https://wallacemuylaert.github.io/u2-sheet/', 'https://github.com/WallaceMuylaert/u2-sheet'] }]],
+  ['educacao', [{ imagem: trilha, pequena: trilhaP, links: ['/trilha/'] }, { links: ['https://myteacherapp.com.br/'] }]],
   ['gestao', [{}]],
-  ['juridico', [{ imagem: fragosori, links: ['https://fragosori.com.br/'] }]],
-  ['diversao', [{ imagem: tributo, links: ['/tributo/'] }]],
+  ['juridico', [{ imagem: fragosori, pequena: fragosoriP, links: ['https://fragosori.com.br/'] }]],
+  ['diversao', [{ imagem: tributo, pequena: tributoP, links: ['/tributo/'] }]],
 ];
 
 export const PUBLICOS: IdPublico[] = ['escritorios', 'escolas', 'clinicas', 'restaurantes'];

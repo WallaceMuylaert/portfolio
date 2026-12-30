@@ -5,7 +5,7 @@ import Agenda from '../components/Agenda';
 import Calculadora from '../components/Calculadora';
 import Depoimento from '../components/Depoimento';
 import { Contato, Flutuantes, Surge, Topo } from '../components/Casca';
-import { CASO_DO_PUBLICO, NICHOS, topicos, zap } from '../dados';
+import { CASO_DO_PUBLICO, NICHOS, conjunto, topicos, zap } from '../dados';
 import { useIdioma } from '../idiomas';
 import type { IdPublico } from '../idiomas/pt';
 import { useCabeca } from '../lib/cabeca';
@@ -71,7 +71,7 @@ export default function Publico({ id }: { id: IdPublico }) {
               <h2>{t.areas.caso}</h2>
               <h3>{caso.nome}{caso.selo && <span className="selo">{caso.selo}</span>}</h3>
               <p className="grande">{caso.feito}</p>
-              {caso.imagem && <div className="tela"><img src={caso.imagem} alt={caso.alt} loading="lazy" width="1280" height="800" /></div>}
+              {caso.imagem && <div className="tela"><img src={caso.imagem} srcSet={conjunto(caso)} sizes="(max-width: 900px) 92vw, 720px" alt={caso.alt} loading="lazy" width="1280" height="800" /></div>}
               {caso.depoimento && <Depoimento {...caso.depoimento} />}
               <Link className="sol-link" to={para(`/casos#${topico}`)}>{t.areas.ver} <ArrowRight size={18} aria-hidden /></Link>
             </Surge>

@@ -7,7 +7,7 @@ import Depoimento from '../components/Depoimento';
 import Cuidado from '../components/Cuidado';
 import perto from '../assets/pc-perto.webp';
 import pertoClaro from '../assets/pc-perto-claro.webp';
-import { topicos, type Caso as TipoCaso, type Topico } from '../dados';
+import { conjunto, topicos, type Caso as TipoCaso, type Topico } from '../dados';
 import { useIdioma } from '../idiomas';
 import { useCabeca } from '../lib/cabeca';
 import { useRolagem } from '../lib/rolagem';
@@ -39,7 +39,7 @@ function Caso({ caso }: { caso: TipoCaso }) {
           </p>
         )}
       </div>
-      {caso.imagem && <div className="tela"><img src={caso.imagem} alt={caso.alt} loading="lazy" width="1280" height="800" /></div>}
+      {caso.imagem && <div className="tela"><img src={caso.imagem} srcSet={conjunto(caso)} sizes="(max-width: 900px) 92vw, 720px" alt={caso.alt} loading="lazy" width="1280" height="800" /></div>}
       {Demo && <Demo />}
       {caso.telas && (
         <div className="telas">

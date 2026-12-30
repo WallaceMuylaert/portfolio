@@ -208,7 +208,7 @@ main > .caminho { background: var(--sup); }
 @media (max-width: 760px) {
   .sol-item, .passos { grid-template-columns: 1fr; }
   .passos { gap: 30px; } .passos::before, .passos::after { display: none; }
-  .passo li { display: grid; grid-template-columns: 52px 1fr; column-gap: 14px; } .passo b { grid-row: span 2; } .passo h3 { align-self: end; }
+  li.passo { display: grid; grid-template-columns: 52px 1fr; column-gap: 14px; } .passo b { grid-row: span 2; } .passo h3 { align-self: end; }
 }
 
 /* Casos na página inicial */
