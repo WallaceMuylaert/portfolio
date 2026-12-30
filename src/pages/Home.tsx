@@ -144,24 +144,9 @@ function CasosResumo() {
   );
 }
 
-// "Jai su" (ใจสู้) é usado sozinho, como expressão do muay thai: jai é coração, su é lutar.
-function Garra() {
-  const { garra } = useIdioma().t;
-  return (
-    <section id="garra" className="garra">
-      <div className="miolo">
-        <Surge>
-          <p className="tailandes" lang="th">ใจสู้</p>
-          <h2>{garra.titulo}</h2>
-          <p className="grande"><b>Jai su</b>{garra.texto}</p>
-        </Surge>
-      </div>
-    </section>
-  );
-}
-
+// "Jai su" (ใจสู้) é usado sozinho, como expressão do muay thai: jai é coração, su é lutar. Fecha a história, em vez de ter uma seção só dele.
 function Historia() {
-  const { historia } = useIdioma().t;
+  const { historia, garra } = useIdioma().t;
   return (
     <section id="experiencia" className="historia">
       <div className="miolo historia-grade">
@@ -169,6 +154,10 @@ function Historia() {
         <Surge>
           <h2>{historia.titulo}</h2>
           <p className="grande">{historia.texto}</p>
+          <div className="garra">
+            <span className="tailandes" lang="th" aria-hidden="true">ใจสู้</span>
+            <div><h3>{garra.titulo}</h3><p><b>Jai su</b>{garra.texto}</p></div>
+          </div>
           <details className="curriculo">
             <summary>{historia.curriculo}<Plus size={22} aria-hidden /></summary>
             <div className="historia-partes">
@@ -233,7 +222,6 @@ export default function Home() {
         <Solucoes />
         <IaNaPratica />
         <CasosResumo />
-        <Garra />
         <Historia />
         <Duvidas />
         <Caminho />
