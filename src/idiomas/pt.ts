@@ -219,10 +219,10 @@ const pt = {
     ],
   },
   resumo: {
-    texto: 'Separei por assunto. Em alguns você pode mexer ali mesmo.',
-    planilha: 'Uma planilha completa que abre dentro de qualquer site.',
-    trilha: 'Um jogo para estudar para concurso, cada um no seu ritmo.',
-    todos: 'Abrir todos os casos',
+    texto: 'Todos os projetos, um embaixo do outro. Os que têm demonstração você testa na página de cada caso.',
+    voz: 'Palavra de cliente',
+    testar: 'Dá para testar na página do caso',
+    todos: 'Ver os casos com detalhes e demonstrações',
   },
   garra: {
     titulo: 'Eu fico até resolver.',

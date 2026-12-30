@@ -1,0 +1,23 @@
+{
+  "id": "/trilha/",
+  "name": "Trilha PGE-RJ",
+  "short_name": "Trilha",
+  "description": "Estude para o concurso da PGE-RJ como em um jogo: capítulos de 5 minutos, desafios e chefões, no seu ritmo.",
+  "lang": "pt-BR",
+  "start_url": "/trilha/#hoje",
+  "scope": "/trilha/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a4270",
+  "theme_color": "#0a4270",
+  "categories": ["education", "games"],
+  "icons": [
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icone-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Estudar hoje", "url": "/trilha/#hoje", "icons": [{ "src": "icone-192.png", "sizes": "192x192" }] },
+    { "name": "Revisão", "url": "/trilha/#revisao", "icons": [{ "src": "icone-192.png", "sizes": "192x192" }] }
+  ]
+}

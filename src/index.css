@@ -212,16 +212,35 @@ main > .caminho { background: var(--sup); }
   li.passo { display: grid; grid-template-columns: 52px 1fr; column-gap: 14px; } .passo b { grid-row: span 2; } .passo h3 { align-self: end; }
 }
 
-/* Casos na página inicial */
+/* Casos na página inicial: todos à mostra, o depoimento abre a lista */
 .resumo-topo p { margin-top: 12px; }
-.vitrine { display: grid; grid-template-columns: 1fr 1fr; gap: 56px 48px; margin: 56px 0 80px; }
-.vitrine-item { display: grid; gap: 8px; text-decoration: none; }
-.vitrine-item strong { font: 700 1.4rem var(--titulo); margin-top: 18px; }
+.resumo .assunto { font-weight: 600; color: var(--luz-texto); font-size: .95rem; }
+.resumo h3 { font-size: 1.4rem; }
+.resumo h3 + p, .resumo .assunto + h3 { margin-top: 8px; }
+.resumo h3 + p, .mais-casos .testar { color: var(--tinta-2); line-height: 1.65; }
+/* o link do título cobre o cartão inteiro, sem repetir o mesmo link para o leitor de tela */
+.cartao-link { text-decoration: none; }
+.cartao-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.voz, .vitrine-item, .mais-casos li { position: relative; border-radius: var(--raio); }
+.voz { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(28px, 4vw, 56px); align-items: center; margin-top: 56px; padding: clamp(20px, 3vw, 36px); background: var(--sup); border: 1px solid var(--linha); }
+.voz figure { margin: 14px 0 26px; padding-left: 22px; border-left: 4px solid var(--luz-texto); }
+.voz blockquote { margin: 0; font: 600 clamp(1.15rem, 1.8vw, 1.4rem)/1.5 var(--titulo); text-wrap: pretty; }
+.voz blockquote::before { content: "“"; } .voz blockquote::after { content: "”"; }
+.voz figcaption { display: grid; margin-top: 14px; color: var(--tinta-2); } .voz figcaption b { color: var(--tinta); }
+.vitrine { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px 36px; margin: 64px 0 0; }
+.vitrine-item .tela { margin-bottom: 18px; }
+.mais-casos { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 20px; margin: 64px 0 56px; }
+.mais-casos li { padding: 24px; background: var(--sup); border: 1px solid var(--linha); transition: border-color .2s; }
+.mais-casos li:hover, .voz:hover { border-color: var(--luz-texto); }
+.mais-casos .selo { margin-left: 10px; font-size: .8rem; }
+.mais-casos .testar { display: flex; align-items: center; gap: 6px; margin-top: 14px; font-weight: 600; color: var(--tinta); }
 .tela { display: block; border-radius: 14px; overflow: hidden; border: 1px solid var(--linha); background: var(--sup); aspect-ratio: 16 / 10; }
 .tela img { width: 100%; height: 100%; object-fit: cover; object-position: 0 0; transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
-.vitrine-item:hover img { transform: scale(1.04); }
+.vitrine-item:hover img, .voz:hover img { transform: scale(1.04); }
+@media (max-width: 1100px) { .vitrine { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) {
-  .vitrine { grid-template-columns: 1fr; }
+  .vitrine, .voz { grid-template-columns: 1fr; }
+  .voz .tela { order: 2; } /* no celular, o depoimento vem antes da imagem */
 }
 
 /* IA na página inicial */
@@ -562,7 +581,7 @@ main > .ia { background: var(--sup); }
   .casos-lista > .caso + .caso { padding-top: 72px; }
   .demo { padding: clamp(20px, 2.6vw, 34px); margin-top: 36px; }
   .mensagem-texto { font-size: clamp(1.35rem, 2vw, 1.7rem); }
-  .vitrine { margin: 40px 0 56px; }
+  .vitrine { margin-top: 44px; } .mais-casos { margin: 44px 0 40px; } .voz { margin-top: 40px; }
   .rodape { margin-top: 72px; }
 }
 

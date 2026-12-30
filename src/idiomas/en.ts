@@ -194,10 +194,10 @@ const en: Textos = {
     ],
   },
   resumo: {
-    texto: 'Sorted by subject. Some of them you can try right there.',
-    planilha: 'A complete spreadsheet that opens inside any website.',
-    trilha: 'A game to study for a public service exam, each at their own pace.',
-    todos: 'Open all case studies',
+    texto: 'Every project, one after another. The ones with a demo you can try on each case page.',
+    voz: 'In a client’s words',
+    testar: 'You can try it on the case page',
+    todos: 'See the cases with details and demos',
   },
   garra: {
     titulo: 'I stay until it’s solved.',

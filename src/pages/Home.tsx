@@ -117,11 +117,16 @@ function Caminho() {
   );
 }
 
+// Todos os casos na página inicial, inteiros. O que tem depoimento de cliente abre a lista, em destaque.
 function CasosResumo() {
   const { t, para } = useIdioma();
-  const lista = topicos(t);
-  const u2 = lista.find((x) => x.id === 'ferramentas')!.casos[0];
-  const trilha = lista.find((x) => x.id === 'educacao')!.casos[0];
+  const lista = topicos(t).flatMap((tp) => tp.casos.map((c) => ({ ...c, topico: tp.id, assunto: tp.curto ?? tp.nome })));
+  const comVoz = lista.filter((c) => c.depoimento);
+  const comTela = lista.filter((c) => !c.depoimento && c.imagem);
+  const outros = lista.filter((c) => !c.depoimento && !c.imagem);
+  const imagem = (c: (typeof lista)[number], sizes: string) => (
+    <span className="tela"><img src={c.imagem} srcSet={conjunto(c)} sizes={sizes} alt={c.alt} loading="lazy" width="1280" height="800" /></span>
+  );
   return (
     <section id="projetos" className="resumo">
       <div className="miolo">
@@ -129,16 +134,40 @@ function CasosResumo() {
           <h2>{t.casos.titulo}</h2>
           <p>{t.resumo.texto}</p>
         </Surge>
+        {comVoz.map((c) => (
+          <Surge key={c.nome} className="voz">
+            {c.imagem && imagem(c, '(max-width: 900px) 92vw, 520px')}
+            <div className="voz-texto">
+              <p className="assunto">{t.resumo.voz}</p>
+              <figure>
+                <blockquote>{c.depoimento!.texto}</blockquote>
+                <figcaption><b>{c.depoimento!.nome}</b>{c.depoimento!.papel}</figcaption>
+              </figure>
+              <h3><Link className="cartao-link" to={para(`/casos#${c.topico}`)}>{c.nome}</Link></h3>
+              <p>{c.feito}</p>
+            </div>
+          </Surge>
+        ))}
         <div className="vitrine">
-          {([[u2, 'ferramentas', t.resumo.planilha], [trilha, 'educacao', t.resumo.trilha]] as const).map(([c, id, frase]) => (
-            <Surge key={c.nome}>
-              <Link to={para(`/casos#${id}`)} className="vitrine-item">
-                <span className="tela"><img src={c.imagem} srcSet={conjunto(c)} sizes="(max-width: 900px) 92vw, 560px" alt={c.alt} loading="lazy" width="1280" height="800" /></span>
-                <strong>{c.nome}</strong><span>{frase}</span>
-              </Link>
+          {comTela.map((c) => (
+            <Surge key={c.nome} className="vitrine-item">
+              {imagem(c, '(max-width: 760px) 92vw, (max-width: 1100px) 46vw, 360px')}
+              <p className="assunto">{c.assunto}</p>
+              <h3><Link className="cartao-link" to={para(`/casos#${c.topico}`)}>{c.nome}</Link></h3>
+              <p>{c.feito}</p>
             </Surge>
           ))}
         </div>
+        <ul className="mais-casos">
+          {outros.map((c) => (
+            <Surge key={c.nome} como="li">
+              <p className="assunto">{c.assunto}</p>
+              <h3><Link className="cartao-link" to={para(`/casos#${c.topico}`)}>{c.nome}</Link>{c.selo && <span className="selo">{c.selo}</span>}</h3>
+              <p>{c.feito}</p>
+              {c.demo && <p className="testar">{t.resumo.testar} <ArrowRight size={17} aria-hidden /></p>}
+            </Surge>
+          ))}
+        </ul>
         <Link className="btn luz" to={para('/casos')}>{t.resumo.todos}</Link>
       </div>
     </section>
