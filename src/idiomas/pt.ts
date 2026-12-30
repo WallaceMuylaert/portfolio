@@ -384,7 +384,7 @@ const pt = {
       nome: 'Jurídico',
       chamada: 'Confiança já na primeira visita',
       casos: [{
-        nome: 'Fragosori',
+        nome: 'Fragoso Restructuring & Insolvency',
         alt: 'Página inicial do escritório Fragoso, com o título Reestruturação Empresarial ao lado de um prédio em cinza claro',
         dor: 'Um escritório que cuida de casos complexos precisa transmitir segurança antes da primeira conversa.',
         feito: 'O site de um escritório de advocacia especializado em reestruturação empresarial, com visual sóbrio e informação direta.',
