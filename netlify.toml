@@ -58,6 +58,51 @@
   to = "/es/casos.html"
   status = 200
 
+[[redirects]]
+  from = "/para-escolas"
+  to = "/para-escolas.html"
+  status = 200
+
+[[redirects]]
+  from = "/en/para-escolas"
+  to = "/en/para-escolas.html"
+  status = 200
+
+[[redirects]]
+  from = "/es/para-escolas"
+  to = "/es/para-escolas.html"
+  status = 200
+
+[[redirects]]
+  from = "/para-clinicas"
+  to = "/para-clinicas.html"
+  status = 200
+
+[[redirects]]
+  from = "/en/para-clinicas"
+  to = "/en/para-clinicas.html"
+  status = 200
+
+[[redirects]]
+  from = "/es/para-clinicas"
+  to = "/es/para-clinicas.html"
+  status = 200
+
+[[redirects]]
+  from = "/para-escritorios"
+  to = "/para-escritorios.html"
+  status = 200
+
+[[redirects]]
+  from = "/en/para-escritorios"
+  to = "/en/para-escritorios.html"
+  status = 200
+
+[[redirects]]
+  from = "/es/para-escritorios"
+  to = "/es/para-escritorios.html"
+  status = 200
+
 # Redirect all routes to index.html for client-side routing
 [[redirects]]
   from = "/*"

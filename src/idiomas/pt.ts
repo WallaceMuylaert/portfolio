@@ -11,13 +11,21 @@ export interface TextoCaso {
 }
 export type IdTopico = 'ia' | 'manutencao' | 'ferramentas' | 'educacao' | 'gestao' | 'juridico' | 'diversao';
 export interface TextoTopico { nome: string; curto?: string; chamada: string; texto?: string; casos: TextoCaso[] }
+// Páginas por público: /para-escolas, /para-clinicas e /para-escritorios.
+export type IdPublico = 'escolas' | 'clinicas' | 'escritorios';
+export interface TextoPublico {
+  nome: string; resumo: string; seoTitulo: string; seoDescricao: string; titulo: string; texto: string;
+  itens: { dor: string; feito: string }[];
+  mock: { marca: string; titulo: string; texto: string; botao: string; pontos: string[] };
+  landing: string; zap: string;
+}
 export interface Marco { quando?: string; onde: string; papel: string; texto?: string }
 
 const pt = {
   // Título e descrição que aparecem no Google e ao compartilhar o link.
   seo: {
     titulo: 'Wallace Barbosa | Analista de Sistemas & IA',
-    descricao: 'Wallace Barbosa, analista de sistemas no Rio de Janeiro. Crio sistemas sob medida, facilito rotinas com inteligência artificial e dou mentoria em tecnologia.',
+    descricao: 'Wallace Barbosa, analista de sistemas no Rio de Janeiro. Crio sistemas e landing pages sob medida, facilito rotinas com IA e dou mentoria em tecnologia.',
     casosTitulo: 'Casos de sucesso em sistemas e IA | Wallace Barbosa',
     casosDescricao: 'Veja na prática projetos de Wallace Barbosa: assistente de IA, classificador de textos, planilha para sites, gestão escolar e manutenção de sistemas.',
     abrindo: 'Ligando o site',
@@ -45,7 +53,7 @@ const pt = {
     tarde: 'Boa tarde!',
     noite: 'Boa noite!',
     titulo: ['Seu trabalho', 'pode ser', 'mais leve.'],
-    texto: 'Crio sistemas, facilito a sua rotina e dou mentoria para o seu sistema aproveitar as novas tecnologias.',
+    texto: 'Crio sistemas e landing pages, facilito a sua rotina e dou mentoria para o seu sistema aproveitar as novas tecnologias.',
     zap: 'Conversar no WhatsApp',
     casos: 'Ver o que já fiz',
   },
@@ -57,6 +65,12 @@ const pt = {
     escolha: 'Pode mexer: escolha a cor ou desligue o PC',
     escolheu: 'Ficou com a sua cara!',
     apagado: 'PC desligado. Ligue quando quiser.',
+    tela: {
+      colunas: ['Vendas', 'Agenda', 'Pagamentos'],
+      mensagens: ['Qual o preço?', 'Tem horário?', 'Segunda via', 'Orçamento', 'Remarcar', 'Já paguei'],
+      bagunca: 'Mensagens misturadas',
+      pronto: 'Tudo no lugar',
+    },
   },
   cenas: {
     titulo: 'Alguma destas cenas é a sua?',
@@ -106,6 +120,13 @@ const pt = {
         zap: 'Olá, Wallace! Quero conversar sobre criar um sistema para o meu negócio.',
       },
       {
+        titulo: 'Crio a sua landing page',
+        texto: 'Uma página só, com um objetivo: a pessoa entende o que você faz e chama você. Abre rápido no celular e pode ser encontrada no Google.',
+        exemplo: 'Exemplo: quem viu o seu anúncio toca em um botão e já cai no seu WhatsApp.',
+        chamada: 'Quero uma landing page',
+        zap: 'Olá, Wallace! Quero uma landing page para divulgar o meu trabalho.',
+      },
+      {
         titulo: 'Facilito a sua rotina com IA',
         texto: 'A inteligência artificial lê, resume, separa por assunto e prepara documentos. Você confere e decide.',
         exemplo: 'Exemplo: cem mensagens separadas por assunto antes do seu café.',
@@ -128,6 +149,89 @@ const pt = {
       },
     ],
   },
+  calculadora: {
+    titulo: 'Quanto tempo a tarefa repetida leva?',
+    texto: 'Pense naquela tarefa que você faz sempre do mesmo jeito.',
+    horas: 'Horas por semana, por pessoa',
+    pessoas: 'Pessoas que fazem isso',
+    menos: 'Menos uma pessoa',
+    mais: 'Mais uma pessoa',
+    total: 'horas por ano',
+    dias: 'São {dias} dias de trabalho.',
+    pontos: 'Cada ponto é um dia de trabalho de uma pessoa no ano. Os acesos vão para a tarefa repetida.',
+    estimativa: 'É uma estimativa: conta 48 semanas por ano e dias de 8 horas.',
+    depois: 'Quanto dá para economizar, o prazo e o valor eu vejo com você na conversa.',
+    chamada: 'Quero diminuir esse número',
+    zap: 'Olá, Wallace! Usei a calculadora do seu site. Tarefa repetida: {horas} h por semana, pessoas: {pessoas}, cerca de {total} horas por ano. Dá para melhorar?',
+  },
+  agenda: {
+    chamada: 'Agendar conversa',
+    titulo: 'Escolha um horário para a gente conversar',
+    texto: 'Você monta o pedido aqui e ele chega pronto no meu WhatsApp.',
+    assunto: 'Sobre o quê?',
+    assuntos: ['Sistema', 'Landing page', 'IA na rotina', 'Mentoria', 'Manutenção', 'Ainda não sei'],
+    dia: 'Que dia?',
+    hora: 'Que horas?',
+    fuso: 'Horário de Brasília',
+    nome: 'Seu nome (se quiser)',
+    falta: 'Escolha o dia e o horário',
+    enviar: 'Pedir este horário no WhatsApp',
+    quando: '{dia}, às {hora}',
+    aviso: 'O horário só fica marcado depois que eu confirmar no WhatsApp.',
+    zap: 'Olá, Wallace! Podemos conversar {quando} (horário de Brasília)? Assunto: {assunto}.',
+    sou: ' Meu nome é {nome}.',
+  },
+  areas: { titulo: 'Feito para a sua área', texto: 'Separei o que mais ajuda em cada uma.', dores: 'O que costuma pesar', pagina: 'A sua landing page pode ser assim', exemplo: 'Exemplo ilustrativo', caso: 'Um projeto meu nessa área', ver: 'Ver nos casos de sucesso' },
+  publicos: {
+    escolas: {
+      nome: 'Escolas e cursos',
+      resumo: 'Matrículas, turmas, frequência e pagamentos.',
+      seoTitulo: 'Sistemas e landing pages para escolas | Wallace Barbosa',
+      seoDescricao: 'Sistema para turmas, frequência e pagamentos, e landing page de matrículas para escolas, cursos e professores. Converse com Wallace Barbosa.',
+      titulo: 'Mais tempo para ensinar, menos papelada',
+      texto: 'Crio sistemas e landing pages para escolas, cursos e professores particulares.',
+      itens: [
+        { dor: 'A turma está no caderno, o pagamento em outro e a frequência na planilha.', feito: 'Um sistema junta tudo, e cada pessoa vê só o que precisa.' },
+        { dor: 'Os pais perguntam preço, horário e vaga pelo WhatsApp o dia todo.', feito: 'Uma landing page responde o básico, e um assistente prepara as respostas que se repetem.' },
+        { dor: 'Você só descobre que alguém não pagou no fim do mês.', feito: 'O sistema mostra o que venceu e deixa o lembrete pronto para você enviar.' },
+      ],
+      mock: { marca: 'Curso Horizonte', titulo: 'Matrículas abertas', texto: 'Turmas pequenas, de manhã e à noite.', botao: 'Quero uma vaga', pontos: ['Turmas e horários', 'Como funciona', 'Onde fica'] },
+      landing: 'Turmas, horários e um botão que leva a família direto para o seu WhatsApp. Boa para a época de matrícula e para quem veio de um anúncio.',
+      zap: 'Olá, Wallace! Tenho uma escola ou curso e queria conversar.',
+    },
+    clinicas: {
+      nome: 'Clínicas e consultórios',
+      resumo: 'Agenda, faltas, atendimento e cadastro.',
+      seoTitulo: 'Sistemas e landing pages para clínicas | Wallace Barbosa',
+      seoDescricao: 'Sistema de agenda e cadastro, e landing page para clínicas, consultórios e profissionais da saúde. Converse com Wallace Barbosa.',
+      titulo: 'A recepção respira, o paciente é bem atendido',
+      texto: 'Crio sistemas e landing pages para clínicas, consultórios e profissionais da saúde.',
+      itens: [
+        { dor: 'O telefone toca sem parar só para marcar e desmarcar.', feito: 'O paciente pede o horário pela página, e a recepção confirma.' },
+        { dor: 'O paciente esquece a consulta e o horário fica vazio.', feito: 'O sistema separa quem precisa de lembrete e deixa a mensagem pronta.' },
+        { dor: 'O cadastro é escrito no papel e depois digitado de novo.', feito: 'A informação entra uma vez só, com senha para cada pessoa da equipe.' },
+      ],
+      mock: { marca: 'Clínica Vila Azul', titulo: 'Cuidado perto de você', texto: 'Consultas de segunda a sexta.', botao: 'Pedir um horário', pontos: ['Especialidades', 'Equipe', 'Como chegar'] },
+      landing: 'Especialidades, equipe, endereço e um botão para pedir horário. Informação clara, sem prometer resultado de tratamento.',
+      zap: 'Olá, Wallace! Tenho uma clínica ou consultório e queria conversar.',
+    },
+    escritorios: {
+      nome: 'Escritórios de advocacia',
+      resumo: 'Prazos, documentos e primeiro contato.',
+      seoTitulo: 'Sistemas e landing pages para advocacia | Wallace Barbosa',
+      seoDescricao: 'IA para organizar documentos e prazos, sistemas e landing page sóbria para escritórios de advocacia, com quem vive a rotina jurídica. Wallace Barbosa.',
+      titulo: 'Menos tempo procurando, mais tempo advogando',
+      texto: 'Trabalho com sistemas e inteligência artificial na rotina jurídica do setor público. Crio também para escritórios.',
+      itens: [
+        { dor: 'Alguém lê tudo o que chega só para saber para quem encaminhar.', feito: 'A IA separa por assunto, e uma pessoa confere o que ficou em dúvida.' },
+        { dor: 'O prazo depende da memória ou de uma planilha.', feito: 'Um painel mostra o que vence primeiro e quem está cuidando.' },
+        { dor: 'O cliente liga só para saber como está o caso.', feito: 'O sistema prepara um resumo simples, e você revisa antes de enviar.' },
+      ],
+      mock: { marca: 'Prado Advocacia', titulo: 'Direito empresarial, com clareza', texto: 'Conheça as áreas de atuação.', botao: 'Falar com o escritório', pontos: ['Áreas de atuação', 'Equipe', 'Contato'] },
+      landing: 'Áreas de atuação, equipe e contato, com texto informativo e sóbrio, pensado nas regras de publicidade da OAB.',
+      zap: 'Olá, Wallace! Tenho um escritório de advocacia e queria conversar.',
+    },
+  } as Record<IdPublico, TextoPublico>,
   passos: {
     titulo: 'Da conversa ao sistema pronto',
     itens: [

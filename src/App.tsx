@@ -2,10 +2,12 @@ import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Routes, Route, useParams } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import Home from './pages/Home';
+import { PUBLICOS } from './dados';
 import { paginaMontou, useAberto } from './lib/carga';
 
 const buscaCasos = () => import('./pages/Casos');
 const Casos = lazy(buscaCasos);
+const Publico = lazy(() => import('./pages/Publico'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 
 // /en e /es são os outros idiomas; qualquer outro endereço volta ao início.
@@ -33,6 +35,7 @@ export default function App() {
             <Route path="/casos" element={<Casos />} />
             <Route path="/en/casos" element={<Casos />} />
             <Route path="/es/casos" element={<Casos />} />
+            {['', '/en', '/es'].flatMap((l) => PUBLICOS.map((p) => <Route key={l + p} path={`${l}/para-${p}`} element={<Publico key={p} id={p} />} />))}
             <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

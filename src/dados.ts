@@ -4,7 +4,7 @@ import chatPlanilha from './assets/chat-planilha.webp';
 import u2 from './assets/u2-sheet.webp';
 import trilha from './assets/trilha.webp';
 import tributo from './assets/tributo.webp';
-import type { IdTopico, TextoCaso, Textos } from './idiomas/pt';
+import type { IdPublico, IdTopico, TextoCaso, Textos } from './idiomas/pt';
 
 // Aqui ficam as partes que não mudam com o idioma. Os textos estão em src/idiomas/.
 interface DadosCaso {
@@ -43,6 +43,10 @@ const TOPICOS: [IdTopico, DadosCaso[]][] = [
   ['juridico', [{ links: ['https://fragosori.com.br/'] }]],
   ['diversao', [{ imagem: tributo, links: ['/tributo/'] }]],
 ];
+
+export const PUBLICOS: IdPublico[] = ['escolas', 'clinicas', 'escritorios'];
+// Caso que aparece na página de cada público: assunto e posição dentro dele.
+export const CASO_DO_PUBLICO: Record<IdPublico, [IdTopico, number]> = { escolas: ['educacao', 1], clinicas: ['gestao', 0], escritorios: ['juridico', 0] };
 
 export const topicos = (t: Textos): Topico[] => TOPICOS.map(([id, casos]) => ({
   id,

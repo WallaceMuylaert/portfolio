@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
 import { ArrowRight, MessageCircle, Plus } from 'lucide-react';
 import foto from '../assets/wallace.webp';
+import Agenda from '../components/Agenda';
 import Agente from '../components/Agente';
+import Calculadora from '../components/Calculadora';
 import PC from '../components/PC';
 import { useAberto } from '../lib/carga';
 import { Contato, Flutuantes, Surge, Topo } from '../components/Casca';
-import { NOME, topicos, zap } from '../dados';
+import { NOME, PUBLICOS, topicos, zap } from '../dados';
 import { useIdioma } from '../idiomas';
 import type { Textos } from '../idiomas/pt';
 import { useCabeca } from '../lib/cabeca';
@@ -192,6 +194,25 @@ function Solucoes() {
   );
 }
 
+// Uma página para cada público, com o que mais ajuda em cada área.
+function Areas() {
+  const { t, para } = useIdioma();
+  return (
+    <section id="areas" className="areas">
+      <div className="miolo">
+        <Surge className="resumo-topo"><h2>{t.areas.titulo}</h2><p>{t.areas.texto}</p></Surge>
+        <ul className="indice">
+          {PUBLICOS.map((id) => (
+            <li key={id}>
+              <Link to={para(`/para-${id}`)}><strong>{t.publicos[id].nome}</strong><span>{t.publicos[id].resumo}</span><ArrowRight size={22} aria-hidden /></Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 function CasosResumo() {
   const { t, para } = useIdioma();
   const lista = topicos(t);
@@ -311,12 +332,15 @@ export default function Home() {
       <main id="conteudo">
         <Entrada />
         <Cenas />
+        <Calculadora />
         <IaNaPratica />
         <Solucoes />
+        <Areas />
         <CasosResumo />
         <Garra />
         <Historia />
         <Duvidas />
+        <Agenda />
         <Contato />
       </main>
       <Flutuantes />

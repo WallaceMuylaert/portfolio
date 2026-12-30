@@ -4,6 +4,7 @@ import { Power } from 'lucide-react';
 import { useIdioma } from '../idiomas';
 import { pronta, useAberto } from '../lib/carga';
 import type { PC3D } from '../lib/pc3d';
+import Tela from './Tela';
 import { useClaro } from '../lib/tema';
 import escuro from '../assets/pc.webp';
 import clara from '../assets/pc-claro.webp';
@@ -74,10 +75,13 @@ export default function PC() {
 
   return (
     <div ref={caixa} className={`pc${pronto ? ' pronto' : ''}${ligado ? '' : ' desligado'}`}>
-      {/* Tocar no próprio PC também liga e desliga; para o teclado existe o botão logo abaixo. */}
-      <div className="pc-tela" onClick={() => setLigado(!ligado)}>
-        <img src={claro ? clara : escuro} alt="" width="1170" height="1170" {...{ fetchpriority: 'high' }} />
-        <canvas ref={tela} aria-hidden="true" />
+      <div className="pc-cena">
+        {/* Tocar no próprio PC também liga e desliga; para o teclado existe o botão logo abaixo. */}
+        <div className="pc-tela" onClick={() => setLigado(!ligado)}>
+          <img src={claro ? clara : escuro} alt="" width="1170" height="1170" {...{ fetchpriority: 'high' }} />
+          <canvas ref={tela} aria-hidden="true" />
+        </div>
+        <Tela ligada={ligado && aberto} anda={visivel} />
       </div>
       <div className="pc-painel">
         <p aria-live="polite">{!ligado ? t.apagado : escolheu ? t.escolheu : t.escolha}</p>

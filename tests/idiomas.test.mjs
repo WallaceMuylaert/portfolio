@@ -14,9 +14,10 @@ test('inglês e espanhol têm as mesmas partes do português', () => {
 });
 
 test('títulos e descrições cabem no resultado do Google', () => {
-  for (const { seo } of [pt, en, es]) {
-    for (const t of [seo.titulo, seo.casosTitulo]) assert.ok(t.length <= 60, `${t.length}: ${t}`);
-    for (const d of [seo.descricao, seo.casosDescricao]) assert.ok(d.length >= 110 && d.length <= 170, `${d.length}: ${d}`);
+  for (const { seo, publicos } of [pt, en, es]) {
+    const p = Object.values(publicos);
+    for (const t of [seo.titulo, seo.casosTitulo, ...p.map((x) => x.seoTitulo)]) assert.ok(t.length <= 60, `${t.length}: ${t}`);
+    for (const d of [seo.descricao, seo.casosDescricao, ...p.map((x) => x.seoDescricao)]) assert.ok(d.length >= 110 && d.length <= 170, `${d.length}: ${d}`);
   }
 });
 
