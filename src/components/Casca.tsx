@@ -1,16 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useScroll, type HTMLMotionProps } from 'framer-motion';
 import { Menu, MessageCircle, Moon, Sun, X } from 'lucide-react';
 import CookieBanner from './CookieBanner';
 import Idiomas from './Idiomas';
-import { EMAIL, NOME, zap } from '../dados';
+import { EMAIL, NOME, PUBLICOS, zap } from '../dados';
 import { useIdioma } from '../idiomas';
 import { mudaTema, useClaro } from '../lib/tema';
 
 const LINKS = [
-  ['/#ia-na-pratica', 'ia'],
   ['/#solucoes', 'ajudar'],
+  ['/#ia-na-pratica', 'ia'],
   ['/casos', 'casos'],
   ['/#experiencia', 'historia'],
 ] as const;
@@ -73,9 +73,10 @@ export function Surge({ children, atraso = 0, ...resto }: HTMLMotionProps<'div'>
   );
 }
 
-// Fecha as duas páginas com o mesmo convite.
-export function Contato() {
-  const { t } = useIdioma();
+// Fecha todas as páginas com o mesmo convite. Na inicial recebe o pedido de horário, que abre ao tocar no botão.
+export function Contato({ children }: { children?: ReactNode }) {
+  const { t, para } = useIdioma();
+  const [agendando, setAgendando] = useState(false);
   return (
     <section id="contato" className="contato">
       <div className="miolo">
@@ -86,11 +87,17 @@ export function Contato() {
             <a className="btn luz" href={zap(t.zap)} target="_blank" rel="noopener noreferrer">
               <MessageCircle size={20} aria-hidden /> {t.contato.zap}
             </a>
+            {children && <button type="button" className="btn vazado" aria-expanded={agendando} aria-controls="agendar" onClick={() => setAgendando(!agendando)}>{t.agenda.chamada}</button>}
             <a className="btn vazado" href={`mailto:${EMAIL}`}>{t.contato.email}</a>
           </div>
         </Surge>
+        {children && <div id="agendar" className="contato-agenda" hidden={!agendando}>{children}</div>}
       </div>
       <footer className="rodape">
+        <nav className="miolo rodape-areas" aria-label={t.areas.titulo}>
+          <b aria-hidden="true">{t.areas.titulo}</b>
+          {PUBLICOS.map((id) => <Link key={id} to={para(`/para-${id}`)}>{t.publicos[id].nome}</Link>)}
+        </nav>
         <div className="miolo">
           <span className="cafe">
             <svg viewBox="0 0 40 44" aria-hidden="true">

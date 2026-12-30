@@ -38,51 +38,15 @@ const en: Textos = {
   pc: {
     desligar: 'Turn the PC off',
     ligar: 'Turn the PC on',
-    cor: 'Light color',
-    cores: ['Green', 'Blue', 'Violet', 'Red', 'Amber'],
-    escolha: 'Go ahead: pick a color or turn the PC off',
-    escolheu: 'That one suits you!',
+    cor: 'Pick your field',
     apagado: 'The PC is off. Turn it on whenever you like.',
-    tela: {
-      colunas: ['Sales', 'Schedule', 'Payments'],
-      mensagens: ['How much?', 'Any opening?', 'Invoice copy', 'Quote', 'Reschedule', 'Just paid'],
-      bagunca: 'Mixed-up messages',
-      pronto: 'All in place',
-    },
-  },
-  cenas: {
-    titulo: 'Does any of this sound like you?',
-    grupo: 'Everyday situations',
-    comparar: 'Compare',
-    hoje: 'Today',
-    depois: 'After',
-    ver: 'See how it could be',
-    falar: 'I want to talk about this',
-    itens: [
-      {
-        fala: 'I copy the same information from one place to another',
-        hoje: 'You open the email, copy the name, paste it into the spreadsheet, copy the amount, paste it into the system. And hope you didn’t miss a line.',
-        depois: 'The information goes in once. The system fills in the rest and warns you when something looks wrong.',
-        zap: 'Hi, Wallace! I waste time copying the same information from one place to another. Can this get better?',
-      },
-      {
-        fala: 'My whole company lives in one spreadsheet',
-        hoje: 'Only one person understands the spreadsheet. If they’re out, nobody touches it. If someone deletes a column, the day is over.',
-        depois: 'Each person sees a simple screen with just what they need. The history is kept and nobody deletes anything by accident.',
-        zap: 'Hi, Wallace! My company depends on a spreadsheet and I’d like something safer. Can we talk?',
-      },
-      {
-        fala: 'I answer the same questions all day',
-        hoje: 'Opening hours, prices, documents, deadlines. You answer the same thing twenty times and the real work waits.',
-        depois: 'An assistant drafts the repeated answers. Anything unusual reaches you already sorted by subject.',
-        zap: 'Hi, Wallace! I answer the same questions all day and would like an assistant. How does it work?',
-      },
-      {
-        fala: 'The system breaks and whoever built it is gone',
-        hoje: 'The system freezes, nobody knows how it works and everyone is afraid to touch it.',
-        depois: 'I study what’s there, fix what hurts most and write everything down, so you never depend on a single person.',
-        zap: 'Hi, Wallace! I have a system that keeps breaking and needs maintenance. Could you take a look?',
-      },
+    ver: 'See how I can help',
+    nichos: [
+      { nome: 'Shops', frase: 'Every message reaches whoever can solve it.', antes: 'Mixed-up messages', depois: 'All in place', guias: ['Sales', 'Schedule', 'Payments'], itens: ['How much?', 'Any opening?', 'Invoice copy', 'Quote', 'Reschedule', 'Just paid'] },
+      { nome: 'Lawyers', frase: 'Whatever is due first stays on top.', antes: 'Scattered deadlines', depois: 'Deadlines in order', guias: ['Today', '2 days', '5 days', '8 days', '15 days'], itens: ['Appeal', 'Defense', 'Hearing', 'Power of attorney', 'Contract'] },
+      { nome: 'Teachers', frase: 'Attendance is done, no notebook needed.', antes: 'Who came today?', depois: 'Attendance done', guias: [], itens: ['Ana', 'Bruno', 'Clara', 'David', 'Elisa', 'Philip'] },
+      { nome: 'Health', frase: 'Every patient at the right time.', antes: 'Appointment requests', depois: 'Week organized', guias: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], itens: ['9am Lia', '2pm Roy', '10am Bea', '4pm Ivo', '8am Noa', '3pm Leo'] },
+      { nome: 'Restaurants', frase: 'The kitchen knows what goes out first.', antes: 'Orders coming in', depois: 'Kitchen in order', guias: [], itens: ['Table 4', 'Delivery 12', 'Table 7', 'Counter'] },
     ],
   },
   ia: { titulo: 'Watch artificial intelligence at work', testar: 'Try it with your own words' },
@@ -158,11 +122,10 @@ const en: Textos = {
     zap: 'Hi, Wallace! Can we talk {quando} (Brasília time)? Subject: {assunto}.',
     sou: ' My name is {nome}.',
   },
-  areas: { titulo: 'Made for your field', texto: 'Here is what helps most in each one.', dores: 'What usually weighs on you', pagina: 'Your landing page could look like this', exemplo: 'Illustrative example', caso: 'A project of mine in this field', ver: 'See it in the case studies' },
+  areas: { titulo: 'Made for your field', dores: 'What usually weighs on you', pagina: 'Your landing page could look like this', exemplo: 'Illustrative example', caso: 'A project of mine in this field', ver: 'See it in the case studies' },
   publicos: {
     escolas: {
       nome: 'Schools and courses',
-      resumo: 'Enrollment, classes, attendance and payments.',
       seoTitulo: 'Software and landing pages for schools | Wallace Barbosa',
       seoDescricao: 'Software for classes, attendance and payments, plus enrollment landing pages for schools, courses and private teachers. Talk to Wallace Barbosa.',
       titulo: 'More time to teach, less paperwork',
@@ -178,7 +141,6 @@ const en: Textos = {
     },
     clinicas: {
       nome: 'Clinics and practices',
-      resumo: 'Scheduling, no-shows, front desk and records.',
       seoTitulo: 'Software and landing pages for clinics | Wallace Barbosa',
       seoDescricao: 'Scheduling and records software, plus landing pages for clinics, practices and health professionals. Talk to Wallace Barbosa.',
       titulo: 'A calmer front desk, well cared-for patients',
@@ -194,7 +156,6 @@ const en: Textos = {
     },
     escritorios: {
       nome: 'Law firms',
-      resumo: 'Deadlines, documents and first contact.',
       seoTitulo: 'Software and landing pages for law firms | Wallace Barbosa',
       seoDescricao: 'AI to organize documents and deadlines, software and sober landing pages for law firms, by someone who works in legal routines. Wallace Barbosa.',
       titulo: 'Less time searching, more time practicing law',
@@ -207,6 +168,21 @@ const en: Textos = {
       mock: { marca: 'Prado Law', titulo: 'Business law, made clear', texto: 'See our practice areas.', botao: 'Contact the firm', pontos: ['Practice areas', 'Team', 'Contact'] },
       landing: 'Practice areas, team and contact, with sober, informative text, written with the Brazilian Bar’s advertising rules in mind.',
       zap: 'Hi, Wallace! I have a law firm and would like to talk.',
+    },
+    restaurantes: {
+      nome: 'Restaurants and cafés',
+      seoTitulo: 'Software and landing pages for restaurants | Wallace Barbosa',
+      seoDescricao: 'Order and daily closing software, plus landing pages with your menu for restaurants, cafés and delivery. Talk to Wallace Barbosa.',
+      titulo: 'The right order, a calm kitchen',
+      texto: 'I build software and landing pages for restaurants, cafés and delivery.',
+      itens: [
+        { dor: 'Orders arrive by message, phone and counter, all at once.', feito: 'They all join a single queue, and the kitchen sees what goes out first.' },
+        { dor: 'Customers ask for the menu and get an old photo with the wrong prices.', feito: 'The menu lives on a page you can update yourself.' },
+        { dor: 'At the end of the night someone adds everything up on a calculator.', feito: 'The system closes the day and shows what sold most.' },
+      ],
+      mock: { marca: 'Square Kitchen', titulo: 'Homemade food, served warm', texto: 'Open Tuesday to Sunday.', botao: 'Place an order', pontos: ['Menu', 'Hours', 'Find us'] },
+      landing: 'Menu, hours, address and a button that opens the order in your WhatsApp. Great for people who find you on Google or Instagram.',
+      zap: 'Hi, Wallace! I have a restaurant or café and would like to talk.',
     },
   },
   passos: {
@@ -231,6 +207,7 @@ const en: Textos = {
     titulo: 'My story',
     texto: 'I started as an intern at the State Attorney General’s Office of Rio de Janeiro. I’m still there, now helping change how the work gets done.',
     foto: 'Wallace Barbosa smiling',
+    curriculo: 'See career and education',
     partes: [
       {
         titulo: 'Career',

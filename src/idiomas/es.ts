@@ -38,51 +38,15 @@ const es: Textos = {
   pc: {
     desligar: 'Apagar la PC',
     ligar: 'Encender la PC',
-    cor: 'Color de la luz',
-    cores: ['Verde', 'Azul', 'Violeta', 'Rojo', 'Ámbar'],
-    escolha: 'Puedes jugar: elige el color o apaga la PC',
-    escolheu: '¡Va contigo!',
+    cor: 'Elige tu área',
     apagado: 'La PC está apagada. Enciéndela cuando quieras.',
-    tela: {
-      colunas: ['Ventas', 'Agenda', 'Pagos'],
-      mensagens: ['¿Qué precio?', '¿Hay turno?', 'Otra factura', 'Cotización', 'Cambiar día', 'Ya pagué'],
-      bagunca: 'Mensajes mezclados',
-      pronto: 'Todo en su lugar',
-    },
-  },
-  cenas: {
-    titulo: '¿Te suena alguna de estas escenas?',
-    grupo: 'Situaciones del día a día',
-    comparar: 'Comparar',
-    hoje: 'Hoy',
-    depois: 'Después',
-    ver: 'Ver cómo puede quedar',
-    falar: 'Quiero hablar de esto',
-    itens: [
-      {
-        fala: 'Copio la misma información de un lugar a otro',
-        hoje: 'Abres el correo, copias el nombre, lo pegas en la hoja de cálculo, copias el importe, lo pegas en el sistema. Y cruzas los dedos para no saltarte una línea.',
-        depois: 'La información entra una sola vez. El sistema completa el resto y avisa cuando algo parece estar mal.',
-        zap: '¡Hola, Wallace! Pierdo tiempo copiando la misma información de un lugar a otro. ¿Se puede mejorar?',
-      },
-      {
-        fala: 'Toda mi empresa vive en una hoja de cálculo',
-        hoje: 'Solo una persona entiende la hoja. Si falta, nadie la toca. Si alguien borra una columna, se acabó el día.',
-        depois: 'Cada persona ve una pantalla sencilla, con lo que necesita. El historial queda guardado y nadie borra nada sin querer.',
-        zap: '¡Hola, Wallace! Mi empresa depende de una hoja de cálculo y quisiera algo más seguro. ¿Podemos conversar?',
-      },
-      {
-        fala: 'Respondo las mismas preguntas todo el día',
-        hoje: 'Horario, precio, documentos, plazo. Respondes lo mismo veinte veces y el trabajo de verdad queda para después.',
-        depois: 'Un asistente prepara las respuestas repetidas. Lo que se sale de lo común te llega ya separado por tema.',
-        zap: '¡Hola, Wallace! Respondo las mismas preguntas todo el día y quisiera un asistente. ¿Cómo funciona?',
-      },
-      {
-        fala: 'El sistema falla y quien lo hizo desapareció',
-        hoje: 'El sistema se cuelga, nadie sabe cómo funciona y todos tienen miedo de tocarlo.',
-        depois: 'Estudio lo que ya existe, arreglo lo que más duele y dejo todo anotado, para que no dependas de una sola persona.',
-        zap: '¡Hola, Wallace! Tengo un sistema que da problemas y necesita mantenimiento. ¿Puedes mirarlo?',
-      },
+    ver: 'Ver cómo ayudo',
+    nichos: [
+      { nome: 'Comercio', frase: 'Cada mensaje llega a quien lo resuelve.', antes: 'Mensajes mezclados', depois: 'Todo en su lugar', guias: ['Ventas', 'Agenda', 'Pagos'], itens: ['¿Qué precio?', '¿Hay turno?', 'Otra factura', 'Cotización', 'Cambiar día', 'Ya pagué'] },
+      { nome: 'Abogados', frase: 'El plazo que vence antes queda arriba.', antes: 'Plazos dispersos', depois: 'Plazos en orden', guias: ['Hoy', '2 días', '5 días', '8 días', '15 días'], itens: ['Recurso', 'Contestación', 'Audiencia', 'Poder', 'Contrato'] },
+      { nome: 'Profesores', frase: 'La asistencia queda lista sin cuaderno.', antes: '¿Quién vino hoy?', depois: 'Asistencia lista', guias: [], itens: ['Ana', 'Bruno', 'Clara', 'David', 'Elisa', 'Felipe'] },
+      { nome: 'Salud', frase: 'Cada paciente en su horario.', antes: 'Pedidos de consulta', depois: 'Semana organizada', guias: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie'], itens: ['9 h Lía', '14 h Rui', '10 h Bea', '16 h Ivo', '8 h Noa', '15 h Leo'] },
+      { nome: 'Restaurantes', frase: 'La cocina sabe qué sale primero.', antes: 'Pedidos llegando', depois: 'Cocina en orden', guias: [], itens: ['Mesa 4', 'Envío 12', 'Mesa 7', 'Barra'] },
     ],
   },
   ia: { titulo: 'Mira la inteligencia artificial trabajando', testar: 'Probar con tus palabras' },
@@ -158,11 +122,10 @@ const es: Textos = {
     zap: '¡Hola, Wallace! ¿Podemos conversar {quando} (hora de Brasilia)? Tema: {assunto}.',
     sou: ' Me llamo {nome}.',
   },
-  areas: { titulo: 'Hecho para tu área', texto: 'Separé lo que más ayuda en cada una.', dores: 'Lo que suele pesar', pagina: 'Tu landing page puede ser así', exemplo: 'Ejemplo ilustrativo', caso: 'Un proyecto mío en esta área', ver: 'Ver en los casos de éxito' },
+  areas: { titulo: 'Hecho para tu área', dores: 'Lo que suele pesar', pagina: 'Tu landing page puede ser así', exemplo: 'Ejemplo ilustrativo', caso: 'Un proyecto mío en esta área', ver: 'Ver en los casos de éxito' },
   publicos: {
     escolas: {
       nome: 'Escuelas y cursos',
-      resumo: 'Inscripciones, clases, asistencia y pagos.',
       seoTitulo: 'Sistemas y landing pages para escuelas | Wallace Barbosa',
       seoDescricao: 'Sistema para clases, asistencia y pagos, y landing page de inscripciones para escuelas, cursos y profesores. Conversa con Wallace Barbosa.',
       titulo: 'Más tiempo para enseñar, menos papeleo',
@@ -178,7 +141,6 @@ const es: Textos = {
     },
     clinicas: {
       nome: 'Clínicas y consultorios',
-      resumo: 'Agenda, ausencias, atención y registros.',
       seoTitulo: 'Sistemas y landing pages para clínicas | Wallace Barbosa',
       seoDescricao: 'Sistema de agenda y registros, y landing page para clínicas, consultorios y profesionales de la salud. Conversa con Wallace Barbosa.',
       titulo: 'La recepción respira, el paciente queda bien atendido',
@@ -194,7 +156,6 @@ const es: Textos = {
     },
     escritorios: {
       nome: 'Bufetes de abogados',
-      resumo: 'Plazos, documentos y primer contacto.',
       seoTitulo: 'Sistemas y landing pages para abogados | Wallace Barbosa',
       seoDescricao: 'IA para organizar documentos y plazos, sistemas y landing page sobria para bufetes, con alguien que vive la rutina jurídica. Wallace Barbosa.',
       titulo: 'Menos tiempo buscando, más tiempo ejerciendo',
@@ -207,6 +168,21 @@ const es: Textos = {
       mock: { marca: 'Prado Abogados', titulo: 'Derecho empresarial, con claridad', texto: 'Conoce las áreas de práctica.', botao: 'Contactar al bufete', pontos: ['Áreas de práctica', 'Equipo', 'Contacto'] },
       landing: 'Áreas de práctica, equipo y contacto, con texto informativo y sobrio, pensado en las reglas de publicidad de la abogacía en Brasil.',
       zap: '¡Hola, Wallace! Tengo un bufete de abogados y quería conversar.',
+    },
+    restaurantes: {
+      nome: 'Restaurantes y cafeterías',
+      seoTitulo: 'Sistemas y landing pages para restaurantes | Wallace Barbosa',
+      seoDescricao: 'Sistema de pedidos y cierre del día, y landing page con menú para restaurantes, cafeterías y delivery. Conversa con Wallace Barbosa.',
+      titulo: 'Pedido correcto, cocina tranquila',
+      texto: 'Creo sistemas y landing pages para restaurantes, cafeterías y delivery.',
+      itens: [
+        { dor: 'Los pedidos llegan por mensaje, teléfono y mostrador, todo a la vez.', feito: 'Todos entran en una sola fila, y la cocina ve qué sale primero.' },
+        { dor: 'El cliente pide el menú y recibe una foto vieja, con el precio equivocado.', feito: 'El menú queda en una página que tú mismo actualizas.' },
+        { dor: 'Al final de la noche alguien suma todo con la calculadora.', feito: 'El sistema cierra el día y muestra lo que más se vendió.' },
+      ],
+      mock: { marca: 'Cantina de la Plaza', titulo: 'Comida casera, bien caliente', texto: 'Abierto de martes a domingo.', botao: 'Hacer un pedido', pontos: ['Menú', 'Horarios', 'Dónde estamos'] },
+      landing: 'Menú, horarios, dirección y un botón que abre el pedido en tu WhatsApp. Ideal para quien te encuentra en Google o Instagram.',
+      zap: '¡Hola, Wallace! Tengo un restaurante o cafetería y quería conversar.',
     },
   },
   passos: {
@@ -231,6 +207,7 @@ const es: Textos = {
     titulo: 'Mi historia',
     texto: 'Empecé como pasante en la Procuraduría General del Estado de Río de Janeiro. Sigo allí, ahora ayudando a cambiar cómo se hace el trabajo.',
     foto: 'Wallace Barbosa sonriendo',
+    curriculo: 'Ver trayectoria y formación',
     partes: [
       {
         titulo: 'Trayectoria',

@@ -4,7 +4,7 @@ import { ArrowRight, MessageCircle } from 'lucide-react';
 import Agenda from '../components/Agenda';
 import Calculadora from '../components/Calculadora';
 import { Contato, Flutuantes, Surge, Topo } from '../components/Casca';
-import { CASO_DO_PUBLICO, topicos, zap } from '../dados';
+import { CASO_DO_PUBLICO, NICHOS, topicos, zap } from '../dados';
 import { useIdioma } from '../idiomas';
 import type { IdPublico } from '../idiomas/pt';
 import { useCabeca } from '../lib/cabeca';
@@ -15,10 +15,12 @@ import { trackSectionView, trackVisit } from '../services/analytics';
 export default function Publico({ id }: { id: IdPublico }) {
   const { t, para } = useIdioma();
   const p = t.publicos[id];
-  const [topico, lugar] = CASO_DO_PUBLICO[id];
-  const caso = topicos(t).find((x) => x.id === topico)!.casos[lugar];
+  const [topico, lugar] = CASO_DO_PUBLICO[id] ?? [];
+  const caso = topicos(t).find((x) => x.id === topico)?.casos[lugar!];
   useRolagem();
   useCabeca(p.seoTitulo, p.seoDescricao);
+  // A página usa a mesma cor que o nicho tem no PC.
+  useEffect(() => { document.documentElement.style.setProperty('--luz', NICHOS.find((n) => n.publico === id)!.cor); }, [id]);
   useEffect(() => { trackVisit(); trackSectionView(`para-${id}`); }, [id]);
   return (
     <>
@@ -62,7 +64,7 @@ export default function Publico({ id }: { id: IdPublico }) {
             </Surge>
           </div>
         </section>
-        <section className="publico-caso">
+        {caso && <section className="publico-caso">
           <div className="miolo">
             <Surge>
               <h2>{t.areas.caso}</h2>
@@ -71,7 +73,7 @@ export default function Publico({ id }: { id: IdPublico }) {
               <Link className="sol-link" to={para(`/casos#${topico}`)}>{t.areas.ver} <ArrowRight size={18} aria-hidden /></Link>
             </Surge>
           </div>
-        </section>
+        </section>}
         <Calculadora />
         <Agenda sobre={p.nome} />
         <Contato />
