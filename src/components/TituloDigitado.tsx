@@ -9,7 +9,7 @@ import type { Textos } from '../idiomas/pt';
 // e o que já foi digitado por cima. O leitor de tela recebe a frase inteira desde o começo.
 
 const ESPERA_ABERTURA = 520; // a tela de abertura some em 0,45 s
-const CURSOR_FICA = 2600; // depois de terminar, o cursor ainda pisca um pouco e sai
+const CURSOR_FICA = 2600; // depois de terminar, o cursor ainda pisca um pouco e some devagar
 
 // O terminal mais abaixo espera o título terminar, para nunca ter duas coisas digitando ao mesmo tempo.
 let terminou = false;
@@ -60,7 +60,7 @@ export default function TituloDigitado({ entrada }: { entrada: Textos['entrada']
             <span className="falta">{final}</span>
             <span>
               {agora[n]}
-              {n === ativa && cursor && <span className="ponta"><i className={teclando ? 'cursor teclando' : 'cursor'} /></span>}
+              {n === ativa && <span className="ponta"><i className={teclando ? 'cursor teclando' : cursor ? 'cursor' : 'cursor apaga'} /></span>}
             </span>
           </span>
         </span>

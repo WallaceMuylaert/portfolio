@@ -207,6 +207,7 @@ main > .terminal-sec { padding-top: 0; }
 .linha-h > .pilha { display: grid; }
 .pilha > * { grid-area: 1 / 1; }
 .titulo-digitado .cursor { left: .03em; top: .04em; width: .07em; height: .92em; border-radius: 1px; }
+.titulo-digitado .cursor.apaga { opacity: 0; animation: none; transition: opacity .6s; }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Soluções */
