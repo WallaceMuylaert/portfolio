@@ -251,7 +251,7 @@ const pt = {
         quando: 'Janeiro a junho de 2024',
         texto: 'Criei sistemas novos e melhorei os que a empresa já usava.',
         itens: [
-          { nome: 'Bot', comum: 'robô que emite boletos', texto: 'A pessoa pedia ao robô, e ele buscava o boleto no sistema da empresa e emitia.' },
+          { nome: 'Bot', comum: 'robô que emite boletos', texto: 'O cliente pedia ao robô, que buscava o boleto no sistema da empresa e emitia. Ficou mais prático: sem precisar ligar e passar pela URA (atendimento automático por telefone).' },
           { nome: 'Desenvolvimento', comum: 'sistemas novos', texto: 'Ferramentas feitas para o dia a dia da empresa.' },
           { nome: 'Evolução de sistemas', comum: 'melhoria do que já existia', texto: 'Ajustes nos sistemas em uso, para o cliente ser mais bem atendido.' },
           { nome: 'Suporte', comum: 'apoio aos usuários', texto: 'Ajuda no dia a dia de quem usava os sistemas.' },
