@@ -70,13 +70,27 @@ export default function PC() {
       // O primeiro quadro é o mais pesado: os shaders compilam antes, sem travar a página, onde o aparelho permite.
       await p.prepara().catch(() => p.quadroUnico());
       if (fora) return;
-      // Só anima com o PC na tela.
-      const olho = new IntersectionObserver(([e]) => (e.isIntersecting ? p.anda() : p.para()));
+      // Só anima com o PC na tela, e a partir do primeiro gesto da pessoa (mexer o mouse, tocar, usar a roda do mouse, teclar).
+      // Até lá a foto do mesmo PC segura o lugar e o 3D fica pronto por trás; assim a página abre leve até em celular simples.
+      let naTela = false, acordou = false, mostrou = false;
+      const decide = () => {
+        if (!(naTela && acordou)) { p.para(); return; }
+        if (!mostrou) p.firme();
+        p.anda();
+        if (mostrou) return;
+        mostrou = true;
+        requestAnimationFrame(() => requestAnimationFrame(() => { if (!fora && !p.renderer.getContext().isContextLost()) setPronto(true); }));
+      };
+      const olho = new IntersectionObserver(([e]) => { naTela = e.isIntersecting; decide(); });
       olho.observe(canvas);
       limpa.push(() => olho.disconnect());
+      const GESTOS = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown']; // sem 'scroll': o próprio site rola sozinho ao abrir
+      const acorda = () => { acordou = true; GESTOS.forEach((g) => window.removeEventListener(g, acorda)); decide(); };
+      GESTOS.forEach((g) => window.addEventListener(g, acorda, { passive: true }));
+      limpa.push(() => GESTOS.forEach((g) => window.removeEventListener(g, acorda)));
       // Se a placa de vídeo falhar, fica a foto.
       ouve(canvas, 'webglcontextlost', () => { olho.disconnect(); p.para(); setPronto(false); });
-      requestAnimationFrame(() => requestAnimationFrame(() => { if (!fora && !p.renderer.getContext().isContextLost()) setPronto(true); pronta('pcLigou'); }));
+      pronta('pcLigou');
     }).catch(() => { pronta('pcBaixou'); pronta('pcLigou'); /* sem WebGL: fica a foto */ });
     return () => { fora = true; limpa.forEach((f) => f()); };
   }, []);

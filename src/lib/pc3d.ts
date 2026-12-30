@@ -497,6 +497,8 @@ export function criaPC(canvas: HTMLCanvasElement, { cor = '#19e68c', camera: vis
     luz(c: string) { alvoCor.set(c); },
     tema(v: boolean) { if (v !== claro) { claro = v; veste(); } },
     ligar(v: boolean) { ligado = v ? 1 : 0; },
+    // Pula as transições de luz e cor: o 3D entra já igual à foto que estava no lugar.
+    firme() { forca = ligado; atual.copy(alvoCor); },
     olha(x: number, y: number) { alvoX = x; alvoY = y; },
     acelera(n: number) { extra = Math.min(26, extra + n); },
     fim() {
