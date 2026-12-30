@@ -62,16 +62,22 @@ export default function PC() {
     let fora = false;
     const ouve = (alvo: EventTarget, nome: string, fn: (e: any) => void) => { alvo.addEventListener(nome, fn, { passive: true }); limpa.push(() => alvo.removeEventListener(nome, fn)); };
     const GESTOS = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown']; // sem 'scroll': o próprio site rola sozinho ao abrir
-    let acordou = false, decide = () => {};
-    const acorda = () => { acordou = true; setMexeu(true); GESTOS.forEach((g) => window.removeEventListener(g, acorda)); decide(); };
+    let acordou = false, decide = () => {}, solta = () => {};
+    const gesto = new Promise<void>((ok) => { solta = ok; });
+    const acorda = () => { acordou = true; setMexeu(true); solta(); GESTOS.forEach((g) => window.removeEventListener(g, acorda)); decide(); };
     GESTOS.forEach((g) => window.addEventListener(g, acorda, { passive: true }));
     limpa.push(() => GESTOS.forEach((g) => window.removeEventListener(g, acorda)));
     if (quieto) return () => limpa.forEach((f) => f());
     // Começa já, durante a tela de abertura: ela espera o 3D ficar pronto (com teto de tempo, em carga.ts).
-    Promise.all([import('../lib/pc3d'), import('../lib/qualidade')]).then(async ([{ criaPC }, { nivelInicial, sondaAparelho }]) => {
+    // Sem placa de vídeo, a cena levaria segundos para montar e seguraria a abertura: aí a página abre com a foto
+    // e o 3D monta no primeiro gesto da pessoa, entrando por cima da foto com um fade, no mesmo lugar.
+    import('../lib/qualidade').then(async ({ nivelInicial, sondaAparelho, semPlaca }) => {
+      const aparelho = sondaAparelho();
+      if (semPlaca(aparelho)) { pronta('pc'); await gesto; }
+      const { criaPC } = await import('../lib/pc3d');
       if (fora) return;
       // Todo aparelho recebe o 3D; o nível de detalhe é que muda, e continua se ajustando pelo tempo de cada quadro.
-      const p = criaPC(canvas, { cor: NICHOS[0].cor, claro: document.documentElement.dataset.tema === 'claro', nivel: nivelInicial(sondaAparelho()) });
+      const p = criaPC(canvas, { cor: NICHOS[0].cor, claro: document.documentElement.dataset.tema === 'claro', nivel: nivelInicial(aparelho) });
       p.ligar(agora.current.ligado);
       p.luz(agora.current.cor);
       pc.current = p;
