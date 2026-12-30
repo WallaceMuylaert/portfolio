@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { motion, useScroll, type HTMLMotionProps } from 'framer-motion';
-import { Globe, Menu, MessageCircle, Moon, Sun, X } from 'lucide-react';
+import { Menu, MessageCircle, Moon, Sun, X } from 'lucide-react';
 import CookieBanner from './CookieBanner';
+import Idiomas from './Idiomas';
 import { EMAIL, NOME, zap } from '../dados';
-import { IDIOMAS, monta, useIdioma } from '../idiomas';
+import { useIdioma } from '../idiomas';
 import { mudaTema, useClaro } from '../lib/tema';
 
 const LINKS = [
@@ -13,20 +14,6 @@ const LINKS = [
   ['/casos', 'casos'],
   ['/#experiencia', 'historia'],
 ] as const;
-
-// Links de verdade, para o Google achar as outras versões. Trocar mantém a pessoa no mesmo ponto da página.
-function Idiomas() {
-  const { idioma, caminho, t } = useIdioma();
-  const { hash } = useLocation();
-  return (
-    <div className="idiomas" role="group" aria-label={t.topo.idioma}>
-      <Globe size={18} aria-hidden />
-      {IDIOMAS.map((i) => (
-        <Link key={i.id} to={monta(i.id, caminho + hash)} lang={i.codigo} hrefLang={i.codigo} aria-label={i.nome} title={i.nome} aria-current={i.id === idioma || undefined}>{i.id.toUpperCase()}</Link>
-      ))}
-    </div>
-  );
-}
 
 function BotaoTema() {
   const { t } = useIdioma();
@@ -64,7 +51,7 @@ export function Topo() {
             <Link key={url} to={para(url)} onClick={() => setAberto(false)}>{t.topo[nome]}</Link>
           ))}
           <a className="menu-zap" href={zap(t.zap)} target="_blank" rel="noopener noreferrer">{t.topo.conversar}</a>
-          <Idiomas />
+          <Idiomas aoTrocar={() => setAberto(false)} />
         </nav>
       </div>
       <motion.i className="friso" style={{ scaleX: scrollYProgress }} aria-hidden="true" />
