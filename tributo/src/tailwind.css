@@ -9,8 +9,8 @@
     color-scheme: dark;
     --palco: 11 13 23; --palco-2: 20 23 40; --palco-3: 25 29 51; --palco-4: 36 41 70;
     --tinta: 238 240 255; --suave: 152 160 198;
-    --rosa: 139 92 246; --rosa2: 34 211 238; --acerto: 45 212 191; --ouro: 250 204 21;
-    --sung: 34 211 238; --me: #8b5cf6;
+    --rosa: 124 58 237; --rosa2: 34 211 238; --acerto: 45 212 191; --ouro: 250 204 21;
+    --sung: 34 211 238; --me: #7c3aed;
   }
   [data-theme="sol"] {
     --palco: 26 15 20; --palco-2: 38 22 29; --palco-3: 44 26 34; --palco-4: 58 30 42;
@@ -202,7 +202,7 @@ body.tv #top, body.tv #bar { display: none; }
 .swatch.on { border-color: rgb(var(--rosa)); box-shadow: 0 0 0 3px rgb(var(--rosa) / .25); }
 .swatch b { font-size: .85rem; }
 .swatch .dots { display: block; width: 100%; height: 26px; border-radius: 8px; }
-.swatch[data-t="neon"] .dots { background: linear-gradient(90deg, #0b0d17 0 25%, #8b5cf6 25% 60%, #22d3ee 60%); }
+.swatch[data-t="neon"] .dots { background: linear-gradient(90deg, #0b0d17 0 25%, #7c3aed 25% 60%, #22d3ee 60%); }
 .swatch[data-t="sol"] .dots { background: linear-gradient(90deg, #1a0f14 0 25%, #ff4f8b 25% 60%, #ffc83c 60%); }
 .swatch[data-t="oceano"] .dots { background: linear-gradient(90deg, #07141a 0 25%, #0ea5e9 25% 60%, #34d399 60%); }
 

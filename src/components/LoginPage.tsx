@@ -57,11 +57,13 @@ const LoginPage = ({ onLoginSuccess }: { onLoginSuccess: () => void }) => {
         <form onSubmit={handleSubmit} className="login-form">
           {error && (
             <motion.div
+              id="login-erro"
+              role="alert"
               className="login-error"
               initial={{ opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
             >
-              <AlertCircle size={18} />
+              <AlertCircle size={18} aria-hidden />
               {error}
             </motion.div>
           )}
@@ -69,10 +71,12 @@ const LoginPage = ({ onLoginSuccess }: { onLoginSuccess: () => void }) => {
           <div className="login-field">
             <label htmlFor="login-user">Usuário</label>
             <div className="login-input-wrapper">
-              <User size={18} className="login-input-icon" />
+              <User size={18} className="login-input-icon" aria-hidden />
               <input
                 id="login-user"
                 type="text"
+                aria-invalid={!!error || undefined}
+                aria-describedby={error ? 'login-erro' : undefined}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Digite seu usuário"
@@ -86,9 +90,11 @@ const LoginPage = ({ onLoginSuccess }: { onLoginSuccess: () => void }) => {
           <div className="login-field">
             <label htmlFor="login-pass">Senha</label>
             <div className="login-input-wrapper">
-              <Lock size={18} className="login-input-icon" />
+              <Lock size={18} className="login-input-icon" aria-hidden />
               <input
                 id="login-pass"
+                aria-invalid={!!error || undefined}
+                aria-describedby={error ? 'login-erro' : undefined}
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -100,9 +106,10 @@ const LoginPage = ({ onLoginSuccess }: { onLoginSuccess: () => void }) => {
                 type="button"
                 className="login-eye-btn"
                 onClick={() => setShowPassword(!showPassword)}
+                aria-pressed={showPassword}
                 aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
               >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                {showPassword ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
               </button>
             </div>
           </div>

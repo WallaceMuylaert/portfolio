@@ -27,7 +27,7 @@ export default function Agente() {
 
   useEffect(() => {
     const el = caixa.current;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [passo, escolha, qual]);
 
   const comeca = (i: number) => { setQual(i); setPasso(0); setEscolha(null); };

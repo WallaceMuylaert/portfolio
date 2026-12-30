@@ -12,12 +12,14 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { NIVEIS, criaRitmo } from './qualidade';
 
 interface Opcoes {
   cor?: string;
   camera?: { alvo?: [number, number, number]; angulo?: number; distancia?: number; altura?: number };
   quieto?: boolean;
   claro?: boolean;
+  nivel?: number; // 0 leve, 1 médio, 2 alto (src/lib/qualidade.ts)
 }
 
 // Peças no tema escuro e no claro: gabinete, detalhes, peças pretas, placas e pás.
@@ -28,8 +30,10 @@ const PALETAS = {
 
 export type PC3D = ReturnType<typeof criaPC>;
 
-export function criaPC(canvas: HTMLCanvasElement, { cor = '#19e68c', camera: vista, quieto = false, claro: comecaClaro = false }: Opcoes = {}) {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+export function criaPC(canvas: HTMLCanvasElement, { cor = '#19e68c', camera: vista, quieto = false, claro: comecaClaro = false, nivel: nivelInicial = 2 }: Opcoes = {}) {
+  let nivel = Math.max(0, Math.min(NIVEIS.length - 1, nivelInicial));
+  // O antisserrilhado da tela só pode ser escolhido agora; nos níveis menores ele fica com o pós-processamento ou some.
+  const renderer = new WebGLRenderer({ canvas, antialias: NIVEIS[nivel].amostras > 0, powerPreference: 'high-performance' });
   renderer.toneMapping = NeutralToneMapping;
   const cena = new Scene();
   cena.background = new Color();
@@ -379,7 +383,8 @@ export function criaPC(canvas: HTMLCanvasElement, { cor = '#19e68c', camera: vis
     luzes.push(p);
   }
 
-  const composer = new EffectComposer(renderer, new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4 }));
+  const alvo = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: NIVEIS[nivel].amostras });
+  const composer = new EffectComposer(renderer, alvo);
   composer.addPass(new RenderPass(cena, cam));
   const brilho = new UnrealBloomPass(new Vector2(256, 256), 0.5, 0.65, 0.3);
   composer.addPass(brilho);
@@ -409,10 +414,13 @@ export function criaPC(canvas: HTMLCanvasElement, { cor = '#19e68c', camera: vis
   const alvoCor = new Color(cor), atual = new Color(cor);
   const apagada = new Color('#9aa5b1');
   const mira = new Vector3(...(vista?.alvo ?? [-0.62, -0.3, 0]));
+  let escala = 1; // no nível leve, se ainda pesar, a resolução continua caindo até a metade
+  const ritmo = criaRitmo();
+  let ultimo = 0;
   const enquadra = () => {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, w < 700 ? 2 : 1.6);
+    const dpr = Math.min(window.devicePixelRatio || 1, w < 700 ? 2 : 1.6, NIVEIS[nivel].dpr) * escala;
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     composer.setPixelRatio(dpr);
@@ -444,27 +452,53 @@ export function criaPC(canvas: HTMLCanvasElement, { cor = '#19e68c', camera: vis
     cam.position.set(mira.x + Math.sin(ang) * d, mira.y + (vista?.altura ?? 0.55) - olhaY * 0.6, mira.z + Math.cos(ang) * d);
     cam.lookAt(mira);
     vapor.rotation.y = ang; // a fumaça fica sempre de frente
-    composer.render(dt);
+    // Sem brilho (nível leve ou tema claro), desenha direto na tela: o ajuste de tons e as cores saem iguais.
+    if (NIVEIS[nivel].brilho && !claro) composer.render(dt);
+    else renderer.render(cena, cam);
+  };
+  const desce = () => {
+    if (nivel > 0) {
+      nivel--;
+      // O compositor trabalha com cópias do alvo: troca nelas e descarta, para serem recriadas com o novo antisserrilhado.
+      for (const r of [composer.renderTarget1, composer.renderTarget2]) { r.samples = NIVEIS[nivel].amostras; r.dispose(); }
+    }
+    else if (escala > 0.5) escala = Math.max(0.5, escala - 0.15);
+    else return;
+    canvas.dataset.nivel = `${NIVEIS[nivel].nome} ${escala.toFixed(2)}`;
+    enquadra();
   };
   const laco = (agora: number) => {
     if (fim) return;
+    quadro = requestAnimationFrame(laco);
+    // No leve, desenha a 30 quadros por segundo: metade do trabalho, e as pás ainda giram lisas.
+    const passo = 1000 / NIVEIS[nivel].fps;
+    if (agora - ultimo < passo - 2) return;
+    const intervalo = ultimo ? agora - ultimo : passo;
+    ultimo = agora;
     const dt = MathUtils.clamp((agora - antes) / 1000, 0, 0.05);
     antes = agora;
+    const t0 = performance.now();
     desenha(dt, agora / 1000);
-    quadro = requestAnimationFrame(laco);
+    if (ritmo.mede(intervalo, performance.now() - t0, NIVEIS[nivel].fps) === 'desce') desce();
   };
   const tamanho = new ResizeObserver(() => { enquadra(); desenha(0, performance.now() / 1000); }); // mudar o tamanho apaga o canvas
   tamanho.observe(canvas);
+  canvas.dataset.nivel = NIVEIS[nivel].nome;
   enquadra();
 
   return {
     renderer,
-    anda() { if (!quadro) { antes = performance.now(); quadro = requestAnimationFrame(laco); } },
+    anda() { if (!quadro) { antes = performance.now(); ultimo = 0; ritmo.zera(); quadro = requestAnimationFrame(laco); } },
     para() { cancelAnimationFrame(quadro); quadro = 0; },
     quadroUnico() { for (let i = 0; i < 3; i++) desenha(1, 0); },
+    // Compila os shaders sem travar a página (KHR_parallel_shader_compile, quando o aparelho tem) e só então desenha.
+    async prepara() { await renderer.compileAsync(cena, cam); if (!fim) desenha(1, 0); },
+    get nivel() { return NIVEIS[nivel].nome; },
     luz(c: string) { alvoCor.set(c); },
     tema(v: boolean) { if (v !== claro) { claro = v; veste(); } },
     ligar(v: boolean) { ligado = v ? 1 : 0; },
+    // Pula as transições de luz e cor: o 3D entra já igual à foto que estava no lugar.
+    firme() { forca = ligado; atual.copy(alvoCor); },
     olha(x: number, y: number) { alvoX = x; alvoY = y; },
     acelera(n: number) { extra = Math.min(26, extra + n); },
     fim() {
