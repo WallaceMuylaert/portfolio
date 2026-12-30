@@ -15,4 +15,4 @@ new_sqlite_classes = ["Acervo"]
 
 [vars]
 # sites que podem usar a lista (o * cobre as prévias do Netlify)
-ALLOWED_ORIGINS = "https://wallacebarbosa.netlify.app,https://*--wallacebarbosa.netlify.app,http://localhost:8080,http://127.0.0.1:18090"
+ALLOWED_ORIGINS = "https://wbarbosa.dev.br,https://www.wbarbosa.dev.br,https://wallacebarbosa.netlify.app,https://*--wallacebarbosa.netlify.app,http://localhost:8080,http://127.0.0.1:18090"

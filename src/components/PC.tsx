@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useInView, useReducedMotion } from 'framer-motion';
+import { Power } from 'lucide-react';
+import { useIdioma } from '../idiomas';
 import { pronta, useAberto } from '../lib/carga';
 import type { PC3D } from '../lib/pc3d';
-import imagem from '../assets/pc.webp';
+import Tela from './Tela';
+import { useClaro } from '../lib/tema';
+import escuro from '../assets/pc.webp';
+import clara from '../assets/pc-claro.webp';
 
 const TROCA = 5000; // tempo de cada cor enquanto ninguém escolhe
-const CORES = [['Verde', '#19e68c'], ['Azul', '#1fa8ff'], ['Violeta', '#a05cff'], ['Vermelho', '#ff2e55'], ['Âmbar', '#ffb01f']];
+const CORES = ['#19e68c', '#1fa8ff', '#a05cff', '#ff2e55', '#ffb01f']; // verde, azul, violeta, vermelho e âmbar
 
 // O PC em 3D. A foto pronta aparece na hora; o 3D entra por cima quando termina de carregar.
 // A cor da luz vale para o site todo, pela variável --luz.
@@ -15,7 +20,9 @@ export default function PC() {
   const [pronto, setPronto] = useState(false);
   const [ligado, setLigado] = useState(true);
   const aberto = useAberto();
-  const [cor, setCor] = useState(CORES[0][1]);
+  const claro = useClaro();
+  const { pc: t } = useIdioma().t;
+  const [cor, setCor] = useState(CORES[0]);
   const [escolheu, setEscolheu] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
   const visivel = useInView(caixa, { amount: 0.3 });
@@ -25,7 +32,7 @@ export default function PC() {
   const passa = aberto && visivel && ligado && !escolheu && !quieto;
   useEffect(() => {
     if (!passa) return undefined;
-    const t = setTimeout(() => setCor(CORES[(CORES.findIndex(([, c]) => c === cor) + 1) % CORES.length][1]), TROCA);
+    const t = setTimeout(() => setCor(CORES[(CORES.indexOf(cor) + 1) % CORES.length]), TROCA);
     return () => clearTimeout(t);
   }, [passa, cor]);
 
@@ -33,6 +40,7 @@ export default function PC() {
     document.documentElement.style.setProperty('--luz', cor);
     pc.current?.luz(cor);
   }, [cor, pronto]);
+  useEffect(() => { pc.current?.tema(claro); }, [claro, pronto]);
   // O PC acende quando a tela de abertura sai.
   useEffect(() => { pc.current?.ligar(ligado && aberto); }, [ligado, pronto, aberto]);
 
@@ -46,7 +54,7 @@ export default function PC() {
     import('../lib/pc3d').then(({ criaPC }) => {
       pronta('pcBaixou');
       if (fora) return;
-      const p = criaPC(canvas, { cor: CORES[0][1] });
+      const p = criaPC(canvas, { cor: CORES[0], claro: document.documentElement.dataset.tema === 'claro' });
       p.ligar(false);
       pc.current = p;
       limpa.push(() => { pc.current = null; p.fim(); });
@@ -67,15 +75,22 @@ export default function PC() {
 
   return (
     <div ref={caixa} className={`pc${pronto ? ' pronto' : ''}${ligado ? '' : ' desligado'}`}>
-      <button type="button" className="pc-tela" onClick={() => setLigado(!ligado)} aria-label={ligado ? 'Desligar o computador' : 'Ligar o computador'}>
-        <img src={imagem} alt="" width="1170" height="1170" {...{ fetchpriority: 'high' }} />
-        <canvas ref={tela} aria-hidden="true" />
-      </button>
-      <div className="cores" role="group" aria-label="Cor da luz">
-        <p>{escolheu ? 'Ficou com a sua cara!' : 'Experimente: escolha a sua cor'}</p>
-        {CORES.map(([nome, c]) => (
-          <button key={c} type="button" aria-label={nome} aria-pressed={cor === c} style={{ '--c': c } as CSSProperties} onClick={() => { setCor(c); setEscolheu(true); setLigado(true); }} />
-        ))}
+      <div className="pc-cena">
+        {/* Tocar no próprio PC também liga e desliga; para o teclado existe o botão logo abaixo. */}
+        <div className="pc-tela" onClick={() => setLigado(!ligado)}>
+          <img src={claro ? clara : escuro} alt="" width="1170" height="1170" {...{ fetchpriority: 'high' }} />
+          <canvas ref={tela} aria-hidden="true" />
+        </div>
+        <Tela ligada={ligado && aberto} anda={visivel} />
+      </div>
+      <div className="pc-painel">
+        <p aria-live="polite">{!ligado ? t.apagado : escolheu ? t.escolheu : t.escolha}</p>
+        <button type="button" className="liga" onClick={() => setLigado(!ligado)}><Power size={19} aria-hidden /> {ligado ? t.desligar : t.ligar}</button>
+        <div className="cores" role="group" aria-label={t.cor}>
+          {CORES.map((c, i) => (
+            <button key={c} type="button" aria-label={t.cores[i]} title={t.cores[i]} aria-pressed={cor === c} style={{ '--c': c } as CSSProperties} onClick={() => { setCor(c); setEscolheu(true); setLigado(true); }} />
+          ))}
+        </div>
       </div>
     </div>
   );

@@ -32,6 +32,77 @@
   to = "/trilha/"
   status = 301
 
+# Cada idioma e a página de casos têm um arquivo próprio, com título e descrição certos para o Google
+[[redirects]]
+  from = "/en"
+  to = "/en.html"
+  status = 200
+
+[[redirects]]
+  from = "/es"
+  to = "/es.html"
+  status = 200
+
+[[redirects]]
+  from = "/casos"
+  to = "/casos.html"
+  status = 200
+
+[[redirects]]
+  from = "/en/casos"
+  to = "/en/casos.html"
+  status = 200
+
+[[redirects]]
+  from = "/es/casos"
+  to = "/es/casos.html"
+  status = 200
+
+[[redirects]]
+  from = "/para-escolas"
+  to = "/para-escolas.html"
+  status = 200
+
+[[redirects]]
+  from = "/en/para-escolas"
+  to = "/en/para-escolas.html"
+  status = 200
+
+[[redirects]]
+  from = "/es/para-escolas"
+  to = "/es/para-escolas.html"
+  status = 200
+
+[[redirects]]
+  from = "/para-clinicas"
+  to = "/para-clinicas.html"
+  status = 200
+
+[[redirects]]
+  from = "/en/para-clinicas"
+  to = "/en/para-clinicas.html"
+  status = 200
+
+[[redirects]]
+  from = "/es/para-clinicas"
+  to = "/es/para-clinicas.html"
+  status = 200
+
+[[redirects]]
+  from = "/para-escritorios"
+  to = "/para-escritorios.html"
+  status = 200
+
+[[redirects]]
+  from = "/en/para-escritorios"
+  to = "/en/para-escritorios.html"
+  status = 200
+
+[[redirects]]
+  from = "/es/para-escritorios"
+  to = "/es/para-escritorios.html"
+  status = 200
+
 # Redirect all routes to index.html for client-side routing
 [[redirects]]
   from = "/*"
