@@ -202,6 +202,11 @@ main > .terminal-sec { padding-top: 0; }
 .cursor { position: absolute; left: 1px; top: .15em; width: .6em; height: 1.15em; background: var(--luz-texto); animation: pisca 1s steps(2, jump-none) infinite; }
 .cursor.teclando { animation: none; }
 @keyframes pisca { 50% { opacity: 0; } }
+/* Título do topo que entra digitando: a frase final segura o espaço, o digitado fica por cima */
+.titulo-digitado .linha-h { overflow: visible; }
+.pilha { display: grid; }
+.pilha > * { grid-area: 1 / 1; }
+.titulo-digitado .cursor { left: .03em; top: .04em; width: .07em; height: .92em; border-radius: 1px; }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Soluções */
