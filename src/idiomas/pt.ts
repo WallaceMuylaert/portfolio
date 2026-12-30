@@ -251,7 +251,7 @@ const pt = {
         quando: 'Janeiro a junho de 2024',
         texto: 'Criei sistemas novos e melhorei os que a empresa já usava.',
         itens: [
-          { nome: 'Bot que emite boletos', texto: 'Um robô que gera o boleto sozinho, sem alguém precisar fazer um por um.' },
+          { nome: 'Bot que emite boletos', texto: 'A pessoa pedia ao robô, e ele buscava o boleto no sistema da empresa e emitia.' },
           { nome: 'Sistemas novos', texto: 'Ferramentas feitas para o dia a dia da empresa.' },
           { nome: 'Melhoria do que já existia', texto: 'Ajustes nos sistemas em uso, para o cliente ser mais bem atendido.' },
         ],
