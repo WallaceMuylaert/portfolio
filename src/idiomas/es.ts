@@ -227,7 +227,7 @@ const es: Textos = {
         quando: 'Enero a junio de 2024',
         texto: 'Creé sistemas nuevos y mejoré los que la empresa ya usaba.',
         itens: [
-          { nome: 'Bot', comum: 'robot que emite boletos', texto: 'La persona se lo pedía al robot, y él buscaba el boleto, el documento de pago bancario de Brasil, en el sistema de la empresa y lo emitía.' },
+          { nome: 'Bot', comum: 'robot que emite boletos', texto: 'El cliente se lo pedía al robot, que buscaba el boleto, el documento de pago bancario de Brasil, en el sistema de la empresa y lo emitía. Quedó más práctico: sin tener que llamar y pasar por el IVR (atención telefónica automática).' },
           { nome: 'Desarrollo', comum: 'sistemas nuevos', texto: 'Herramientas hechas para el día a día de la empresa.' },
           { nome: 'Evolución de sistemas', comum: 'mejora de lo que ya existía', texto: 'Ajustes en los sistemas en uso, para atender mejor al cliente.' },
           { nome: 'Soporte', comum: 'apoyo a los usuarios', texto: 'Ayuda en el día a día a quienes usaban los sistemas.' },

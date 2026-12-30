@@ -227,7 +227,7 @@ const en: Textos = {
         quando: 'January to June 2024',
         texto: 'I built new systems and improved the ones the company already used.',
         itens: [
-          { nome: 'Bot', comum: 'a robot that issues payment slips', texto: 'People asked the robot, and it fetched the boleto, Brazil’s bank payment slip, from the company’s system and issued it.' },
+          { nome: 'Bot', comum: 'a robot that issues payment slips', texto: 'Customers asked the robot, which fetched the boleto, Brazil’s bank payment slip, from the company’s system and issued it. It became easier: no need to call and go through the IVR (automated phone menu).' },
           { nome: 'Development', comum: 'new systems', texto: 'Tools made for the company’s daily work.' },
           { nome: 'System evolution', comum: 'improving what was there', texto: 'Adjustments to live systems, so customers were better looked after.' },
           { nome: 'User support', comum: 'day-to-day help', texto: 'Day-to-day help for the people using the systems.' },
