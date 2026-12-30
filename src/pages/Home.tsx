@@ -1,13 +1,12 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useInView, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { ArrowRight, MessageCircle, Plus } from 'lucide-react';
 import foto from '../assets/wallace.webp';
 import fotoP from '../assets/wallace-420.webp';
 import { PedidoDeHorario } from '../components/Agenda';
 import Agente from '../components/Agente';
 import PC from '../components/PC';
-import { useAberto } from '../lib/carga';
 import { Contato, Flutuantes, Surge, Topo } from '../components/Casca';
 import { NOME, conjunto, topicos, zap } from '../dados';
 import { useIdioma } from '../idiomas';
@@ -21,33 +20,27 @@ function saudacao(t: Textos['entrada'], h = new Date().getHours()) {
   return h >= 12 && h < 18 ? t.tarde : t.noite;
 }
 
-const sobe = (atraso: number, aberto: boolean) => ({
-  initial: { y: '105%' },
-  animate: { y: aberto ? 0 : '105%' },
-  transition: { duration: 0.9, delay: atraso, ease: [0.16, 1, 0.3, 1] },
-});
-
+// O topo já está pronto por baixo da tela de abertura: quando ela sai, nada mais entra depois.
 function Entrada() {
-  const aberto = useAberto();
   const { t: { entrada, zap: oi }, para } = useIdioma();
   return (
     <section className="entrada">
       <div className="miolo entrada-grade">
         <div className="entrada-texto">
-          <motion.p className="quem" initial={{ opacity: 0 }} animate={{ opacity: aberto ? 1 : 0 }} transition={{ duration: 0.7 }}>{NOME}, <b>{entrada.cargo}</b></motion.p>
+          <p className="quem">{NOME}, <b>{entrada.cargo}</b></p>
           <h1>
-            <span className="linha-h"><motion.span className="cor" {...sobe(0.05, aberto)}>{saudacao(entrada)}</motion.span></span>
+            <span className="linha-h"><span className="cor">{saudacao(entrada)}</span></span>
             {entrada.titulo.map((linha, i) => (
-              <span key={i} className="linha-h"><motion.span {...sobe(0.15 + i * 0.1, aberto)}>{linha}</motion.span></span>
+              <span key={i} className="linha-h"><span>{linha}</span></span>
             ))}
           </h1>
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: aberto ? 1 : 0 }} transition={{ delay: 0.75, duration: 0.7 }}>
+          <div>
             <p className="grande">{entrada.texto}</p>
             <div className="botoes">
               <a className="btn luz" href={zap(oi)} target="_blank" rel="noopener noreferrer"><MessageCircle size={20} aria-hidden /> {entrada.zap}</a>
               <Link className="btn vazado" to={para('/casos')}>{entrada.casos}</Link>
             </div>
-          </motion.div>
+          </div>
         </div>
         <PC />
       </div>
@@ -56,6 +49,71 @@ function Entrada() {
 }
 
 // Os casos de IA aparecem na página inicial, com uma demonstração que anda sozinha.
+// Um terminal que digita, tecla por tecla, o que eu resolvo para o cliente, e termina no convite para conversar.
+// O texto que falta já ocupa o lugar, invisível, para nada pular; o leitor de tela recebe tudo de uma vez.
+const pausa = (c: string) => ('.?!'.includes(c) ? 320 : c === ',' ? 170 : 10 + Math.random() * 22);
+const FIM_DA_LINHA = 380;
+
+function Terminal() {
+  const { t: { terminal: t, zap: oi } } = useIdioma();
+  const caixa = useRef<HTMLDivElement>(null);
+  const naTela = useInView(caixa, { once: true, amount: 0.4 });
+  const quieto = useReducedMotion();
+  const linhas = [t.pergunta, ...t.linhas, t.convite];
+  const total = linhas.reduce((s, l) => s + l.length, 0);
+  const [n, setN] = useState(0);
+  const digitadas = quieto ? total : n;
+  const acabou = digitadas >= total;
+
+  useEffect(() => {
+    if (!naTela || acabou) return undefined;
+    let resto = n, l = 0;
+    while (resto >= linhas[l].length) resto -= linhas[l++].length;
+    const espera = n === 0 ? 400 : resto === 0 ? FIM_DA_LINHA : pausa(linhas[l][resto - 1]);
+    const id = setTimeout(() => setN(n + 1), espera);
+    return () => clearTimeout(id);
+  }, [naTela, acabou, n]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  let antes = 0;
+  // Cada linha traz o seu sinal (> ou ✓), que só aparece quando ela começa a ser digitada.
+  const parte = (linha: string, sinal: string) => {
+    const comecou = digitadas > antes || (digitadas === antes && (n > 0 || quieto || antes === 0));
+    const k = Math.max(0, Math.min(linha.length, digitadas - antes));
+    const aqui = !acabou && digitadas >= antes && digitadas < antes + linha.length + (antes + linha.length === total ? 1 : 0);
+    antes += linha.length;
+    return (
+      <>
+        <b className={comecou ? undefined : 'falta'}>{sinal}</b>
+        {linha.slice(0, k)}
+        {(aqui || (acabou && antes === total)) && <span className="ponta"><i className={acabou ? 'cursor' : 'cursor teclando'} /></span>}
+        <span className="falta">{linha.slice(k)}</span>
+      </>
+    );
+  };
+
+  return (
+    <section className="terminal-sec" aria-labelledby="terminal-titulo">
+      <div className="miolo">
+        <h2 id="terminal-titulo" className="so-leitor">{t.titulo}</h2>
+        <div ref={caixa} className="terminal">
+          <div className="terminal-barra" aria-hidden="true"><i /><i /><i /><span>{t.janela}</span></div>
+          <div className="terminal-corpo">
+            <p className="so-leitor">{t.pergunta}</p>
+            <ul className="so-leitor">{t.linhas.map((l) => <li key={l}>{l}</li>)}</ul>
+            <div aria-hidden="true">
+              <p className="pede">{parte(t.pergunta, '>')}</p>
+              {t.linhas.map((l) => <p key={l} className="feito">{parte(l, '✓')}</p>)}
+            </div>
+            <a className="terminal-convite" href={zap(oi)} target="_blank" rel="noopener noreferrer" aria-label={t.convite}>
+              <span aria-hidden="true">{parte(t.convite, '>')}</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function IaNaPratica() {
   const { t: { ia, topicos: { ia: { casos } } }, para } = useIdioma();
   return (
@@ -250,6 +308,7 @@ export default function Home() {
       <Topo />
       <main id="conteudo" tabIndex={-1}>
         <Entrada />
+        <Terminal />
         <Solucoes />
         <IaNaPratica />
         <CasosResumo />

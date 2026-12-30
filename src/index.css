@@ -183,6 +183,25 @@ main > .entrada { padding: 0; overflow: clip; }
 }
 
 @keyframes carga { from { transform: scaleX(0); } }
+/* Terminal que digita, logo abaixo do topo */
+main > .terminal-sec { padding-top: 0; }
+.terminal { max-width: 820px; margin: 0 auto; background: var(--painel); border: 1px solid var(--linha); border-radius: var(--raio); overflow: hidden; box-shadow: 0 30px 80px -50px var(--luz); }
+.terminal-barra { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-bottom: 1px solid var(--linha); font: 500 .85rem var(--mono); color: var(--tinta-2); }
+.terminal-barra i { width: 11px; height: 11px; border-radius: 50%; background: var(--sup2); }
+.terminal-barra span { margin-left: 8px; }
+.terminal-corpo { padding: clamp(20px, 3.4vw, 34px); font: 400 clamp(.95rem, 1.5vw, 1.1rem)/1.75 var(--mono); }
+.terminal-corpo p { margin: 0; }
+.terminal-corpo b { display: inline-block; width: 1.4em; text-indent: 0; font-weight: 600; color: var(--luz-texto); }
+.terminal-corpo .pede { color: var(--tinta); font-weight: 600; margin-bottom: 6px; }
+.terminal-corpo p, .terminal-convite > span { display: block; padding-left: 1.4em; text-indent: -1.4em; }
+.terminal-corpo .feito { color: var(--tinta-2); }
+.terminal-convite { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; color: var(--luz-texto); font-weight: 600; text-decoration: underline; text-underline-offset: 5px; }
+.terminal-convite:hover { text-decoration-thickness: 2px; }
+.ponta { position: relative; }
+.falta { visibility: hidden; }
+.cursor { position: absolute; left: 1px; top: .15em; width: .6em; height: 1.15em; background: var(--luz-texto); animation: pisca 1s steps(2, jump-none) infinite; }
+.cursor.teclando { animation: none; }
+@keyframes pisca { 50% { opacity: 0; } }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Soluções */

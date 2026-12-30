@@ -59,6 +59,19 @@ const pt = {
     zap: 'Conversar no WhatsApp',
     casos: 'Ver o que já fiz',
   },
+  // O terminal que digita logo abaixo do topo: fala com quem quer contratar e termina no convite para conversar.
+  terminal: {
+    titulo: 'O que eu posso fazer pelo seu negócio',
+    janela: 'atendimento',
+    pergunta: 'do que o seu negócio precisa?',
+    linhas: [
+      'um sistema sob medida para organizar o dia a dia',
+      'um site que mostra o seu trabalho e traz clientes',
+      'IA e automações que fazem o trabalho repetitivo por você',
+      'ajuda para deixar moderno o sistema que você já tem',
+    ],
+    convite: 'conversar comigo no WhatsApp',
+  },
   pc: {
     desligar: 'Desligar o PC',
     ligar: 'Ligar o PC',

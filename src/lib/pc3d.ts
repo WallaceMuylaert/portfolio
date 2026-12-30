@@ -499,6 +499,8 @@ export function criaPC(canvas: HTMLCanvasElement, { cor = '#19e68c', camera: vis
     ligar(v: boolean) { ligado = v ? 1 : 0; },
     // Pula as transições de luz e cor: o 3D entra já igual à foto que estava no lugar.
     firme() { forca = ligado; atual.copy(alvoCor); },
+    // Com a animação parada, uma mudança (cor, tema, liga/desliga) vira um quadro só, já no estado final.
+    pinta() { if (!quadro && !fim) { forca = ligado; atual.copy(alvoCor); desenha(1, performance.now() / 1000); } },
     olha(x: number, y: number) { alvoX = x; alvoY = y; },
     acelera(n: number) { extra = Math.min(26, extra + n); },
     fim() {

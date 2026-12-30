@@ -35,6 +35,18 @@ const en: Textos = {
     zap: 'Chat on WhatsApp',
     casos: 'See my work',
   },
+  terminal: {
+    titulo: 'What I can do for your business',
+    janela: 'support',
+    pergunta: 'what does your business need?',
+    linhas: [
+      'a custom system to organize your day-to-day work',
+      'a website that shows your work and brings in clients',
+      'AI and automations that handle the repetitive work for you',
+      'help bringing the system you already have up to date',
+    ],
+    convite: 'chat with me on WhatsApp',
+  },
   pc: {
     desligar: 'Turn the PC off',
     ligar: 'Turn the PC on',

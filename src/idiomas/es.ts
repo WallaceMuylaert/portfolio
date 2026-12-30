@@ -35,6 +35,18 @@ const es: Textos = {
     zap: 'Conversar por WhatsApp',
     casos: 'Ver lo que hice',
   },
+  terminal: {
+    titulo: 'Lo que puedo hacer por tu negocio',
+    janela: 'atención',
+    pergunta: '¿qué necesita tu negocio?',
+    linhas: [
+      'un sistema a medida para organizar el día a día',
+      'un sitio web que muestra tu trabajo y atrae clientes',
+      'IA y automatizaciones que hacen el trabajo repetitivo por ti',
+      'ayuda para modernizar el sistema que ya tienes',
+    ],
+    convite: 'hablar conmigo por WhatsApp',
+  },
   pc: {
     desligar: 'Apagar la PC',
     ligar: 'Encender la PC',
