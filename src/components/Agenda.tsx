@@ -33,8 +33,10 @@ export function PedidoDeHorario({ sobre }: { sobre?: string }) {
         <legend>{t.dia}</legend>
         <div className="dias">
           {dias.map((d, i) => (
-            <button key={i} type="button" aria-pressed={dia === i} aria-label={formata(d, codigo, { weekday: 'long', day: 'numeric', month: 'long' })} onClick={() => setDia(i)}>
-              <span>{formata(d, codigo, { weekday: 'short' }).replace('.', '')}</span><b>{d.getUTCDate()}</b><span>{formata(d, codigo, { month: 'short' }).replace('.', '')}</span>
+            <button key={i} type="button" aria-pressed={dia === i} onClick={() => setDia(i)}>
+              {/* O leitor de tela lê a data por extenso; a abreviação na tela fica só para os olhos. */}
+              <span className="so-leitor">{formata(d, codigo, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+              <span aria-hidden="true">{formata(d, codigo, { weekday: 'short' }).replace('.', '')}</span><b aria-hidden="true">{d.getUTCDate()}</b><span aria-hidden="true">{formata(d, codigo, { month: 'short' }).replace('.', '')}</span>
             </button>
           ))}
         </div>

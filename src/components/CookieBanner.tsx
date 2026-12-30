@@ -47,8 +47,9 @@ const CookieBanner = () => {
   return (
     <AnimatePresence>
       {visible && (
-        <motion.div
+        <motion.section
           className="cookie-banner"
+          aria-label={cookies.titulo}
           initial={{ y: 100, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 100, opacity: 0 }}
@@ -56,7 +57,7 @@ const CookieBanner = () => {
         >
           <div className="cookie-content">
             <div className="cookie-icon-wrap">
-              <Cookie size={20} />
+              <Cookie size={20} aria-hidden />
             </div>
             <div className="cookie-text">
               <h2>{cookies.titulo}</h2>
@@ -78,7 +79,7 @@ const CookieBanner = () => {
           >
             <X size={16} />
           </button>
-        </motion.div>
+        </motion.section>
       )}
     </AnimatePresence>
   );

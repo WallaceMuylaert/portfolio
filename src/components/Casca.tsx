@@ -121,9 +121,11 @@ export function Flutuantes() {
   const { t } = useIdioma();
   return (
     <>
-      <a className="whatsapp-float" href={zap(t.zap)} target="_blank" rel="noopener noreferrer" aria-label={t.contato.flutuante}>
-        <MessageCircle size={28} aria-hidden />
-      </a>
+      <aside aria-label={t.contato.flutuante}>
+        <a className="whatsapp-float" href={zap(t.zap)} target="_blank" rel="noopener noreferrer" aria-label={t.contato.flutuante}>
+          <MessageCircle size={28} aria-hidden />
+        </a>
+      </aside>
       <CookieBanner />
     </>
   );

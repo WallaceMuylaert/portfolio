@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Power } from 'lucide-react';
 import { NICHOS } from '../dados';
 import { useIdioma } from '../idiomas';
-import { pronta, useAberto } from '../lib/carga';
+import { useAberto } from '../lib/carga';
 import type { PC3D } from '../lib/pc3d';
 import Tela from './Tela';
 import { useClaro } from '../lib/tema';
@@ -48,6 +48,9 @@ export default function PC() {
   useEffect(() => { pc.current?.tema(claro); }, [claro, pronto]);
   // O PC acende quando a tela de abertura sai.
   useEffect(() => { pc.current?.ligar(ligado && aberto); }, [ligado, pronto, aberto]);
+  // O 3D nasce depois da abertura; estas referências dizem a ele como a página já está.
+  const agora = useRef({ ligado, cor });
+  agora.current = { ligado, cor };
 
   useEffect(() => {
     const canvas = tela.current!;
@@ -55,13 +58,15 @@ export default function PC() {
     const limpa: (() => void)[] = [];
     let fora = false;
     const ouve = (alvo: EventTarget, nome: string, fn: (e: any) => void) => { alvo.addEventListener(nome, fn, { passive: true }); limpa.push(() => alvo.removeEventListener(nome, fn)); };
-    if (quieto) return undefined;
-    Promise.all([import('../lib/pc3d'), import('../lib/qualidade')]).then(async ([{ criaPC }, { nivelInicial, sondaAparelho }]) => {
-      pronta('pcBaixou');
+    if (quieto || !aberto) return undefined;
+    // Começa depois que o site abriu e o navegador ficou livre, para não disputar com a primeira pintura.
+    const ocioso = new Promise<void>((ok) => ('requestIdleCallback' in window ? requestIdleCallback(() => ok(), { timeout: 2000 }) : setTimeout(ok, 300)));
+    Promise.all([import('../lib/pc3d'), import('../lib/qualidade'), ocioso]).then(async ([{ criaPC }, { nivelInicial, sondaAparelho }]) => {
       if (fora) return;
       // Todo aparelho recebe o 3D; o nível de detalhe é que muda, e continua se ajustando pelo tempo de cada quadro.
       const p = criaPC(canvas, { cor: NICHOS[0].cor, claro: document.documentElement.dataset.tema === 'claro', nivel: nivelInicial(sondaAparelho()) });
-      p.ligar(false);
+      p.ligar(agora.current.ligado);
+      p.luz(agora.current.cor);
       pc.current = p;
       limpa.push(() => { pc.current = null; p.fim(); });
       ouve(window, 'pointermove', (e: PointerEvent) => e.pointerType === 'mouse' && p.olha(e.clientX / window.innerWidth - 0.5, e.clientY / window.innerHeight - 0.5));
@@ -90,10 +95,9 @@ export default function PC() {
       limpa.push(() => GESTOS.forEach((g) => window.removeEventListener(g, acorda)));
       // Se a placa de vídeo falhar, fica a foto.
       ouve(canvas, 'webglcontextlost', () => { olho.disconnect(); p.para(); setPronto(false); });
-      pronta('pcLigou');
-    }).catch(() => { pronta('pcBaixou'); pronta('pcLigou'); /* sem WebGL: fica a foto */ });
+    }).catch(() => { /* sem WebGL: fica a foto */ });
     return () => { fora = true; limpa.forEach((f) => f()); };
-  }, []);
+  }, [aberto]);
 
   return (
     <div ref={caixa} className={`pc${pronto ? ' pronto' : ''}${ligado ? '' : ' desligado'}`}>
