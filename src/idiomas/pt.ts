@@ -59,18 +59,41 @@ const pt = {
     zap: 'Conversar no WhatsApp',
     casos: 'Ver o que já fiz',
   },
-  // O terminal que digita logo abaixo do topo: fala com quem quer contratar e termina no convite para conversar.
-  terminal: {
-    titulo: 'O que eu posso fazer pelo seu negócio',
-    janela: 'atendimento',
-    pergunta: 'do que o seu negócio precisa?',
-    linhas: [
-      'um sistema sob medida para organizar o dia a dia',
-      'um site que mostra o seu trabalho e traz clientes',
-      'IA e automações que fazem o trabalho repetitivo por você',
-      'ajuda para deixar moderno o sistema que você já tem',
+  cenas: {
+    titulo: 'Alguma destas cenas é a sua?',
+    grupo: 'Situações do dia a dia',
+    comparar: 'Comparar',
+    hoje: 'Hoje',
+    depois: 'Depois',
+    ver: 'Ver como pode ficar',
+    falar: 'Quero falar sobre isso',
+    // Situações do dia a dia, escritas para quem não é de tecnologia.
+    itens: [
+      {
+        fala: 'Copio a mesma informação de um lugar para outro',
+        hoje: 'Você abre o e-mail, copia o nome, cola na planilha, copia o valor, cola no sistema. E torce para não errar uma linha.',
+        depois: 'A informação entra uma vez só. O sistema preenche o resto e avisa quando algo parece errado.',
+        zap: 'Olá, Wallace! Perco tempo copiando a mesma informação de um lugar para outro. Dá para melhorar?',
+      },
+      {
+        fala: 'Minha empresa inteira mora em uma planilha',
+        hoje: 'Só uma pessoa entende a planilha. Se ela falta, ninguém mexe. Se alguém apaga uma coluna, o dia acaba.',
+        depois: 'Cada pessoa vê uma tela simples, com o que ela precisa. O histórico fica guardado e ninguém apaga nada sem querer.',
+        zap: 'Olá, Wallace! Minha empresa depende de uma planilha e queria algo mais seguro. Podemos conversar?',
+      },
+      {
+        fala: 'Respondo as mesmas perguntas o dia todo',
+        hoje: 'Horário, preço, documento, prazo. Você responde a mesma coisa vinte vezes e o trabalho de verdade fica para depois.',
+        depois: 'Um assistente prepara as respostas repetidas. O que foge do comum chega até você, já separado por assunto.',
+        zap: 'Olá, Wallace! Respondo as mesmas perguntas o dia todo e queria um assistente. Como funciona?',
+      },
+      {
+        fala: 'O sistema dá problema e quem fez sumiu',
+        hoje: 'O sistema trava, ninguém sabe mexer e todo mundo tem medo de encostar.',
+        depois: 'Eu estudo o que já existe, conserto o que dói mais e deixo tudo anotado, para você não depender de uma pessoa só.',
+        zap: 'Olá, Wallace! Tenho um sistema que dá problema e preciso de manutenção. Você pode olhar?',
+      },
     ],
-    convite: 'conversar comigo no WhatsApp',
   },
   pc: {
     desligar: 'Desligar o PC',

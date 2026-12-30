@@ -35,17 +35,40 @@ const es: Textos = {
     zap: 'Conversar por WhatsApp',
     casos: 'Ver lo que hice',
   },
-  terminal: {
-    titulo: 'Lo que puedo hacer por tu negocio',
-    janela: 'atención',
-    pergunta: '¿qué necesita tu negocio?',
-    linhas: [
-      'un sistema a medida para organizar el día a día',
-      'un sitio web que muestra tu trabajo y atrae clientes',
-      'IA y automatizaciones que hacen el trabajo repetitivo por ti',
-      'ayuda para modernizar el sistema que ya tienes',
+  cenas: {
+    titulo: '¿Te suena alguna de estas escenas?',
+    grupo: 'Situaciones del día a día',
+    comparar: 'Comparar',
+    hoje: 'Hoy',
+    depois: 'Después',
+    ver: 'Ver cómo puede quedar',
+    falar: 'Quiero hablar de esto',
+    itens: [
+      {
+        fala: 'Copio la misma información de un lugar a otro',
+        hoje: 'Abres el correo, copias el nombre, lo pegas en la hoja de cálculo, copias el importe, lo pegas en el sistema. Y cruzas los dedos para no saltarte una línea.',
+        depois: 'La información entra una sola vez. El sistema completa el resto y avisa cuando algo parece estar mal.',
+        zap: '¡Hola, Wallace! Pierdo tiempo copiando la misma información de un lugar a otro. ¿Se puede mejorar?',
+      },
+      {
+        fala: 'Toda mi empresa vive en una hoja de cálculo',
+        hoje: 'Solo una persona entiende la hoja. Si falta, nadie la toca. Si alguien borra una columna, se acabó el día.',
+        depois: 'Cada persona ve una pantalla sencilla, con lo que necesita. El historial queda guardado y nadie borra nada sin querer.',
+        zap: '¡Hola, Wallace! Mi empresa depende de una hoja de cálculo y quisiera algo más seguro. ¿Podemos conversar?',
+      },
+      {
+        fala: 'Respondo las mismas preguntas todo el día',
+        hoje: 'Horario, precio, documentos, plazo. Respondes lo mismo veinte veces y el trabajo de verdad queda para después.',
+        depois: 'Un asistente prepara las respuestas repetidas. Lo que se sale de lo común te llega ya separado por tema.',
+        zap: '¡Hola, Wallace! Respondo las mismas preguntas todo el día y quisiera un asistente. ¿Cómo funciona?',
+      },
+      {
+        fala: 'El sistema falla y quien lo hizo desapareció',
+        hoje: 'El sistema se cuelga, nadie sabe cómo funciona y todos tienen miedo de tocarlo.',
+        depois: 'Estudio lo que ya existe, arreglo lo que más duele y dejo todo anotado, para que no dependas de una sola persona.',
+        zap: '¡Hola, Wallace! Tengo un sistema que da problemas y necesita mantenimiento. ¿Puedes mirarlo?',
+      },
     ],
-    convite: 'hablar conmigo por WhatsApp',
   },
   pc: {
     desligar: 'Apagar la PC',
