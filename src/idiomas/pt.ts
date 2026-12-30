@@ -385,6 +385,11 @@ const pt = {
       chamada: 'Confiança já na primeira visita',
       casos: [{
         nome: 'Fragoso Restructuring & Insolvency',
+        depoimento: {
+          texto: 'Conheci o Wallace quando estava iniciando o projeto da Fragoso R&I. Precisava de um site que atendesse clientes, o Poder Judiciário e interessados. O tempo entre a contratação e a entrega do site funcionando foi relativamente rápido. O ponto que mais gostei foi o auxílio pós entrega. Fiquei muito satisfeito com o serviço.',
+          nome: 'Fragoso Restructuring & Insolvency',
+          papel: 'Dono do escritório',
+        },
         alt: 'Página inicial do escritório Fragoso, com o título Reestruturação Empresarial ao lado de um prédio em cinza claro',
         dor: 'Um escritório que cuida de casos complexos precisa transmitir segurança antes da primeira conversa.',
         feito: 'O site de um escritório de advocacia especializado em reestruturação empresarial, com visual sóbrio e informação direta.',

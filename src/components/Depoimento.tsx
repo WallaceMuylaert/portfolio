@@ -5,7 +5,7 @@ export default function Depoimento({ texto, nome, papel }: NonNullable<TextoCaso
   return (
     <figure className="depoimento">
       <blockquote>{texto}</blockquote>
-      <figcaption><b>{nome}</b> {papel}</figcaption>
+      <figcaption><b>{nome}</b><br />{papel}</figcaption>
     </figure>
   );
 }
