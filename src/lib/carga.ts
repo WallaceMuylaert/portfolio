@@ -1,10 +1,15 @@
 import { useSyncExternalStore } from 'react';
+import { separa } from '../idiomas';
 
 // Tela de abertura: o número só sobe quando uma parte do site fica pronta de verdade.
 // O desenho dela está no index.html, para aparecer antes de qualquer código.
 const LIMITE = 12000; // em internet muito ruim, abre assim mesmo e o resto entra depois
-// O PC em 3D não segura a abertura: a foto dele entra junto com as outras imagens, e o 3D carrega depois, por trás.
-const PESOS: Record<string, number> = { codigo: 30, fontes: 25, pagina: 10, imagens: 15 };
+// A abertura só sai com tudo de cima pronto: código, fontes, texto, a foto do PC e o 3D já desenhado.
+// O 3D tem teto: em aparelho fraco, depois de PC_MAX a página abre com a foto, e o 3D entra depois com um fade, no mesmo lugar.
+const PC_MAX = 4000;
+const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const temPC = separa(window.location.pathname).caminho === '/' && !quieto;
+const PESOS: Record<string, number> = { codigo: 30, fontes: 25, pagina: 10, imagens: 15, ...(temPC && { pc: 30 }) };
 const TOTAL = Object.values(PESOS).reduce((a, b) => a + b, 0);
 const FONTES = ['600 1em Saira', '700 1em Saira', '400 1em Barlow', '500 1em Barlow', '600 1em Barlow', '700 1em Barlow', "400 1em 'JetBrains Mono'"];
 
@@ -35,6 +40,7 @@ export function comeca() {
   const numero = tela.querySelector('b')!;
   const inicio = performance.now();
   pronta('codigo');
+  if (temPC) setTimeout(() => pronta('pc'), PC_MAX);
   Promise.allSettled([...FONTES.map((f) => document.fonts.load(f)), document.fonts.load("700 1em 'Noto Sans Thai'", 'ใ')]).then(() => pronta('fontes'));
   const passo = () => {
     if (aberto) return;

@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Power } from 'lucide-react';
 import { NICHOS } from '../dados';
 import { useIdioma } from '../idiomas';
-import { useAberto } from '../lib/carga';
+import { pronta, useAberto } from '../lib/carga';
 import type { PC3D } from '../lib/pc3d';
 import Tela from './Tela';
 import { useClaro } from '../lib/tema';
@@ -15,7 +15,8 @@ import claraP from '../assets/pc-claro-600.webp';
 
 const TROCA = 8000; // tempo de cada nicho enquanto ninguém escolhe: dá para ver a tela se arrumar e ler
 
-// O PC em 3D. A foto pronta aparece na hora; o 3D entra por cima quando termina de carregar.
+// O PC em 3D. Ele nasce por baixo da tela de abertura, já aceso e na cor certa, e só então a abertura sai.
+// Em aparelho fraco a abertura não espera mais que uns segundos: a foto do mesmo PC segura o lugar e o 3D entra por cima com um fade.
 // A cor da luz vale para o site todo, pela variável --luz.
 export default function PC() {
   const tela = useRef<HTMLCanvasElement>(null);
@@ -44,11 +45,11 @@ export default function PC() {
   useEffect(() => {
     document.documentElement.style.setProperty('--luz', cor);
     pc.current?.luz(cor);
+    pc.current?.pinta();
   }, [cor, pronto]);
-  useEffect(() => { pc.current?.tema(claro); }, [claro, pronto]);
-  // O PC acende quando a tela de abertura sai.
-  useEffect(() => { pc.current?.ligar(ligado && aberto); }, [ligado, pronto, aberto]);
-  // O 3D nasce depois da abertura; estas referências dizem a ele como a página já está.
+  useEffect(() => { pc.current?.tema(claro); pc.current?.pinta(); }, [claro, pronto]);
+  useEffect(() => { pc.current?.ligar(ligado); pc.current?.pinta(); }, [ligado, pronto]);
+  // O 3D carrega em paralelo; estas referências dizem a ele como a página já está quando ele fica pronto.
   const agora = useRef({ ligado, cor });
   agora.current = { ligado, cor };
 
@@ -58,13 +59,23 @@ export default function PC() {
     const limpa: (() => void)[] = [];
     let fora = false;
     const ouve = (alvo: EventTarget, nome: string, fn: (e: any) => void) => { alvo.addEventListener(nome, fn, { passive: true }); limpa.push(() => alvo.removeEventListener(nome, fn)); };
-    if (quieto || !aberto) return undefined;
-    // Começa depois que o site abriu e o navegador ficou livre, para não disputar com a primeira pintura.
-    const ocioso = new Promise<void>((ok) => ('requestIdleCallback' in window ? requestIdleCallback(() => ok(), { timeout: 2000 }) : setTimeout(ok, 300)));
-    Promise.all([import('../lib/pc3d'), import('../lib/qualidade'), ocioso]).then(async ([{ criaPC }, { nivelInicial, sondaAparelho }]) => {
+    const GESTOS = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown']; // sem 'scroll': o próprio site rola sozinho ao abrir
+    let acordou = false, decide = () => {}, solta = () => {};
+    const gesto = new Promise<void>((ok) => { solta = ok; });
+    const acorda = () => { acordou = true; solta(); GESTOS.forEach((g) => window.removeEventListener(g, acorda)); decide(); };
+    GESTOS.forEach((g) => window.addEventListener(g, acorda, { passive: true }));
+    limpa.push(() => GESTOS.forEach((g) => window.removeEventListener(g, acorda)));
+    if (quieto) return () => limpa.forEach((f) => f());
+    // Começa já, durante a tela de abertura: ela espera o 3D ficar pronto (com teto de tempo, em carga.ts).
+    // Sem placa de vídeo, a cena levaria segundos para montar e seguraria a abertura: aí a página abre com a foto
+    // e o 3D monta no primeiro gesto da pessoa, entrando por cima da foto com um fade, no mesmo lugar.
+    import('../lib/qualidade').then(async ({ nivelInicial, sondaAparelho, semPlaca }) => {
+      const aparelho = sondaAparelho();
+      if (semPlaca(aparelho)) { pronta('pc'); await gesto; }
+      const { criaPC } = await import('../lib/pc3d');
       if (fora) return;
       // Todo aparelho recebe o 3D; o nível de detalhe é que muda, e continua se ajustando pelo tempo de cada quadro.
-      const p = criaPC(canvas, { cor: NICHOS[0].cor, claro: document.documentElement.dataset.tema === 'claro', nivel: nivelInicial(sondaAparelho()) });
+      const p = criaPC(canvas, { cor: NICHOS[0].cor, claro: document.documentElement.dataset.tema === 'claro', nivel: nivelInicial(aparelho) });
       p.ligar(agora.current.ligado);
       p.luz(agora.current.cor);
       pc.current = p;
@@ -73,31 +84,28 @@ export default function PC() {
       let y = window.scrollY;
       ouve(window, 'scroll', () => { p.acelera(Math.abs(window.scrollY - y) / 14); y = window.scrollY; });
       // O primeiro quadro é o mais pesado: os shaders compilam antes, sem travar a página, onde o aparelho permite.
+      // Ele já sai no estado final (aceso, na cor e no tema da página), igual à foto que estava no lugar.
+      p.firme();
       await p.prepara().catch(() => p.quadroUnico());
       if (fora) return;
+      // Dois quadros depois o desenho já está na tela: aí o canvas aparece e a abertura pode sair.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (fora || p.renderer.getContext().isContextLost()) return;
+        setPronto(true);
+        pronta('pc');
+      }));
       // Só anima com o PC na tela, e a partir do primeiro gesto da pessoa (mexer o mouse, tocar, usar a roda do mouse, teclar).
-      // Até lá a foto do mesmo PC segura o lugar e o 3D fica pronto por trás; assim a página abre leve até em celular simples.
-      let naTela = false, acordou = false, mostrou = false;
-      const decide = () => {
-        if (!(naTela && acordou)) { p.para(); return; }
-        if (!mostrou) p.firme();
-        p.anda();
-        if (mostrou) return;
-        mostrou = true;
-        requestAnimationFrame(() => requestAnimationFrame(() => { if (!fora && !p.renderer.getContext().isContextLost()) setPronto(true); }));
-      };
+      // Até lá fica o quadro parado, já pronto; assim a página abre leve até em celular simples.
+      let naTela = false;
+      decide = () => { if (naTela && acordou) p.anda(); else p.para(); };
       const olho = new IntersectionObserver(([e]) => { naTela = e.isIntersecting; decide(); });
       olho.observe(canvas);
       limpa.push(() => olho.disconnect());
-      const GESTOS = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown']; // sem 'scroll': o próprio site rola sozinho ao abrir
-      const acorda = () => { acordou = true; GESTOS.forEach((g) => window.removeEventListener(g, acorda)); decide(); };
-      GESTOS.forEach((g) => window.addEventListener(g, acorda, { passive: true }));
-      limpa.push(() => GESTOS.forEach((g) => window.removeEventListener(g, acorda)));
       // Se a placa de vídeo falhar, fica a foto.
       ouve(canvas, 'webglcontextlost', () => { olho.disconnect(); p.para(); setPronto(false); });
     }).catch(() => { /* sem WebGL: fica a foto */ });
     return () => { fora = true; limpa.forEach((f) => f()); };
-  }, [aberto]);
+  }, []);
 
   return (
     <div ref={caixa} className={`pc${pronto ? ' pronto' : ''}${ligado ? '' : ' desligado'}`}>
@@ -107,7 +115,7 @@ export default function PC() {
           <img src={claro ? clara : escuro} srcSet={claro ? `${claraP} 600w, ${clara} 1170w` : `${escuroP} 600w, ${escuro} 1170w`} sizes="(max-width: 900px) 92vw, 600px" alt="" width="1170" height="1170" {...{ fetchpriority: 'high' }} />
           <canvas ref={tela} aria-hidden="true" />
         </div>
-        <Tela key={qual} cena={cena} textos={nicho} ligada={ligado && aberto} anda={visivel} />
+        <Tela key={qual} cena={cena} textos={nicho} ligada={ligado} anda={visivel && aberto} />
       </div>
       <div className="pc-painel">
         <button type="button" className="liga" onClick={() => setLigado(!ligado)}><Power size={19} aria-hidden /> {ligado ? t.desligar : t.ligar}</button>

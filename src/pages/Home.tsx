@@ -1,13 +1,12 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { ArrowRight, MessageCircle, Plus } from 'lucide-react';
 import foto from '../assets/wallace.webp';
 import fotoP from '../assets/wallace-420.webp';
 import { PedidoDeHorario } from '../components/Agenda';
 import Agente from '../components/Agente';
 import PC from '../components/PC';
-import { useAberto } from '../lib/carga';
 import { Contato, Flutuantes, Surge, Topo } from '../components/Casca';
 import { NOME, conjunto, topicos, zap } from '../dados';
 import { useIdioma } from '../idiomas';
@@ -21,33 +20,27 @@ function saudacao(t: Textos['entrada'], h = new Date().getHours()) {
   return h >= 12 && h < 18 ? t.tarde : t.noite;
 }
 
-const sobe = (atraso: number, aberto: boolean) => ({
-  initial: { y: '105%' },
-  animate: { y: aberto ? 0 : '105%' },
-  transition: { duration: 0.9, delay: atraso, ease: [0.16, 1, 0.3, 1] },
-});
-
+// O topo já está pronto por baixo da tela de abertura: quando ela sai, nada mais entra depois.
 function Entrada() {
-  const aberto = useAberto();
   const { t: { entrada, zap: oi }, para } = useIdioma();
   return (
     <section className="entrada">
       <div className="miolo entrada-grade">
         <div className="entrada-texto">
-          <motion.p className="quem" initial={{ opacity: 0 }} animate={{ opacity: aberto ? 1 : 0 }} transition={{ duration: 0.7 }}>{NOME}, <b>{entrada.cargo}</b></motion.p>
+          <p className="quem">{NOME}, <b>{entrada.cargo}</b></p>
           <h1>
-            <span className="linha-h"><motion.span className="cor" {...sobe(0.05, aberto)}>{saudacao(entrada)}</motion.span></span>
+            <span className="linha-h"><span className="cor">{saudacao(entrada)}</span></span>
             {entrada.titulo.map((linha, i) => (
-              <span key={i} className="linha-h"><motion.span {...sobe(0.15 + i * 0.1, aberto)}>{linha}</motion.span></span>
+              <span key={i} className="linha-h"><span>{linha}</span></span>
             ))}
           </h1>
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: aberto ? 1 : 0 }} transition={{ delay: 0.75, duration: 0.7 }}>
+          <div>
             <p className="grande">{entrada.texto}</p>
             <div className="botoes">
               <a className="btn luz" href={zap(oi)} target="_blank" rel="noopener noreferrer"><MessageCircle size={20} aria-hidden /> {entrada.zap}</a>
               <Link className="btn vazado" to={para('/casos')}>{entrada.casos}</Link>
             </div>
-          </motion.div>
+          </div>
         </div>
         <PC />
       </div>
@@ -56,6 +49,88 @@ function Entrada() {
 }
 
 // Os casos de IA aparecem na página inicial, com uma demonstração que anda sozinha.
+// Digita tecla por tecla, no ritmo irregular de uma pessoa: pausa maior no fim das frases.
+function pausa(tecla: string) {
+  if ('.!?'.includes(tecla)) return 320;
+  if (tecla === ',') return 170;
+  return 16 + Math.random() * 38;
+}
+
+function Digitado({ texto }: { texto: string }) {
+  const linha = useRef<HTMLParagraphElement>(null);
+  const naTela = useInView(linha, { once: true, amount: 0.3 });
+  const quieto = useReducedMotion();
+  const [n, setN] = useState(0);
+  const digitadas = quieto ? texto.length : n;
+  const acabou = digitadas >= texto.length;
+
+  useEffect(() => {
+    if (!naTela || acabou) return undefined;
+    const t = setTimeout(() => setN(n + 1), n === 0 ? 350 : pausa(texto[n - 1]));
+    return () => clearTimeout(t);
+  }, [naTela, acabou, n, texto]);
+
+  // O que falta já ocupa o lugar, invisível, para as linhas não pularem. O leitor de tela recebe a frase inteira de uma vez.
+  return (
+    <motion.p ref={linha} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+      <span className="so-leitor">{texto}</span>
+      <span aria-hidden="true">
+        {texto.slice(0, digitadas)}
+        <span className="ponta"><i className={acabou ? 'cursor' : 'cursor teclando'} /></span>
+        <span className="falta">{texto.slice(digitadas)}</span>
+      </span>
+    </motion.p>
+  );
+}
+
+function Cenas() {
+  const { cenas } = useIdioma().t;
+  const [id, setId] = useState(0);
+  const [depois, setDepois] = useState(false);
+  const painel = useRef<HTMLDivElement>(null);
+  const cena = cenas.itens[id];
+  const escolhe = (novo: number) => {
+    setId(novo);
+    setDepois(false);
+    // No celular o painel fica abaixo da lista.
+    if (window.matchMedia('(max-width: 800px)').matches) painel.current?.scrollIntoView({ block: 'nearest' });
+  };
+  return (
+    <section id="cenas" className="cenas">
+      <div className="miolo">
+        <Surge><h2>{cenas.titulo}</h2></Surge>
+        <div className="cenas-grade">
+          <div className="cenas-lista" role="group" aria-label={cenas.grupo}>
+            {cenas.itens.map((c, i) => (
+              <button key={i} type="button" aria-pressed={i === id} onClick={() => escolhe(i)}>
+                {i === id && <motion.span layoutId="cena" className="cena-luz" transition={{ type: 'spring', stiffness: 380, damping: 34 }} />}
+                {c.fala}
+              </button>
+            ))}
+          </div>
+          <div ref={painel} className={depois ? 'terminal depois' : 'terminal'}>
+            <div className="chave" role="group" aria-label={cenas.comparar}>
+              {([[cenas.hoje, false], [cenas.depois, true]] as const).map(([nome, v]) => (
+                <button key={nome} type="button" aria-pressed={depois === v} onClick={() => setDepois(v)}>{nome}</button>
+              ))}
+            </div>
+            <span className="carga" aria-hidden="true"><i key={`${id}${depois}`} /></span>
+            <div className="terminal-texto" aria-live="polite">
+              <AnimatePresence mode="wait" initial={false}><Digitado key={`${id}${depois}`} texto={depois ? cena.depois : cena.hoje} /></AnimatePresence>
+            </div>
+            {depois ? (
+              <a className="btn luz" href={zap(cena.zap)} target="_blank" rel="noopener noreferrer">{cenas.falar} <ArrowRight size={19} aria-hidden /></a>
+            ) : (
+              <button className="btn luz" type="button" onClick={() => setDepois(true)}>{cenas.ver} <ArrowRight size={19} aria-hidden /></button>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+
 function IaNaPratica() {
   const { t: { ia, topicos: { ia: { casos } } }, para } = useIdioma();
   return (
@@ -250,6 +325,7 @@ export default function Home() {
       <Topo />
       <main id="conteudo" tabIndex={-1}>
         <Entrada />
+        <Cenas />
         <Solucoes />
         <IaNaPratica />
         <CasosResumo />

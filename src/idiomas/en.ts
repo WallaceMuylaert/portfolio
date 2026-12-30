@@ -35,6 +35,41 @@ const en: Textos = {
     zap: 'Chat on WhatsApp',
     casos: 'See my work',
   },
+  cenas: {
+    titulo: 'Does any of this sound like you?',
+    grupo: 'Everyday situations',
+    comparar: 'Compare',
+    hoje: 'Today',
+    depois: 'After',
+    ver: 'See how it could be',
+    falar: 'I want to talk about this',
+    itens: [
+      {
+        fala: 'I copy the same information from one place to another',
+        hoje: 'You open the email, copy the name, paste it into the spreadsheet, copy the amount, paste it into the system. And hope you didn’t miss a line.',
+        depois: 'The information goes in once. The system fills in the rest and warns you when something looks wrong.',
+        zap: 'Hi, Wallace! I waste time copying the same information from one place to another. Can this get better?',
+      },
+      {
+        fala: 'My whole company lives in one spreadsheet',
+        hoje: 'Only one person understands the spreadsheet. If they’re out, nobody touches it. If someone deletes a column, the day is over.',
+        depois: 'Each person sees a simple screen with just what they need. The history is kept and nobody deletes anything by accident.',
+        zap: 'Hi, Wallace! My company depends on a spreadsheet and I’d like something safer. Can we talk?',
+      },
+      {
+        fala: 'I answer the same questions all day',
+        hoje: 'Opening hours, prices, documents, deadlines. You answer the same thing twenty times and the real work waits.',
+        depois: 'An assistant drafts the repeated answers. Anything unusual reaches you already sorted by subject.',
+        zap: 'Hi, Wallace! I answer the same questions all day and would like an assistant. How does it work?',
+      },
+      {
+        fala: 'The system breaks and whoever built it is gone',
+        hoje: 'The system freezes, nobody knows how it works and everyone is afraid to touch it.',
+        depois: 'I study what’s there, fix what hurts most and write everything down, so you never depend on a single person.',
+        zap: 'Hi, Wallace! I have a system that keeps breaking and needs maintenance. Could you take a look?',
+      },
+    ],
+  },
   pc: {
     desligar: 'Turn the PC off',
     ligar: 'Turn the PC on',
