@@ -194,10 +194,10 @@ const es: Textos = {
     ],
   },
   resumo: {
-    texto: 'Los separé por tema. Algunos los puedes probar ahí mismo.',
-    planilha: 'Una hoja de cálculo completa que se abre dentro de cualquier sitio.',
-    trilha: 'Un juego para estudiar oposiciones, cada quien a su ritmo.',
-    todos: 'Abrir todos los casos',
+    texto: 'Todos los proyectos, uno tras otro. Los que tienen demostración los pruebas en la página de cada caso.',
+    voz: 'En palabras de un cliente',
+    testar: 'Puedes probarlo en la página del caso',
+    todos: 'Ver los casos con detalles y demostraciones',
   },
   garra: {
     titulo: 'Me quedo hasta resolverlo.',

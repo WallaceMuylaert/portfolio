@@ -4,10 +4,15 @@
 //   GET    /trilha/api/eu                nome, progresso e versão de quem entrou
 //   PUT    /trilha/api/progresso         salva o progresso; 409 se outro aparelho salvou antes
 //   DELETE /trilha/api/conta             apaga tudo da pessoa
+//   GET    /trilha/api/lembrete/chave    chave pública VAPID, para o aparelho se inscrever
+//   PUT    /trilha/api/lembrete          liga ou muda o lembrete deste aparelho (visitante também)
+//   DELETE /trilha/api/lembrete          desliga o lembrete deste aparelho
+//   POST   /trilha/api/lembrete/teste    manda um aviso de teste agora
 // Quem é a pessoa vem sempre do Identity (cookie conferido no servidor), nunca do corpo do pedido.
 import { getStore } from "@netlify/blobs";
 import type { Config, Context } from "@netlify/functions";
 import { admin, getUser } from "@netlify/identity";
+import { DIA, HORA, apagar, enviar, fusoValido, guardar, idDe, inscricaoValida, vapid, type Aviso } from "../lib/lembrete.mts";
 
 const NOME = /^[A-Za-z0-9](?:[A-Za-z0-9_.]{1,18})[A-Za-z0-9]$/;
 const RESERVADOS = new Set(["admin", "administrador", "suporte", "moderador", "trilha", "pge", "pge.rj", "pgerj", "pge_rj", "visitante", "netlify"]);
@@ -39,7 +44,13 @@ export default async (req: Request, context?: Context) => {
     return json({ livre: !(await st.get("nome/" + n.toLowerCase())) });
   }
 
+  if (rota === "lembrete/chave" && req.method === "GET") {
+    const v = vapid();
+    return v ? json({ chave: v.pub }) : json({ erro: "O lembrete ainda não foi ligado neste site." }, 503);
+  }
+
   if (req.method !== "GET" && !mesmaOrigem(req)) return json({ erro: "Origem não permitida." }, 403);
+  if (rota === "lembrete" || rota === "lembrete/teste") return lembrete(req, rota, st);
   const user = await getUser();
   if (!user?.id) return json({ erro: "Entre na sua conta para continuar." }, 401);
   const kP = "perfil/" + user.id, kE = "estado/" + user.id;
@@ -86,5 +97,43 @@ export default async (req: Request, context?: Context) => {
 
   return json({ erro: "Não encontrado." }, 404);
 };
+
+// O lembrete é do aparelho, não da conta: visitante também pode ligar. Com conta, o aviso usa o progresso salvo nela.
+async function lembrete(req: Request, rota: string, st: ReturnType<typeof getStore>) {
+  const texto = await req.text();
+  if (texto.length > 4000) return json({ erro: "Pedido grande demais." }, 413);
+  let c;
+  try { c = JSON.parse(texto); } catch { c = null; }
+  const endpoint = c?.sub?.endpoint ?? c?.endpoint;
+  if (typeof endpoint !== "string" || !endpoint) return json({ erro: "Pedido inválido." }, 400);
+  const id = await idDe(endpoint);
+
+  if (req.method === "DELETE" && rota === "lembrete") { await apagar(st, id); return json({ ok: true }); }
+
+  if (req.method === "POST" && rota === "lembrete/teste") {
+    const p = (await st.get("insc/" + id, { type: "json" })) as { k?: string } | null;
+    const a = p?.k ? ((await st.get(p.k, { type: "json" })) as Aviso | null) : null;
+    if (!a) return json({ erro: "Ligue o lembrete antes de testar." }, 404);
+    const h = `${String(Math.floor(a.min / 60)).padStart(2, "0")}:${String(a.min % 60).padStart(2, "0")}`;
+    const r = await enviar(a.sub, { titulo: "Lembrete ligado", texto: `É assim que o aviso chega. O próximo vem às ${h}.`, url: "/trilha/#hoje" }).catch(() => "falhou" as const);
+    if (r === "sumiu") { await apagar(st, id); return json({ erro: "Este aparelho não aceita mais avisos. Ligue o lembrete de novo." }, 410); }
+    return r === "ok" ? json({ ok: true }) : json({ erro: "O aviso não saiu agora. Tente de novo em instantes." }, 502);
+  }
+
+  if (req.method === "PUT" && rota === "lembrete") {
+    if (!vapid()) return json({ erro: "O lembrete ainda não foi ligado neste site." }, 503);
+    const dias = Array.isArray(c.dias) ? [...new Set(c.dias.filter((d: unknown) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6))] as number[] : [];
+    if (!inscricaoValida(c.sub) || !HORA.test(c.hora ?? "") || !dias.length || !fusoValido(c.fuso)) return json({ erro: "Confira o horário e os dias." }, 400);
+    const [hh, mm] = c.hora.split(":").map(Number);
+    const user = await getUser().catch(() => null);
+    const a: Aviso = { sub: { endpoint: c.sub.endpoint, keys: { p256dh: c.sub.keys.p256dh, auth: c.sub.keys.auth } }, min: hh * 60 + mm, dias, fuso: c.fuso, so: c.so !== false };
+    if (user?.id) a.uid = user.id;
+    if (DIA.test(c.ult ?? "")) a.ult = c.ult;
+    if (Number.isInteger(c.seq) && c.seq >= 0 && c.seq < 100000) a.seq = c.seq;
+    await guardar(st, id, a);
+    return json({ ok: true });
+  }
+  return json({ erro: "Não encontrado." }, 404);
+}
 
 export const config: Config = { path: "/trilha/api/*", rateLimit: { windowLimit: 120, windowSize: 60, aggregateBy: ["ip", "domain"] } };

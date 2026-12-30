@@ -35,7 +35,7 @@ function resumo(id, pagina, t) {
     ? `<h1>${e(p.titulo)}</h1><p>${e(p.texto)}</p><h2>${e(t.areas.dores)}</h2>${p.itens.map((x) => bloco(x.dor, x.feito)).join('')}<h2>${e(t.areas.pagina)}</h2><p>${e(p.landing)}</p>`
     : pagina === 'casos'
     ? `<h1>${e(t.casos.titulo)}</h1><p>${e(t.casos.texto)}</p>${casos.map((c) => `<h2>${e(c.nome)}</h2><p>${e(c.chamada)}</p>${c.casos.map((x) => bloco(x.nome, `${x.dor} ${x.feito}`)).join('')}`).join('')}`
-    : `<h1>Wallace Barbosa, ${e(t.entrada.cargo)}</h1><p>${e(t.entrada.texto)}</p><h2>${e(t.solucoes.titulo)}</h2>${t.solucoes.itens.map((s) => bloco(s.titulo, s.texto)).join('')}<h2>${e(t.casos.titulo)}</h2><ul>${casos.map((c) => `<li>${e(c.nome)}: ${e(c.casos.map((x) => x.nome).join(', '))}</li>`).join('')}</ul><h2>${e(t.historia.titulo)}</h2><p>${e(t.historia.texto)}</p><h2>${e(t.duvidas.titulo)}</h2>${t.duvidas.itens.map((d) => bloco(d.q, d.a)).join('')}`;
+    : `<h1>Wallace Barbosa, ${e(t.entrada.cargo)}</h1><p>${e(t.entrada.texto)}</p><h2>${e(t.solucoes.titulo)}</h2>${t.solucoes.itens.map((s) => bloco(s.titulo, s.texto)).join('')}<h2>${e(t.casos.titulo)}</h2>${casos.flatMap((c) => c.casos.filter((x) => x.depoimento)).map((x) => `<blockquote><p>${e(x.depoimento.texto)}</p><p>${e(x.depoimento.nome)}, ${e(x.depoimento.papel)}</p></blockquote>`).join('')}<ul>${casos.map((c) => `<li>${e(c.nome)}: ${e(c.casos.map((x) => x.nome).join(', '))}</li>`).join('')}</ul><h2>${e(t.historia.titulo)}</h2><p>${e(t.historia.texto)}</p><h2>${e(t.duvidas.titulo)}</h2>${t.duvidas.itens.map((d) => bloco(d.q, d.a)).join('')}`;
   return `<main>${corpo}<p>${PAGINAS.map((x) => link(endereco(id, x), publico(t, x)?.nome ?? (x ? t.casos.titulo : 'Wallace Barbosa'))).join(' ')}</p></main>`;
 }
 
