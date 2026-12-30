@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useScroll, type HTMLMotionProps } from 'framer-motion';
-import { Menu, MessageCircle, Moon, Sun, X } from 'lucide-react';
+import { Clock, Menu, MessageCircle, Moon, Sun, X } from 'lucide-react';
 import CookieBanner from './CookieBanner';
 import Idiomas from './Idiomas';
 import { EMAIL, NOME, PUBLICOS, zap } from '../dados';
-import { useIdioma } from '../idiomas';
+import { IDIOMAS, useIdioma } from '../idiomas';
+import { descreveExpediente } from '../lib/agenda';
 import { mudaTema, useClaro } from '../lib/tema';
 
 const LINKS = [
@@ -75,8 +76,9 @@ export function Surge({ children, atraso = 0, ...resto }: HTMLMotionProps<'div'>
 
 // Fecha todas as páginas com o mesmo convite. Na inicial recebe o pedido de horário, que abre ao tocar no botão.
 export function Contato({ children }: { children?: ReactNode }) {
-  const { t, para } = useIdioma();
+  const { t, para, idioma } = useIdioma();
   const [agendando, setAgendando] = useState(false);
+  const codigo = IDIOMAS.find((i) => i.id === idioma)!.codigo;
   return (
     <section id="contato" className="contato">
       <div className="miolo">
@@ -89,6 +91,10 @@ export function Contato({ children }: { children?: ReactNode }) {
             </a>
             {children && <button type="button" className="btn vazado" aria-expanded={agendando} aria-controls="agendar" onClick={() => setAgendando(!agendando)}>{t.agenda.chamada}</button>}
             <a className="btn vazado" href={`mailto:${EMAIL}`}>{t.contato.email}</a>
+          </div>
+          <div className="expediente">
+            <h3><Clock size={18} aria-hidden /> {t.contato.horario.titulo} <small>{t.agenda.fuso}</small></h3>
+            <ul>{descreveExpediente(codigo, t.contato.horario).map((linha) => <li key={linha}>{linha}</li>)}</ul>
           </div>
         </Surge>
         {children && <div id="agendar" className="contato-agenda" hidden={!agendando}>{children}</div>}

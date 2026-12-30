@@ -258,6 +258,7 @@ const en: Textos = {
     email: 'I prefer email',
     cafe: 'Made with coffee by Wallace Barbosa, in Rio de Janeiro.',
     flutuante: 'Chat on WhatsApp',
+    horario: { titulo: 'Business hours', faixa: '{abre} to {fecha}', fechado: 'closed' },
   },
   cookies: {
     titulo: 'This site uses cookies',
