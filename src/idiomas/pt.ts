@@ -7,6 +7,7 @@ export interface TextoCaso {
   alt?: string;
   tecnico?: string;
   links?: string[];
+  depoimento?: { texto: string; nome: string; papel: string }; // só com palavras reais e autorização da pessoa
   telas?: { alt: string; legenda: string }[];
 }
 export type IdTopico = 'ia' | 'manutencao' | 'ferramentas' | 'educacao' | 'gestao' | 'juridico' | 'diversao';
@@ -384,6 +385,7 @@ const pt = {
       chamada: 'Confiança já na primeira visita',
       casos: [{
         nome: 'Fragosori',
+        alt: 'Página inicial do escritório Fragoso, com o título Reestruturação Empresarial ao lado de um prédio em cinza claro',
         dor: 'Um escritório que cuida de casos complexos precisa transmitir segurança antes da primeira conversa.',
         feito: 'O site de um escritório de advocacia especializado em reestruturação empresarial, com visual sóbrio e informação direta.',
         links: ['Visitar o site'],

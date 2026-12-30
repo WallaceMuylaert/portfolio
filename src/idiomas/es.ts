@@ -359,6 +359,7 @@ const es: Textos = {
       chamada: 'Confianza desde la primera visita',
       casos: [{
         nome: 'Fragosori',
+        alt: 'Página de inicio del bufete Fragoso, con un título sobre reestructuración empresarial junto a un edificio en gris claro, en portugués',
         dor: 'Un bufete que lleva casos complejos necesita transmitir seguridad antes de la primera conversación.',
         feito: 'El sitio de un bufete de abogados especializado en reestructuración empresarial, con diseño sobrio e información directa.',
         links: ['Visitar el sitio (en portugués)'],

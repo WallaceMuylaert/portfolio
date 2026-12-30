@@ -359,6 +359,7 @@ const en: Textos = {
       chamada: 'Trust from the very first visit',
       casos: [{
         nome: 'Fragosori',
+        alt: 'Home page of the Fragoso law firm, with a heading about corporate restructuring next to a light gray building, in Portuguese',
         dor: 'A law firm that handles complex cases needs to convey confidence before the first conversation.',
         feito: 'The website of a law firm specialized in corporate restructuring, with a sober look and straightforward information.',
         links: ['Visit the site (in Portuguese)'],

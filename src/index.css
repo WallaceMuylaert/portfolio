@@ -337,6 +337,10 @@ main > .topico:nth-of-type(even) { background: var(--sup); }
 .caso-links { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-top: 32px; }
 .caso-links a { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; font-weight: 600; text-underline-offset: 5px; text-decoration-thickness: 2px; }
 .caso-links a:hover { color: var(--luz-texto); }
+.depoimento { margin: 28px 0 4px; padding: 20px 22px; background: var(--sup2); border-radius: var(--raio); max-width: 40em; }
+.depoimento blockquote { margin: 0; font: 600 1.2rem/1.45 var(--titulo); white-space: pre-line; }
+.depoimento figcaption { margin-top: 12px; color: var(--tinta-2); } .depoimento b { color: var(--tinta); }
+.publico-caso .tela { max-width: 760px; margin: 28px 0 12px; }
 .tecnico { margin-top: 24px; } .tecnico summary { font-weight: 600; text-decoration: underline; text-underline-offset: 5px; padding: 8px 0; }
 .demo { background: var(--painel); border: 1px solid var(--linha); border-radius: var(--raio); padding: clamp(22px, 4vw, 48px); margin-top: 48px; }
 .demo-nota { color: var(--tinta-2); font-size: .97rem; margin-top: 24px; max-width: 48em; grid-column: 1 / -1; }
