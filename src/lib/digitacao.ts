@@ -1,12 +1,15 @@
 // Roteiro da digitação do topo: cada passo é o texto de todas as linhas naquele instante
 // e quanto tempo esperar até o próximo. Fica separado do React para ser testado sem navegador.
 //
-// A brincadeira: a saudação sempre começa como a da manhã. De tarde ou de noite, a "pessoa"
-// percebe o erro, apaga até onde as duas frases começam iguais e escreve a certa
-// ("Bom dia" -> "Bo" -> "Boa tarde!"; "Good morning" -> "Good " -> "Good evening!").
+// A brincadeira, em escada: a "pessoa" começa com a saudação do período anterior, percebe o erro,
+// apaga até onde as duas frases começam iguais e escreve a certa. De manhã digita direto;
+// de tarde "Bom dia" -> "Bo" -> "Boa tarde!"; de noite "Boa tarde" -> "Boa " -> "Boa noite!".
 
 export type Periodo = 'manha' | 'tarde' | 'noite';
 export type Passo = { linhas: string[]; ativa: number; espera: number };
+
+// Saudação com que a digitação começa em cada período: a do período anterior (de manhã, nenhuma).
+export const ANTES: Record<Periodo, Periodo | null> = { manha: null, tarde: 'manha', noite: 'tarde' };
 
 export function periodo(h: number): Periodo {
   if (h >= 5 && h < 12) return 'manha';
@@ -27,7 +30,7 @@ type Ritmo = { letra: [number, number]; espaco: number; percebe: number; apaga: 
 const SAUDACAO: Ritmo = { letra: [70, 125], espaco: 60, percebe: 650, apaga: 55, pensa: 240, troca: 260 };
 const TITULO: Ritmo = { letra: [38, 72], espaco: 35, percebe: 0, apaga: 0, pensa: 0, troca: 140 };
 
-export function roteiro(manha: string, certa: string, titulo: string[], sorteio: () => number = Math.random): Passo[] {
+export function roteiro(engano: string | null, certa: string, titulo: string[], sorteio: () => number = Math.random): Passo[] {
   const passos: Passo[] = [];
   const linhas = ['', ...titulo.map(() => '')];
   const marca = (ativa: number, espera: number) => passos.push({ linhas: [...linhas], ativa, espera: Math.round(espera) });
@@ -47,11 +50,11 @@ export function roteiro(manha: string, certa: string, titulo: string[], sorteio:
     }
   };
 
-  if (certa === manha) escreve(0, certa, SAUDACAO);
+  if (!engano || engano === certa) escreve(0, certa, SAUDACAO);
   else {
-    escreve(0, semFim(manha), SAUDACAO);
+    escreve(0, semFim(engano), SAUDACAO);
     pausa(SAUDACAO.percebe);
-    apaga(0, prefixoComum(semFim(manha), certa), SAUDACAO);
+    apaga(0, prefixoComum(semFim(engano), certa), SAUDACAO);
     pausa(SAUDACAO.pensa);
     escreve(0, certa, SAUDACAO);
   }

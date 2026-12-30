@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { useAberto } from '../lib/carga';
-import { periodo, roteiro } from '../lib/digitacao';
+import { ANTES, periodo, roteiro } from '../lib/digitacao';
 import type { Textos } from '../idiomas/pt';
 
 // O título do topo entra digitando quando a tela de abertura sai, com a saudação pela hora de quem visita.
@@ -21,9 +21,12 @@ export default function TituloDigitado({ entrada }: { entrada: Textos['entrada']
   const aberto = useAberto();
   const quieto = useReducedMotion();
   const [hora] = useState(() => new Date().getHours());
-  const certa = entrada[periodo(hora)];
+  const quando = periodo(hora);
+  const certa = entrada[quando];
+  const anterior = ANTES[quando];
+  const engano = anterior ? entrada[anterior] : null;
   const linhas = [certa, ...entrada.titulo];
-  const passos = useMemo(() => roteiro(entrada.manha, certa, entrada.titulo), [entrada, certa]);
+  const passos = useMemo(() => roteiro(engano, certa, entrada.titulo), [engano, certa, entrada]);
   const [i, setI] = useState(-1); // -1: ainda não começou
   const [cursor, setCursor] = useState(true);
   // Se o idioma muda no meio, não recomeça: mostra a frase pronta no idioma novo.
