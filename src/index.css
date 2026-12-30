@@ -250,7 +250,7 @@ main > .historia { background: var(--sup); }
 .emprego li { display: grid; align-content: start; gap: 4px; }
 .emprego li b { font: 700 1.15rem/1.3 var(--titulo); }
 .emprego li span { color: var(--tinta-2); }
-/* O bot de boletos abre a lista da HBM em destaque */
+/* O robô de boletos abre a lista da HBM em destaque */
 .emprego li:first-child:nth-last-child(odd) { grid-column: 1 / -1; padding: 18px 20px; background: var(--fundo); border: 1px solid var(--luz-texto); border-radius: var(--raio); }
 @media (max-width: 600px) { .emprego ul { grid-template-columns: 1fr; } }
 /* Jai su fecha o texto, como uma assinatura */
