@@ -33,6 +33,9 @@ export function nivelInicial(a: Aparelho): number {
   return 2;
 }
 
+// Sem placa de vídeo de verdade (o navegador desenha o 3D no processador): montar a cena trava a página por segundos.
+export const semPlaca = (a: Aparelho) => a.lenta || !!(a.placa && EMULADA.test(a.placa));
+
 // Olha o aparelho com um canvas descartável, antes de criar a cena.
 export function sondaAparelho(): Aparelho {
   const toque = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;

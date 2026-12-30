@@ -163,7 +163,7 @@ main > .entrada { padding: 0; overflow: clip; }
 .monitor-vaga { position: absolute; border: 1px dashed var(--linha); border-radius: 6px; }
 .monitor-barra { position: absolute; background: var(--sup2); border-radius: 99px; overflow: hidden; }
 .monitor-barra i { display: block; height: 100%; border-radius: inherit; background: var(--luz); transform: scaleX(0); transform-origin: 0 50%; transition: transform 1.6s cubic-bezier(.2, .7, .2, 1) .3s; }
-.recado { position: absolute; left: 0; top: 0; display: grid; place-items: center; text-align: center; padding: 2px; border-radius: 5px; background: var(--sup2); color: var(--tinta); font-weight: 500; transition: transform .6s cubic-bezier(.3, 1.2, .4, 1), background-color .5s, color .5s; }
+.recado { position: absolute; left: 0; top: 0; display: grid; place-items: center; text-align: center; padding: 2px; border-radius: 5px; background: var(--sup2); color: var(--tinta); font-weight: 500; transition: transform .6s cubic-bezier(.3, 1.2, .4, 1); /* a cor troca de uma vez: no meio de um fade, texto e fundo ficam parecidos e ilegíveis */ }
 .recado-nome { display: flex; align-items: center; gap: 6px; }
 .recado.certo { background: var(--luz); color: var(--sobre-luz); }
 .pc-painel { position: relative; margin-top: -4%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; }
