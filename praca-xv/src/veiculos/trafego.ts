@@ -7,11 +7,11 @@
 // Carros nascem e somem nas pontas do mapa, longe do jogador (como em jogos de mundo aberto).
 import type { World } from '@dimforge/rapier3d-compat';
 import type { Rapier } from '../motor/fisica.ts';
-import { FisicaCarro, MODELOS } from './fisicaCarro.ts';
-import { CORES_CARRO, VisualCarro } from './visualCarro.ts';
+import { FisicaCarro, MODELOS, type ModeloCarro } from './fisicaCarro.ts';
+import { VisualCarro } from './visualCarro.ts';
 import type { Faixa, Rede } from '../mundo/rede.ts';
 import { proximaFaixa } from '../mundo/rede.ts';
-import { pontoNaLinha } from '../mundo/geo.ts';
+import { deslocar, pontoNaLinha } from '../mundo/geo.ts';
 import { aleatorio } from '../npc/mente.ts';
 import type { Eventos } from '../motor/eventos.ts';
 import type { Group } from 'three';
@@ -54,18 +54,24 @@ export class Trafego {
     this.R = R; this.fisica = fisica; this.rede = rede; this.cena = cena; this.eventos = eventos; this.quantidadeIa = quantidadeIa;
   }
 
-  criar(x: number, z: number, angulo: number, ia: Motorista | null): Carro {
-    const modelo = MODELOS[Math.floor(this.r() * MODELOS.length)];
-    const taxi = modelo.nome === 'táxi';
+  /** sorteia um modelo para o trânsito, pelo peso de cada um (moto e bicicleta só estacionadas) */
+  private sortear(): ModeloCarro {
+    const total = MODELOS.reduce((s, m) => s + m.trafego, 0);
+    let k = this.r() * total;
+    for (const m of MODELOS) if ((k -= m.trafego) < 0) return m;
+    return MODELOS[0];
+  }
+
+  criar(x: number, z: number, angulo: number, ia: Motorista | null, modelo = this.sortear(), cor?: string): Carro {
     const fisica = new FisicaCarro(this.R, this.fisica, modelo, x, z, angulo);
-    const visual = new VisualCarro(modelo, CORES_CARRO[Math.floor(this.r() * CORES_CARRO.length)], taxi);
+    const visual = new VisualCarro(modelo, cor ?? modelo.cores[Math.floor(this.r() * modelo.cores.length)]);
     this.cena.add(visual.raiz);
     const c: Carro = { id: this.seq++, fisica, visual, ia, estacionado: !ia, freando: false };
     this.carros.push(c);
     return c;
   }
 
-  estacionar(x: number, z: number, angulo: number) { return this.criar(x, z, angulo, null); }
+  estacionar(x: number, z: number, angulo: number, modelo?: ModeloCarro, cor?: string) { return this.criar(x, z, angulo, null, modelo, cor); }
 
   /** cria um carro de IA no começo de uma faixa (de preferência longe do jogador) */
   nascerIa(longeDe: { x: number; z: number }, qualquerLugar = false) {
@@ -218,4 +224,36 @@ export function difAngulo(a: number, b: number) {
   while (d > Math.PI) d -= Math.PI * 2;
   while (d < -Math.PI) d += Math.PI * 2;
   return d;
+}
+
+/**
+ * Vitrine: estaciona um veículo de cada modelo na beira das ruas mais perto de (x, z), um atrás
+ * do outro, com espaço entre eles. Devolve onde ficou cada um (para os testes).
+ */
+export function estacionarVitrine(faixas: Faixa[], x: number, z: number, estacionar: (x: number, z: number, angulo: number, m: ModeloCarro) => void) {
+  const perto = faixas
+    .map((f) => ({ f, p: pontoNaLinha(f.pontos, f.comprimento / 2) }))
+    .filter(({ f }) => f.comprimento > 25)
+    .sort((a, b) => Math.hypot(a.p.x - x, a.p.z - z) - Math.hypot(b.p.x - x, b.p.z - z));
+  // do maior (ônibus) para o menor, para o ônibus pegar uma rua comprida
+  const fila = [...MODELOS].sort((a, b) => b.meio[2] - a.meio[2]);
+  const usados = new Set<number>();
+  const postos: { x: number; z: number; m: ModeloCarro }[] = [];
+  for (const { f } of perto) {
+    if (!fila.length) break;
+    if (usados.has(f.trecho)) continue;
+    usados.add(f.trecho);
+    const lado = deslocar(f.pontos, 1.2);
+    let s = 6;
+    while (fila.length) {
+      const m = fila[0], comp = m.meio[2] * 2;
+      if (s + comp + 2 > f.comprimento - 6) break;
+      const p = pontoNaLinha(lado, s + comp / 2);
+      estacionar(p.x, p.z, Math.atan2(p.dx, p.dz), m);
+      postos.push({ x: p.x, z: p.z, m });
+      fila.shift();
+      s += comp + 2.5;
+    }
+  }
+  return postos;
 }

@@ -23,7 +23,7 @@ export class CameraSeguir {
     this.camera = new PerspectiveCamera(60, aspecto, 0.15, 1200);
   }
 
-  atualizar(dt: number, x: number, y: number, z: number, rumoAlvo: number, olharX: number, olharY: number, noCarro: boolean, velocidade: number) {
+  atualizar(dt: number, x: number, y: number, z: number, rumoAlvo: number, olharX: number, olharY: number, noCarro: boolean, velocidade: number, meioComprimento = 0) {
     this.yaw += olharX;
     this.pitch = Math.max(-0.25, Math.min(1.25, this.pitch - olharY));
     const mexeu = olharX !== 0 || olharY !== 0;
@@ -41,7 +41,8 @@ export class CameraSeguir {
     // um pouco mais de campo de visão em alta velocidade: dá sensação de velocidade
     const fov = 60 + Math.min(14, Math.max(0, Math.abs(velocidade) - 3) * (noCarro ? 0.35 : 1.6));
     if (Math.abs(this.camera.fov - fov) > 0.05) { this.camera.fov += (fov - this.camera.fov) * Math.min(1, dt * 3); this.camera.updateProjectionMatrix(); }
-    const dist = noCarro ? 6.8 + Math.min(3, Math.abs(velocidade) * 0.07) : this.distancia;
+    // no carro a câmera se afasta com a velocidade e com o tamanho do veículo (o ônibus pede mais distância)
+    const dist = noCarro ? Math.max(4.2, 2.4 + meioComprimento * 2) + Math.min(3, Math.abs(velocidade) * 0.07) : this.distancia;
     const alt = noCarro ? 1.7 : this.altura;
     this.alvo.set(x, y + alt, z);
     const dx = Math.sin(this.yaw) * Math.cos(this.pitch), dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * Math.cos(this.pitch);

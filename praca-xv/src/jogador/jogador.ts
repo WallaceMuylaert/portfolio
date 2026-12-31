@@ -146,7 +146,8 @@ export class Jogador {
     this.carro = c;
     c.ia = null;
     c.estacionado = false;
-    this.humano.raiz.visible = false;
+    // no carro o motorista some (fica dentro); na moto e na bicicleta ele aparece no banco
+    this.humano.raiz.visible = !!c.fisica.modelo.duasRodas;
     this.colisor.setEnabled(false);
   }
 
@@ -163,6 +164,7 @@ export class Jogador {
     this.corpo.setNextKinematicTranslation({ x: this.x, y: MEIA + RAIO + 0.1, z: this.z });
     this.colisor.setEnabled(true);
     this.humano.raiz.visible = true;
+    this.humano.raiz.quaternion.identity();
     this.rumo = rumo;
     this.vx = this.vz = this.vy = 0;
     this.velChao = 0;

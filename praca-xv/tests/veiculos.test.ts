@@ -1,0 +1,88 @@
+// Cada veículo da Praça Viva: entra, anda, vira, freia, não capota à toa e bate na parede.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import RAPIER from '@dimforge/rapier3d-compat';
+import { FisicaCarro, MODELOS } from '../src/veiculos/fisicaCarro.ts';
+import { VisualCarro } from '../src/veiculos/visualCarro.ts';
+import { Trafego, estacionarVitrine, type Carro } from '../src/veiculos/trafego.ts';
+import { Jogador } from '../src/jogador/jogador.ts';
+import { fabricaProcedural } from '../src/humanos/humanoide.ts';
+import { GRUPO, grupos, type Rapier } from '../src/motor/fisica.ts';
+import { montarRede } from '../src/mundo/rede.ts';
+import { Eventos } from '../src/motor/eventos.ts';
+import { Group } from 'three';
+import type { EstadoEntrada } from '../src/motor/entrada.ts';
+import type { Mapa } from '../src/mundo/tipos.ts';
+
+const R = RAPIER as unknown as Rapier;
+const DT = 1 / 60;
+const E = (o: Partial<EstadoEntrada>): EstadoEntrada => ({ mx: 0, my: 0, correr: false, pular: false, freio: false, usar: false, buzina: false, camera: false, desvirar: false, olharX: 0, olharY: 0, ...o });
+
+async function mundo() {
+  await RAPIER.init();
+  const w = new R.World({ x: 0, y: -9.81, z: 0 }); w.timestep = DT;
+  const f = w.createRigidBody(R.RigidBodyDesc.fixed());
+  w.createCollider(R.ColliderDesc.cuboid(600, 0.5, 600).setTranslation(0, -0.5, 0).setCollisionGroups(grupos(GRUPO.CHAO, 0xffff)), f);
+  return { w, f };
+}
+
+test('são 8 veículos diferentes, cada um com nome, tipo e jeito de andar próprios', () => {
+  assert.equal(new Set(MODELOS.map((m) => m.nome)).size, MODELOS.length);
+  assert.deepEqual(MODELOS.map((m) => m.estilo).sort(), ['bike', 'hatch', 'moto', 'onibus', 'picape', 'seda', 'taxi', 'van']);
+  assert.equal(new Set(MODELOS.map((m) => `${m.massa}/${m.forcaMotor}/${m.velocidadeMax}`)).size, MODELOS.length);
+});
+
+for (const m of MODELOS) {
+  test(`${m.nome} (${m.tipo}): entra, acelera, vira, freia, fica de pé e bate na parede`, async () => {
+    const { w, f } = await mundo();
+    // parede grossa 40 m à frente
+    w.createCollider(R.ColliderDesc.cuboid(30, 3, 0.5).setTranslation(0, 3, 60).setCollisionGroups(grupos(GRUPO.PREDIO, 0xffff)), f);
+    const fisica = new FisicaCarro(R, w, m, 0, 0, 0);
+    const visual = new VisualCarro(m, m.cores[0]);
+    const c: Carro = { id: 1, fisica, visual, ia: null, estacionado: true, freando: false };
+    const j = new Jogador(R, w, fabricaProcedural(), -(m.meio[0] + 0.8), 0);
+    for (let i = 0; i < 10; i++) { j.andar(DT, E({}), [0, 1]); w.step(); }
+    j.entrar(c);
+    assert.equal(j.carro, c);
+    assert.equal(j.humano.raiz.visible, !!m.duasRodas, 'piloto aparece só em moto e bicicleta');
+    const passo = (e: EstadoEntrada, n: number) => { for (let i = 0; i < n; i++) { j.dirigir(DT, e); fisica.passo(DT); w.step(); } };
+    // acelera 3 s em linha reta
+    passo(E({ my: 1 }), 180);
+    const v = fisica.velocidade();
+    assert.ok(v > Math.min(6, m.velocidadeMax * 0.6), `velocidade depois de 3 s: ${v.toFixed(1)} m/s`);
+    assert.ok(v <= m.velocidadeMax + 1.5, `passou da máxima: ${v.toFixed(1)}`);
+    assert.ok(!fisica.capotado(), 'capotou em linha reta');
+    // vira para a esquerda
+    const r0 = fisica.rumo();
+    passo(E({ my: 0.4, mx: -1 }), 90);
+    assert.ok(Math.abs(fisica.rumo() - r0) > 0.3, `quase não virou: ${(fisica.rumo() - r0).toFixed(2)} rad`);
+    assert.ok(!fisica.capotado(), 'capotou na curva');
+    // freia até parar
+    let k = 0; while (fisica.velocidade() > 0.3 && k++ < 600) passo(E({ my: -1 }), 1);
+    assert.ok(k < 600, 'não conseguiu parar');
+    // volta reto e bate na parede: não atravessa
+    fisica.corpo.setTranslation({ x: 0, y: fisica.corpo.translation().y, z: 20 }, true);
+    fisica.corpo.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+    fisica.corpo.setLinvel({ x: 0, y: 0, z: 0 }, true); fisica.corpo.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    let zMax = 0;
+    for (let i = 0; i < 60 * 12; i++) { passo(E({ my: 1 }), 1); zMax = Math.max(zMax, fisica.corpo.translation().z); }
+    assert.ok(zMax < 59.5 - m.meio[2] + 0.4, `atravessou a parede: z ${zMax.toFixed(2)}`);
+    // sai do veículo
+    passo(E({ my: -1 }), 120);
+    assert.ok(j.sair(), 'não deu para sair');
+    assert.ok(j.humano.raiz.visible);
+  });
+}
+
+test('vitrine: um de cada estacionado perto do começo, sem um em cima do outro (mapa real)', { skip: !existsSync(new URL('../gerado/mapa-jogo.json', import.meta.url)) && 'sem o mapa' }, async () => {
+  const mapa: Mapa = JSON.parse(readFileSync(new URL('../gerado/mapa-jogo.json', import.meta.url), 'utf8'));
+  const rede = montarRede(mapa);
+  const { w } = await mundo();
+  const t = new Trafego(R, w, rede, new Group(), new Eventos(), 0);
+  const inicio = mapa.lugares.find((l) => l.nome === 'Chafariz do Mestre Valentim')!;
+  const postos = estacionarVitrine(rede.faixas, inicio.x - 12, inicio.z + 6, (x, z, a, m) => t.estacionar(x, z, a, m));
+  assert.equal(postos.length, MODELOS.length);
+  for (const p of postos) assert.ok(Math.hypot(p.x - inicio.x, p.z - inicio.z) < 150, `${p.m.nome} longe demais`);
+  for (const a of postos) for (const b of postos) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > a.m.meio[2] + b.m.meio[2] - 0.5, `${a.m.nome} em cima de ${b.m.nome}`);
+});

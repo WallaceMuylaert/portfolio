@@ -26,8 +26,7 @@ import { carregarHumanos } from './humanos/modelo.ts';
 import type { FabricaCorpos } from './humanos/corpos.ts';
 import { Multidao, type PessoaVisivel } from './humanos/multidao.ts';
 import { Populacao, Posicao, TROMBADA, Visual, type CarroVisto, type Contexto } from './npc/populacao.ts';
-import { Trafego, type Carro } from './veiculos/trafego.ts';
-import { pontoNaLinha, deslocar } from './mundo/geo.ts';
+import { Trafego, estacionarVitrine, type Carro } from './veiculos/trafego.ts';
 import { Jogador } from './jogador/jogador.ts';
 import { HISTORIA, anotar, caderno } from './educativo/lugares.ts';
 
@@ -185,19 +184,8 @@ async function iniciar() {
   };
   cena.add(jogador.humano.raiz);
 
-  // três carros estacionados perto do começo, para o jogador usar
-  const faixasPerto = mundo.rede.faixas
-    .map((f) => ({ f, p: pontoNaLinha(f.pontos, f.comprimento / 2) }))
-    .filter(({ f }) => f.comprimento > 30)
-    .sort((a, b) => Math.hypot(a.p.x - jx, a.p.z - jz) - Math.hypot(b.p.x - jx, b.p.z - jz));
-  const usados = new Set<number>();
-  for (const { f } of faixasPerto) {
-    if (usados.size >= 3 || usados.has(f.trecho)) continue;
-    usados.add(f.trecho);
-    const lado = deslocar(f.pontos, 1.1);
-    const p = pontoNaLinha(lado, f.comprimento * 0.35);
-    trafego.estacionar(p.x, p.z, Math.atan2(p.dx, p.dz));
-  }
+  // um de cada veículo estacionado perto do começo, para o jogador experimentar todos
+  estacionarVitrine(mundo.rede.faixas, jx, jz, (x, z, ang, m) => trafego.estacionar(x, z, ang, m));
   for (let i = 0; i < (MOVEL ? 5 : 9); i++) trafego.nascerIa({ x: jx, z: jz }, true);
 
   const camera = new CameraSeguir(R, fisica, innerWidth / innerHeight);
@@ -348,7 +336,15 @@ async function iniciar() {
   const pessoas: PessoaVisivel[] = [];
   const cabeca = new Vector3();
   const carrosVistos: CarroVisto[] = [];
-  let aviso = '', modoBotoes = '';
+  let aviso = '', modoBotoes = '', avisoFixo = '', avisoFixoAte = 0;
+  const mostrarAviso = (texto: string, segundos: number) => { avisoFixo = texto; avisoFixoAte = performance.now() + segundos * 1000; };
+  /** distância do jogador até a lateral do veículo (não até o centro: o ônibus tem 11 m) */
+  const distanciaAoVeiculo = (c: Carro) => {
+    const p = c.fisica.corpo.translation(), a = c.fisica.rumo(), [mx, , mz] = c.fisica.modelo.meio;
+    const rx = jogador.x - p.x, rz = jogador.z - p.z;
+    const frente = rx * Math.sin(a) + rz * Math.cos(a), lado = rx * Math.cos(a) - rz * Math.sin(a);
+    return Math.hypot(Math.max(0, Math.abs(lado) - mx), Math.max(0, Math.abs(frente) - mz));
+  };
   const velAnterior = new Map<number, [number, number]>();
 
   const quadro = () => {
@@ -365,10 +361,14 @@ async function iniciar() {
       if (jogador.carro) { if (Math.abs(jogador.carro.fisica.velocidade()) < 4) jogador.sair(); }
       else {
         const perto = trafego.carros
-          .map((c) => ({ c, d: Math.hypot(c.fisica.corpo.translation().x - jogador.x, c.fisica.corpo.translation().z - jogador.z) }))
-          .filter(({ c, d }) => d < 3.6 && !c.ia)
+          .map((c) => ({ c, d: distanciaAoVeiculo(c) }))
+          .filter(({ c, d }) => d < 1.8 && !c.ia)
           .sort((a, b) => a.d - b.d)[0];
-        if (perto) jogador.entrar(perto.c);
+        if (perto) {
+          jogador.entrar(perto.c);
+          const m = perto.c.fisica.modelo;
+          mostrarAviso(`${m.nome} · ${m.tipo}`, 2.5);
+        }
       }
     }
     if (e.buzina) { const p = jogador; eventos.emitir('buzina', p.x, p.z, jogador.carro ? 0.45 : 0.2, 22, -1); if (!jogador.carro) audio.buzina(0.5); }
@@ -438,6 +438,18 @@ async function iniciar() {
       }, c.freando, aLado, aFrente);
     }
 
+    // na moto e na bicicleta o piloto aparece, sentado no banco e inclinando junto
+    if (jogador.carro?.fisica.modelo.duasRodas) {
+      const h = jogador.humano, v = jogador.carro.visual;
+      v.raiz.updateMatrixWorld(true);
+      v.assento.getWorldPosition(h.raiz.position);
+      v.assento.getWorldQuaternion(h.raiz.quaternion);
+      h.raiz.position.y -= 0.42;
+      h.raiz.visible = true;
+      h.tocar('dirigir', 0.2);
+      h.atualizar(dtReal);
+    }
+
     // pessoas visíveis
     pessoas.length = 0;
     for (const eid of populacao.vivos) {
@@ -448,7 +460,7 @@ async function iniciar() {
 
     // câmera e sol (a sombra acompanha o jogador)
     const vCarro = jogador.carro ? jogador.carro.fisica.velocidade() : 0;
-    camera.atualizar(dtReal, jogador.x, jogador.carro ? jogador.y - 0.4 : jogador.y, jogador.z, jogador.rumo, e.olharX, e.olharY, !!jogador.carro, jogador.carro ? vCarro : jogador.velocidadeAPe);
+    camera.atualizar(dtReal, jogador.x, jogador.carro ? jogador.y - 0.4 : jogador.y, jogador.z, jogador.rumo, e.olharX, e.olharY, !!jogador.carro, jogador.carro ? vCarro : jogador.velocidadeAPe, jogador.carro ? jogador.carro.fisica.modelo.meio[2] : 0);
     domo.position.copy(camera.camera.position);
     entrada.consumirOlhar();
     atualizarCeu(hora);
@@ -463,9 +475,10 @@ async function iniciar() {
     audio.motorCarro(!!jogador.carro, vCarro, e.my > 0.1);
     // aviso de ação
     let novoAviso = '';
-    const pertoDeCarro = !jogador.carro && trafego.carros.some((c) => !c.ia && Math.hypot(c.fisica.corpo.translation().x - jogador.x, c.fisica.corpo.translation().z - jogador.z) < 3.6);
+    const pertoDeCarro = !jogador.carro && trafego.carros.some((c) => !c.ia && distanciaAoVeiculo(c) < 1.8);
     if (jogador.carro) novoAviso = jogador.carro.fisica.capotado() ? (toque ? 'Carro virado: toque em Desvirar' : 'Carro virado: R para desvirar') : '';
     else if (pertoDeCarro) novoAviso = toque ? 'Toque em Entrar para entrar no carro' : 'E para entrar no carro';
+    if (performance.now() < avisoFixoAte) novoAviso = avisoFixo;
     if (novoAviso !== aviso) { aviso = novoAviso; $('aviso').textContent = aviso; $('aviso').style.display = aviso ? 'block' : 'none'; }
     // botões de toque mudam com a situação: a pé, perto de um carro, dirigindo
     const modo = jogador.carro ? (jogador.carro.fisica.capotado() ? 'virado' : 'carro') : pertoDeCarro ? 'perto' : 'pe';

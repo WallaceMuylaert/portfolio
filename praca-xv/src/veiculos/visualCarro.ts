@@ -1,64 +1,165 @@
-// Carro desenhado por código: carroceria, cabine com vidro, faróis e rodas que giram e esterçam.
-import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
+// Veículos desenhados por código, um desenho para cada estilo (todos inventados para o jogo):
+// compacto, sedã, táxi, picape, van, ônibus, moto e bicicleta. Rodas giram e esterçam pela física;
+// a carroceria balança nas curvas e freadas; moto e bicicleta inclinam para dentro da curva.
+import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, Object3D, TorusGeometry, type BufferGeometry, type Material } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { ModeloCarro } from './fisicaCarro.ts';
 
-export const CORES_CARRO = ['#c9ccd1', '#1f2124', '#f4f4f4', '#8b1e22', '#1e3f73', '#5b6168', '#2d5a3c', '#b38b3a', '#6b2c56'];
 const vidro = new MeshStandardMaterial({ color: '#1c2a33', roughness: 0.1, metalness: 0.4 });
 const pneu = new MeshStandardMaterial({ color: '#151515', roughness: 0.9 });
-const roda = new MeshStandardMaterial({ color: '#9ca0a6', roughness: 0.4, metalness: 0.7 });
+const aro = new MeshStandardMaterial({ color: '#9ca0a6', roughness: 0.4, metalness: 0.7 });
+const preto = new MeshStandardMaterial({ color: '#222326', roughness: 0.6 });
+const cromo = new MeshStandardMaterial({ color: '#c8ccd2', roughness: 0.25, metalness: 0.9 });
 const farol = new MeshStandardMaterial({ color: '#fffbe8', emissive: '#fff2c4', emissiveIntensity: 0.4 });
 const lanterna = new MeshStandardMaterial({ color: '#8a1010', emissive: '#ff2a1a', emissiveIntensity: 0.3 });
+const branco = new MeshStandardMaterial({ color: '#f2f2ee', roughness: 0.5 });
+
+const caixa = (l: number, a: number, c: number, x = 0, y = 0, z = 0) => new BoxGeometry(l, a, c).translate(x, y, z);
+const tubo = (r: number, comp: number, x: number, y: number, z: number, rx = 0, rz = 0) => new CylinderGeometry(r, r, comp, 8).rotateX(rx).rotateZ(rz).translate(x, y, z);
 
 export class VisualCarro {
   readonly raiz = new Group();
+  /** tudo que inclina junto (moto e bicicleta deitam na curva) */
+  readonly base = new Group();
   /** a carroceria balança sobre as rodas (inclina nas curvas, afunda na freada) */
   readonly carroceria = new Group();
   readonly rodas: Group[] = [];
+  /** onde o piloto senta (moto e bicicleta mostram o piloto) */
+  readonly assento = new Object3D();
+  readonly lanternas = lanterna.clone();
   private rolagem = 0;
   private arfagem = 0;
-  readonly lanternas = lanterna.clone();
+  private inclinacao = 0;
   private pintura: MeshStandardMaterial;
   private giro = 0;
+  private duasRodas: boolean;
 
-  constructor(m: ModeloCarro, cor: string, taxi = false) {
+  constructor(m: ModeloCarro, cor: string) {
+    this.duasRodas = !!m.duasRodas;
+    this.pintura = new MeshStandardMaterial({ color: cor, roughness: 0.35, metalness: 0.5 });
+    this.raiz.add(this.base);
+    this.base.add(this.carroceria);
+    this.carroceria.add(this.assento);
+    const add = (g: BufferGeometry | BufferGeometry[], mat: Material, sombra = true) => {
+      const mesh = new Mesh(Array.isArray(g) ? mergeGeometries(g) : g, mat);
+      mesh.castShadow = sombra;
+      this.carroceria.add(mesh);
+      return mesh;
+    };
     const [mx, my, mz] = m.meio;
-    this.pintura = new MeshStandardMaterial({ color: taxi ? '#f2c318' : cor, roughness: 0.35, metalness: 0.5 });
-    const alto = m.nome === 'utilitário';
-    const baixo = new BoxGeometry(mx * 2, my * 1.1, mz * 2).translate(0, -my * 0.15, 0);
-    const capo = new BoxGeometry(mx * 1.96, my * 0.25, mz * 0.7).translate(0, my * 0.48, mz * 0.62);
-    const porta = new BoxGeometry(mx * 1.96, my * 0.25, mz * 0.5).translate(0, my * 0.48, -mz * 0.72);
-    const corpo = new Mesh(mergeGeometries([baixo, capo, porta]), this.pintura);
-    corpo.castShadow = true;
-    this.raiz.add(this.carroceria);
-    this.carroceria.add(corpo);
-    // cabine: vidro com teto na cor do carro
-    const cab = alto ? [mx * 1.86, my * 1.1, mz * 1.4, -mz * 0.12] : [mx * 1.78, my * 0.95, mz * 1.0, -mz * 0.08];
-    const vid = new Mesh(new BoxGeometry(cab[0], cab[1], cab[2]).translate(0, my * 0.6 + cab[1] / 2, cab[3]), vidro);
-    const teto = new Mesh(new BoxGeometry(cab[0] * 1.02, 0.06, cab[2] * 0.92).translate(0, my * 0.6 + cab[1] + 0.03, cab[3]), this.pintura);
-    vid.castShadow = teto.castShadow = true;
-    this.carroceria.add(vid, teto);
-    if (taxi) {
-      // táxi do Rio: amarelo com faixa azul e luminoso no teto
-      const faixa = new Mesh(new BoxGeometry(mx * 2.02, 0.14, mz * 1.6).translate(0, my * 0.1, 0), new MeshStandardMaterial({ color: '#1f4fa3', roughness: 0.5 }));
-      const lum = new Mesh(new BoxGeometry(0.5, 0.14, 0.2).translate(0, my * 0.6 + cab[1] + 0.13, cab[3]), new MeshStandardMaterial({ color: '#ffffff', emissive: '#fff6c0', emissiveIntensity: 0.5 }));
-      this.carroceria.add(faixa, lum);
+    switch (m.estilo) {
+      case 'moto': this.moto(m, add); break;
+      case 'bike': this.bike(m, add); break;
+      default: this.carro(m, add);
     }
-    for (const lado of [1, -1]) {
-      this.carroceria.add(new Mesh(new BoxGeometry(0.3, 0.12, 0.05).translate(lado * (mx - 0.25), my * 0.2, mz + 0.01), farol));
-      this.carroceria.add(new Mesh(new BoxGeometry(0.3, 0.12, 0.05).translate(lado * (mx - 0.25), my * 0.25, -mz - 0.01), this.lanternas));
-    }
-    const geoPneu = new CylinderGeometry(m.rodaRaio, m.rodaRaio, 0.24, 14).rotateZ(Math.PI / 2);
-    const geoAro = new CylinderGeometry(m.rodaRaio * 0.6, m.rodaRaio * 0.6, 0.26, 8).rotateZ(Math.PI / 2);
-    for (let i = 0; i < 4; i++) {
-      const g = new Group();
-      const gir = new Group();
-      gir.add(new Mesh(geoPneu, pneu), new Mesh(geoAro, roda));
+    // rodas
+    const largura = m.estilo === 'bike' ? 0.05 : m.estilo === 'moto' ? 0.14 : m.estilo === 'onibus' ? 0.32 : 0.24;
+    for (let i = 0; i < (m.duasRodas ? 2 : 4); i++) {
+      const g = new Group(), gir = new Group();
+      if (m.estilo === 'bike') {
+        gir.add(new Mesh(new TorusGeometry(m.rodaRaio - 0.02, 0.025, 6, 24).rotateY(Math.PI / 2), pneu));
+        gir.add(new Mesh(mergeGeometries([0, 1, 2, 3, 4, 5].map((k) => tubo(0.006, m.rodaRaio * 2 - 0.06, 0, 0, 0, (k * Math.PI) / 6))), cromo));
+      } else {
+        gir.add(new Mesh(new CylinderGeometry(m.rodaRaio, m.rodaRaio, largura, 16).rotateZ(Math.PI / 2), pneu));
+        gir.add(new Mesh(new CylinderGeometry(m.rodaRaio * 0.6, m.rodaRaio * 0.6, largura + 0.02, 8).rotateZ(Math.PI / 2), aro));
+      }
       gir.children.forEach((c) => (c.castShadow = true));
       g.add(gir);
       this.rodas.push(g);
-      this.raiz.add(g);
+      this.base.add(g);
     }
+    void mx; void my; void mz;
+  }
+
+  /** carros: carroceria em caixas, cabine de vidro e detalhes de cada estilo */
+  private carro(m: ModeloCarro, add: (g: BufferGeometry | BufferGeometry[], mat: Material, sombra?: boolean) => Mesh) {
+    const [mx, my, mz] = m.meio;
+    const p = this.pintura;
+    const L = mx * 2;
+    // altura do piso da cabine (onde começa o vidro)
+    const piso = my * 0.6;
+    const vidroCabine = (alt: number, comp: number, z: number, recuoTeto = 0.92) => {
+      add(caixa(L * 0.9, alt, comp, 0, piso + alt / 2, z), vidro);
+      add(caixa(L * 0.92, 0.06, comp * recuoTeto, 0, piso + alt + 0.03, z), p);
+    };
+    switch (m.estilo) {
+      case 'hatch':
+        add([caixa(L, my * 1.1, mz * 2, 0, -my * 0.15, 0), caixa(L * 0.98, my * 0.25, mz * 0.6, 0, my * 0.48, mz * 0.68)], p);
+        vidroCabine(my * 1.0, mz * 1.25, -mz * 0.3, 0.95);
+        break;
+      case 'picape':
+        add([caixa(L, my * 1.1, mz * 2, 0, -my * 0.15, 0), caixa(L * 0.98, my * 0.3, mz * 0.62, 0, my * 0.5, mz * 0.66)], p);
+        vidroCabine(my * 1.0, mz * 0.7, mz * 0.05);
+        // caçamba aberta: laterais e tampa
+        add([caixa(0.06, my * 0.55, mz * 0.9, mx - 0.03, piso + my * 0.2, -mz * 0.52), caixa(0.06, my * 0.55, mz * 0.9, -mx + 0.03, piso + my * 0.2, -mz * 0.52),
+          caixa(L, my * 0.55, 0.06, 0, piso + my * 0.2, -mz + 0.03)], p);
+        add(caixa(L * 0.96, 0.04, mz * 0.9, 0, piso - 0.02, -mz * 0.52), preto, false);
+        add(caixa(L * 1.02, 0.08, 0.12, 0, -my * 0.55, mz + 0.02), cromo);
+        break;
+      case 'van':
+        add([caixa(L, my * 1.5, mz * 2, 0, -my * 0.1, 0), caixa(L, my * 0.6, mz * 1.85, 0, my * 0.95, -mz * 0.07)], p);
+        // faixa de janelas e para-brisa
+        add([caixa(L * 1.01, my * 0.42, mz * 1.6, 0, my * 0.95, -mz * 0.12), caixa(L * 0.92, my * 0.5, 0.05, 0, my * 0.9, mz * 0.93)], vidro);
+        add(caixa(L * 1.01, 0.12, mz * 2.01, 0, my * 0.45, 0), branco);
+        break;
+      case 'onibus': {
+        add(caixa(L, my * 2, mz * 2, 0, 0, 0), p);
+        // janelas dos dois lados, para-brisa grande, letreiro e porta
+        add([caixa(L * 1.01, my * 0.55, mz * 1.75, 0, my * 0.45, -mz * 0.05), caixa(L * 0.92, my * 0.75, 0.05, 0, my * 0.25, mz + 0.01)], vidro);
+        add(caixa(L * 0.8, my * 0.16, 0.06, 0, my * 0.85, mz + 0.02), new MeshStandardMaterial({ color: '#111', emissive: '#ffb020', emissiveIntensity: 0.6 }));
+        add(caixa(L * 1.015, my * 0.14, mz * 2.01, 0, -my * 0.2, 0), branco);
+        add(caixa(0.05, my * 1.3, 1.1, mx + 0.01, -my * 0.2, mz * 0.72), vidro);
+        add(caixa(L * 1.02, 0.18, 0.12, 0, -my * 0.85, mz + 0.03), preto);
+        break;
+      }
+      default: // sedã e táxi
+        add([caixa(L, my * 1.1, mz * 2, 0, -my * 0.15, 0), caixa(L * 0.98, my * 0.25, mz * 0.7, 0, my * 0.48, mz * 0.62), caixa(L * 0.98, my * 0.25, mz * 0.5, 0, my * 0.48, -mz * 0.72)], p);
+        vidroCabine(my * 0.95, mz * 1.0, -mz * 0.08);
+        if (m.estilo === 'taxi') {
+          // táxi do Rio: faixa azul na lateral e luminoso no teto
+          add(caixa(L * 1.01, 0.14, mz * 1.6, 0, my * 0.1, 0), new MeshStandardMaterial({ color: '#1f4fa3', roughness: 0.5 }));
+          add(caixa(0.5, 0.14, 0.2, 0, piso + my * 0.95 + 0.13, -mz * 0.08), new MeshStandardMaterial({ color: '#ffffff', emissive: '#fff6c0', emissiveIntensity: 0.5 }));
+        }
+    }
+    const altF = m.estilo === 'onibus' ? -my * 0.55 : my * 0.2, altT = m.estilo === 'onibus' ? -my * 0.5 : my * 0.25;
+    for (const lado of [1, -1]) {
+      add(caixa(0.3, 0.12, 0.05, lado * (mx - 0.25), altF, mz + 0.01), farol, false);
+      add(caixa(0.3, 0.12, 0.05, lado * (mx - 0.25), altT, -mz - 0.01), this.lanternas, false);
+    }
+  }
+
+  /** moto: quadro, tanque, banco, guidão, escapamento e farol */
+  private moto(m: ModeloCarro, add: (g: BufferGeometry | BufferGeometry[], mat: Material, sombra?: boolean) => Mesh) {
+    const [, my, mz] = m.meio, e = m.entreEixos, cy = -my * 0.35;
+    add([caixa(0.26, 0.22, 0.55, 0, cy + 0.42, 0.12), caixa(0.2, 0.16, 0.42, 0, cy + 0.12, -0.05)], this.pintura); // tanque e carenagem
+    add([caixa(0.24, 0.08, 0.6, 0, cy + 0.5, -0.32), caixa(0.1, 0.3, 0.5, 0, cy + 0.12, -0.05)], preto); // banco e motor
+    add([tubo(0.025, 0.75, 0, cy + 0.3, e - 0.08, 0.35), tubo(0.025, 0.75, 0.09, cy + 0.3, e - 0.08, 0.35)], cromo); // garfo
+    add(tubo(0.018, 0.62, 0, cy + 0.68, e - 0.18, 0, Math.PI / 2), cromo); // guidão
+    add(tubo(0.04, 0.6, 0.15, cy + 0.12, -0.45, Math.PI / 2 - 0.15), cromo); // escapamento
+    add(caixa(0.14, 0.1, 0.06, 0, cy + 0.55, e - 0.02), farol, false);
+    add(caixa(0.12, 0.06, 0.04, 0, cy + 0.48, -mz + 0.02), this.lanternas, false);
+    add(caixa(0.2, 0.04, 0.5, 0, cy + 0.32, -e + 0.05), this.pintura); // para-lama de trás
+    this.assento.position.set(0, cy + 0.5, -0.32);
+  }
+
+  /** bicicleta: quadro de tubos, selim, guidão */
+  private bike(m: ModeloCarro, add: (g: BufferGeometry | BufferGeometry[], mat: Material, sombra?: boolean) => Mesh) {
+    const [, my] = m.meio, e = m.entreEixos, cy = -my * 0.35;
+    const t = (r: number, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => {
+      const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, comp = Math.hypot(dx, dy, dz);
+      const g = new CylinderGeometry(r, r, comp, 6);
+      const o = new Object3D();
+      o.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+      o.lookAt(x1, y1, z1); o.rotateX(Math.PI / 2); o.updateMatrix();
+      return g.applyMatrix4(o.matrix);
+    };
+    const pedal = [0, cy + 0.02, -0.02] as const, selim = [0, cy + 0.55, -0.18] as const, cabeca = [0, cy + 0.52, e - 0.12] as const;
+    add([
+      t(0.018, ...pedal, ...selim), t(0.018, ...pedal, ...cabeca), t(0.016, ...selim, ...cabeca),
+      t(0.012, ...pedal, 0, cy, -e), t(0.012, ...selim, 0, cy, -e), t(0.016, ...cabeca, 0, cy, e),
+    ], this.pintura);
+    add([caixa(0.12, 0.04, 0.22, 0, cy + 0.6, -0.2), tubo(0.012, 0.5, 0, cy + 0.66, e - 0.15, 0, Math.PI / 2)], preto);
+    this.assento.position.set(0, cy + 0.6, -0.2);
   }
 
   /**
@@ -67,17 +168,26 @@ export class VisualCarro {
    */
   atualizar(dt: number, velocidade: number, esterco: number, raio: number, rodas: (i: number) => [number, number, number], freando: boolean, acelLateral = 0, acelFrente = 0) {
     this.giro += (velocidade / raio) * dt;
-    // balanço visual da carroceria pela aceleração (mola-amortecedor simples)
-    const alvoRol = Math.max(-0.07, Math.min(0.07, acelLateral * 0.009));
-    const alvoArf = Math.max(-0.05, Math.min(0.05, -acelFrente * 0.006));
-    this.rolagem += (alvoRol - this.rolagem) * Math.min(1, dt * 6);
-    this.arfagem += (alvoArf - this.arfagem) * Math.min(1, dt * 6);
-    this.carroceria.rotation.set(this.arfagem, 0, this.rolagem);
-    for (let i = 0; i < 4; i++) {
+    if (this.duasRodas) {
+      // inclina para dentro da curva como na vida real: ângulo cujo seno é a aceleração lateral sobre g
+      const alvo = Math.max(-0.7, Math.min(0.7, Math.atan2(-acelLateral, 9.81)));
+      this.inclinacao += (alvo - this.inclinacao) * Math.min(1, dt * 5);
+      this.base.rotation.z = this.inclinacao;
+      this.carroceria.rotation.set(0, 0, 0);
+    } else {
+      // balanço visual da carroceria pela aceleração (mola-amortecedor simples)
+      const alvoRol = Math.max(-0.07, Math.min(0.07, acelLateral * 0.009));
+      const alvoArf = Math.max(-0.05, Math.min(0.05, -acelFrente * 0.006));
+      this.rolagem += (alvoRol - this.rolagem) * Math.min(1, dt * 6);
+      this.arfagem += (alvoArf - this.arfagem) * Math.min(1, dt * 6);
+      this.carroceria.rotation.set(this.arfagem, 0, this.rolagem);
+    }
+    const frente = this.duasRodas ? 1 : 2;
+    for (let i = 0; i < this.rodas.length; i++) {
       const [x, y, z] = rodas(i);
       const r = this.rodas[i];
       r.position.set(x, y, z);
-      r.rotation.y = i < 2 ? esterco : 0;
+      r.rotation.y = i < frente ? esterco : 0;
       r.children[0].rotation.x = this.giro;
     }
     this.lanternas.emissiveIntensity = freando ? 2.5 : 0.3;

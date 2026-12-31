@@ -13,7 +13,7 @@ function praca() {
   const rede = montarRede(ESBOCO);
   const nav = montarNavegacao(ESBOCO, rede);
   const eventos = new Eventos();
-  const pop = new Populacao(nav.grade, nav.destinos, eventos, 120, 7);
+  const pop = new Populacao(nav.grade, nav.destinos, eventos, 120);
   while (pop.prepararCampos()) { /* todos os campos */ }
   return { pop, eventos };
 }
