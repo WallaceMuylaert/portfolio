@@ -26,6 +26,8 @@ import { Agenda, Relogio, DIAS } from './motor/agenda.ts';
 import { Vlt, linhaComPontoFinal } from './veiculos/vlt.ts';
 import { desenharBarraca } from './mundo/feira.ts';
 import { JogoJustica } from './justica/jogoJustica.ts';
+import { Missoes, MISSOES } from './educativo/missoes.ts';
+import { dialogo, dialogoAberto } from './ui/dialogo.ts';
 import type { Dono } from './justica/justica.ts';
 import { modeloPorNome } from './veiculos/fisicaCarro.ts';
 import { pontoNaLinha } from './mundo/geo.ts';
@@ -366,6 +368,40 @@ async function iniciar() {
   const historicos = mapa.lugares.filter((l) => l.tipo === 'historico' || l.tipo === 'barca');
   const totalCaderno = historicos.filter((l) => HISTORIA[l.nome ?? '']).length;
   const atualizarCaderno = () => ($('b-caderno').textContent = `${[...caderno()].filter((n) => historicos.some((h) => h.nome === n)).length}/${totalCaderno}`);
+  // ---------- missões de descoberta: pista → lugar → pergunta → próxima pista ----------
+  let salvoMissoes = null;
+  try { salvoMissoes = JSON.parse(localStorage.getItem('pracaViva.missoes') ?? 'null'); } catch { /* sem armazenamento */ }
+  const missoes = new Missoes(MISSOES, salvoMissoes);
+  const salvarMissoes = () => { try { localStorage.setItem('pracaViva.missoes', JSON.stringify(missoes.estado)); } catch { /* */ } };
+  let perguntando = '';
+  const abrirCaderno = () => {
+    const anotados = [...caderno()].filter((n) => historicos.some((h) => h.nome === n));
+    const feitas = missoes.estado.concluidas.map((c) => `${missoes.missao(c.id)?.titulo} (${c.acertos}/${c.total})`);
+    const ativa = missoes.missao();
+    dialogo('Caderno de história',
+      `Lugares anotados: ${anotados.length ? anotados.join(', ') : 'nenhum ainda'}. ${feitas.length ? `Missões feitas: ${feitas.join(', ')}.` : 'Escolha uma missão: uma pista leva a um lugar, e lá tem uma pergunta.'}${ativa ? ` Agora: ${ativa.titulo}.` : ''}`,
+      [
+        ...missoes.todas.filter((m) => m.id !== ativa?.id).map((m) => ({ rotulo: `${missoes.estado.concluidas.some((c) => c.id === m.id) ? 'Refazer' : 'Começar'}: ${m.titulo}`, acao: () => { missoes.comecar(m.id); salvarMissoes(); mostrarAviso(missoes.etapa()!.pista, 5); } })),
+        ...(ativa ? [{ rotulo: 'Desistir da missão', acao: () => { missoes.desistir(); salvarMissoes(); } }] : []),
+        { rotulo: 'Fechar' },
+      ]);
+  };
+  $('b-caderno').onclick = abrirCaderno;
+  const perguntar = (lugar: string) => {
+    const e = missoes.etapa();
+    if (!e || perguntando) return;
+    perguntando = lugar;
+    // embaralha as opções (a certa não fica sempre em primeiro)
+    const ordem = e.opcoes.map((_, i) => i).sort(() => Math.random() - 0.5);
+    dialogo(lugar, e.pergunta, ordem.map((i) => ({ rotulo: e.opcoes[i], acao: () => {
+      const r = missoes.responder(i)!;
+      salvarMissoes();
+      const prox = missoes.etapa();
+      dialogo(r.certo ? 'Isso mesmo!' : 'Quase', `${r.certo ? '' : `A resposta é: ${e.opcoes[e.certa]}. `}${r.explica}${r.fim ? ' Missão concluída!' : ''}`,
+        [{ rotulo: r.fim ? 'Fechar' : 'Próxima pista', acao: () => { perguntando = ''; if (prox) mostrarAviso(prox.pista, 5); } }]);
+    } })));
+  };
+  const SETAS = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
   atualizarCaderno();
   $('creditos').innerHTML = (mapa.fonte === 'osm'
     ? 'Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores do OpenStreetMap</a> (ODbL)'
@@ -718,6 +754,19 @@ async function iniciar() {
     let lugar = '';
     for (const l of historicos) if (Math.hypot(l.x - jogador.x, l.z - jogador.z) < 14) { lugar = l.nome ?? ''; break; }
     if (lugar && lugar !== ultimoLugar) mostrarCartao(lugar);
+    if (lugar && missoes.chegou(lugar) && !dialogoAberto()) perguntar(lugar);
+    // pista da missão: para onde ir, a quantos metros
+    const etapaM = missoes.etapa();
+    $('missao').style.display = etapaM ? 'block' : 'none';
+    if (etapaM) {
+      const alvo = historicos.find((h) => h.nome === etapaM.lugar);
+      if (alvo) {
+        const [fx, fz] = camera.frente(), dx = alvo.x - jogador.x, dz = alvo.z - jogador.z;
+        const ang = Math.atan2(fx * dz - fz * dx, fx * dx + fz * dz);
+        const seta = SETAS[(Math.round(ang / (Math.PI / 4)) % 8 + 8) % 8];
+        $('missao').innerHTML = `<b>Missão</b> ${etapaM.pista} · ${seta} ${Math.round(Math.hypot(dx, dz))} m`;
+      }
+    }
     if (lugar) ultimoLugar = lugar; else if (performance.now() > cartaoAte) ultimoLugar = '';
     $('local').textContent = lugar || (jogador.carro ? 'Centro do Rio' : 'Praça XV');
     if (cartaoAte && performance.now() > cartaoAte) { $('cartao').style.display = 'none'; cartaoAte = 0; }
