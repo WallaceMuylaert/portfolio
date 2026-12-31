@@ -453,20 +453,18 @@ export class Populacao {
     }
   }
 
-  /** espalha gente pela praça quando o jogo começa */
-  povoar(n: number, ctx: Contexto) {
-    const pontos = this.porTipo.passeio ?? [];
+  /** espalha gente em volta do jogador quando o jogo começa (calçadas e praça, nunca na rua) */
+  povoar(n: number, ctx: Contexto, raio = 75) {
     const grade = this.grade;
     let tentativas = 0;
-    while (this.vivos.length < n && tentativas++ < n * 20) {
-      const base = this.destinos[pontos[Math.floor(this.r() * pontos.length)] ?? 0];
-      const x = base.x + (this.r() - 0.5) * 40, z = base.z + (this.r() - 0.5) * 40;
+    while (this.vivos.length < n && tentativas++ < n * 40) {
+      const a = this.r() * Math.PI * 2, d = 6 + Math.sqrt(this.r()) * raio;
+      const x = ctx.jogador.x + Math.cos(a) * d, z = ctx.jogador.z + Math.sin(a) * d;
       if (!grade.andavel(x, z) || grade.custo[grade.celula(x, z)] >= 9) continue;
       const e = this.nascer(x, z);
       Mente.timer[e] = this.r() * 2;
     }
     this.alvo = n;
-    void ctx;
   }
 }
 

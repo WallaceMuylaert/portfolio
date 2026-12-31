@@ -18,7 +18,7 @@ test('100 pessoas por 5 minutos: andam, conversam, sentam, ninguém atravessa pa
   while (pop.prepararCampos()) { /* calcula todos os campos */ }
   const tempoCampos = performance.now() - t0;
   const ctx: Contexto = { hora: 12, jogador: { x: 1000, z: 1000, vx: 0, vz: 0, aPe: true }, carros: [] };
-  pop.povoar(100, ctx);
+  pop.povoar(100, { ...ctx, jogador: { x: 0, z: 0, vx: 0, vz: 0, aPe: true } });
   const acoesVistas = new Set<number>();
   const inicio = new Map(pop.vivos.map((e) => [e, [Posicao.x[e], Posicao.z[e]]]));
   const dt = 1 / 30;

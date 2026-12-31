@@ -38,7 +38,7 @@ test('mapa real: recorte, rede de ruas, navegação e 150 pessoas', { skip: !tem
   while (pop.prepararCampos()) campos++;
   const tCampos = performance.now() - t1;
   const ctx: Contexto = { hora: 9, jogador: { x: 0, z: 0, vx: 0, vz: 0, aPe: true }, carros: [] };
-  pop.povoar(150, ctx);
+  pop.povoar(150, { ...ctx, jogador: { x: 60, z: -60, vx: 0, vz: 0, aPe: true } });
   const t2 = performance.now();
   for (let i = 0; i < 30 * 120; i++) { pop.passo(1 / 30, ctx); eventos.passo(1 / 30); }
   const tSim = performance.now() - t2;
