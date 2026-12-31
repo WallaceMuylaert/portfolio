@@ -30,6 +30,7 @@ import { Missoes, MISSOES } from './educativo/missoes.ts';
 import { Bando, pontosDosBandos } from './mundo/pombos.ts';
 import { VisualPombos } from './mundo/visualPombos.ts';
 import { Clima } from './mundo/clima.ts';
+import { Interpolador, type Pose } from './motor/interpolacao.ts';
 import { VisualChuva } from './mundo/visualChuva.ts';
 import { Ambulantes } from './npc/ambulantes.ts';
 import { Movimento } from './npc/populacao.ts';
@@ -246,6 +247,7 @@ async function iniciar() {
   const c0 = mundo.grade.maisProximaAndavel((inicio?.x ?? 0) - 12, (inicio?.z ?? 0) + 6, 60);
   const [jx, jz] = mundo.grade.centro(c0);
   const jogador = new Jogador(R, fisica, fabrica, jx, jz);
+  jogador.animarNoPasso = false;
 
   // ---------- corpo físico das pessoas perto do jogador e altura do chão onde pisam ----------
   const corposPessoas = new CorposFisicos(R, fisica, MOVEL ? 16 : 24);
@@ -324,7 +326,7 @@ async function iniciar() {
   const perigosPombos: { x: number; z: number; velocidade: number }[] = [];
   // ---------- chuva: ?chuva=1 (ou 0,5) fixa o tempo para testar ----------
   const clima = new Clima(new Date().getDate(), params.has('chuva') ? Math.min(1, +(params.get('chuva') || 1)) : null);
-  const visualChuva = new VisualChuva(MOVEL ? 700 : 1800);
+  const visualChuva = new VisualChuva(MOVEL ? 1400 : 2600);
   cena.add(visualChuva.malha);
 
   /** de quem é o que levou a batida do carro do jogador */
@@ -559,6 +561,22 @@ async function iniciar() {
     return Math.hypot(Math.max(0, Math.abs(lado) - mx), Math.max(0, Math.abs(frente) - mz));
   };
   const velAnterior = new Map<number, [number, number]>();
+  // interpolação de quadro: desenha entre o passo de física anterior e o atual (tira o tranco)
+  const interp = new Interpolador();
+  const poseTmp: Pose = { x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1 };
+  const guardarPoses = () => {
+    poseTmp.x = jogador.x; poseTmp.y = jogador.y; poseTmp.z = jogador.z; poseTmp.qx = poseTmp.qz = 0; poseTmp.qy = Math.sin(jogador.rumo / 2); poseTmp.qw = Math.cos(jogador.rumo / 2);
+    interp.guardar('jogador', poseTmp);
+    for (const c of trafego.carros) {
+      const t = c.fisica.corpo.translation(), q = c.fisica.corpo.rotation();
+      poseTmp.x = t.x; poseTmp.y = t.y; poseTmp.z = t.z; poseTmp.qx = q.x; poseTmp.qy = q.y; poseTmp.qz = q.z; poseTmp.qw = q.w;
+      interp.guardar(c.id, poseTmp);
+    }
+  };
+  const aceleracao = new Map<number, [number, number]>();
+  // pessoas: a simulação anda a 30 Hz; guardamos a posição de antes para desenhar entre as duas
+  const antX = new Float32Array(Posicao.x.length), antZ = new Float32Array(Posicao.z.length);
+  let tSimDesde = 0;
 
   const quadro = () => {
     const agora = performance.now();
@@ -618,6 +636,7 @@ async function iniciar() {
     let passos = 0;
     if (justica.pausado) acumulado = 0;
     while (acumulado >= PASSO && passos < 4) {
+      guardarPoses();
       atualizarCorposPessoas();
       if (jogador.carro) jogador.dirigir(PASSO, e);
       else if (jogador.interacao) {
@@ -645,6 +664,18 @@ async function iniciar() {
       passos++;
     }
     if (passos === 4) acumulado = 0;
+    const alfa = Math.min(1, acumulado / PASSO);
+    tSimDesde += dtReal;
+    const alfaGente = Math.min(1, tSimDesde * 30);
+    // o corpo do jogador a pé é desenhado entre os dois passos de física
+    const pj = interp.desenhar('jogador', { x: jogador.x, y: jogador.y, z: jogador.z, qx: 0, qy: Math.sin(jogador.rumo / 2), qz: 0, qw: Math.cos(jogador.rumo / 2) }, alfa);
+    const jx = pj.x, jy = pj.y, jz = pj.z;
+    if (!jogador.carro && !jogador.interacao) {
+      jogador.humano.raiz.position.set(jx, jy, jz);
+      jogador.humano.raiz.rotation.y = 2 * Math.atan2(pj.qy, pj.qw);
+      // a animação anda no ritmo da tela (e não só nos quadros em que a física deu passo)
+      jogador.humano.atualizar(dtReal);
+    }
 
     // simulação de pessoas e trânsito (30 vezes por segundo basta)
     tempoSim += dtReal;
@@ -677,6 +708,8 @@ async function iniciar() {
       ctx.hora = hora;
       ctx.carros = carrosVistos;
       ctx.jogador.x = jogador.x; ctx.jogador.z = jogador.z; ctx.jogador.vx = jogador.vx; ctx.jogador.vz = jogador.vz; ctx.jogador.aPe = !jogador.carro;
+      for (const eid of populacao.vivos) { antX[eid] = Posicao.x[eid]; antZ[eid] = Posicao.z[eid]; }
+      tSimDesde = 0;
       populacao.passo(dt, ctx);
       eventos.passo(dt);
       trafego.passo(dt, pedestreNoCaminho, jogador, jogador.carro);
@@ -706,20 +739,27 @@ async function iniciar() {
     }
     if (!justica.pausado) for (const b of bandos) b.passo(Math.min(dtReal, 0.05), perigosPombos);
     visualPombos.atualizar(dtReal, bandos);
-    visualChuva.atualizar(justica.pausado ? 0 : dtReal, clima.chuva, camera.camera.position.x, camera.camera.position.y, camera.camera.position.z);
+    visualChuva.atualizar(justica.pausado ? 0 : dtReal, clima.chuva, camera.camera.position.x, camera.camera.position.y, camera.camera.position.z, jogador.y);
+    blocos?.materiais.molhar(clima.chuva);
     audio.chuva(clima.chuva);
 
     // visual dos carros
+    let camCarro: { x: number; y: number; z: number } | null = null;
     for (const c of trafego.carros) {
-      const p = c.fisica.corpo.translation(), q = c.fisica.corpo.rotation();
-      c.visual.raiz.position.set(p.x, p.y, p.z);
-      c.visual.raiz.quaternion.set(q.x, q.y, q.z, q.w);
+      const t = c.fisica.corpo.translation(), r = c.fisica.corpo.rotation();
+      const pi = interp.desenhar(c.id, { x: t.x, y: t.y, z: t.z, qx: r.x, qy: r.y, qz: r.z, qw: r.w }, alfa);
+      c.visual.raiz.position.set(pi.x, pi.y, pi.z);
+      c.visual.raiz.quaternion.set(pi.qx, pi.qy, pi.qz, pi.qw);
+      if (c === jogador.carro) camCarro = { x: pi.x, y: pi.y, z: pi.z };
       const veic = c.fisica.veiculo, raio = c.fisica.modelo.rodaRaio;
       // aceleração no referencial do carro, para a carroceria balançar
       const lv = c.fisica.corpo.linvel(), rumo = c.fisica.rumo();
+      // aceleração medida só quando a física andou (senão um quadro sem passo dava zero e o
+      // seguinte dava o dobro, e a carroceria tremia)
       const ant = velAnterior.get(c.id) ?? [lv.x, lv.z];
-      const ax = (lv.x - ant[0]) / Math.max(dtReal, 1e-3), az = (lv.z - ant[1]) / Math.max(dtReal, 1e-3);
-      velAnterior.set(c.id, [lv.x, lv.z]);
+      let acc = aceleracao.get(c.id) ?? [0, 0];
+      if (passos > 0) { const dtF = passos * PASSO; acc = [(lv.x - ant[0]) / dtF, (lv.z - ant[1]) / dtF]; aceleracao.set(c.id, acc); velAnterior.set(c.id, [lv.x, lv.z]); }
+      const ax = acc[0], az = acc[1];
       const aFrente = ax * Math.sin(rumo) + az * Math.cos(rumo), aLado = ax * Math.cos(rumo) - az * Math.sin(rumo);
       c.visual.atualizar(dtReal, c.fisica.velocidade(), c.fisica.esterco, raio, (i) => {
         const con = veic.wheelChassisConnectionPointCs(i)!;
@@ -743,14 +783,20 @@ async function iniciar() {
     // pessoas visíveis
     pessoas.length = 0;
     for (const eid of populacao.vivos) {
-      pessoas.push({ eid, queda: populacao.impulsoQueda(eid), x: Posicao.x[eid], z: Posicao.z[eid], y: (Math.abs(Posicao.x[eid] - jogador.x) < 60 && Math.abs(Posicao.z[eid] - jogador.z) < 60 ? alturaChao(Posicao.x[eid], Posicao.z[eid]) : 0) + Visual.y[eid], rumo: Posicao.rumo[eid], anim: Visual.anim[eid], ritmo: Visual.ritmo[eid], inclinacao: Visual.inclinacao[eid], aparencia: populacao.aparencias[eid], guardaChuva: clima.chovendo && populacao.temGuardaChuva(eid) });
+      // entre o passo anterior e o atual da simulação de pessoas (pulos grandes, como quem nasce
+      // ou cai como corpo mole, não são interpolados)
+      let px = Posicao.x[eid], pz = Posicao.z[eid];
+      const ddx = px - antX[eid], ddz = pz - antZ[eid];
+      if (ddx * ddx + ddz * ddz < 1) { px = antX[eid] + ddx * alfaGente; pz = antZ[eid] + ddz * alfaGente; }
+      pessoas.push({ eid, queda: populacao.impulsoQueda(eid), x: px, z: pz, y: (Math.abs(Posicao.x[eid] - jogador.x) < 60 && Math.abs(Posicao.z[eid] - jogador.z) < 60 ? alturaChao(Posicao.x[eid], Posicao.z[eid]) : 0) + Visual.y[eid], rumo: Posicao.rumo[eid], anim: Visual.anim[eid], ritmo: Visual.ritmo[eid], inclinacao: Visual.inclinacao[eid], aparencia: populacao.aparencias[eid], guardaChuva: clima.chovendo && populacao.temGuardaChuva(eid) });
     }
     multidao.atualizar(dtReal, pessoas, camera.camera, innerWidth);
     for (const [eid, p] of multidao.posicoes) populacao.posicionar(eid, p.x, p.z, p.rumo);
 
     // câmera e sol (a sombra acompanha o jogador)
     const vCarro = jogador.carro ? jogador.carro.fisica.velocidade() : 0;
-    camera.atualizar(dtReal, jogador.x, jogador.carro ? jogador.y - 0.4 : jogador.y, jogador.z, jogador.rumo, e.olharX, e.olharY, !!jogador.carro, jogador.carro ? vCarro : jogador.velocidadeAPe, jogador.carro ? jogador.carro.fisica.modelo.meio[2] : 0);
+    const cx = camCarro ? camCarro.x : jx, cy = camCarro ? camCarro.y : jy, cz = camCarro ? camCarro.z : jz;
+    camera.atualizar(dtReal, cx, jogador.carro ? cy - 0.4 : cy, cz, jogador.rumo, e.olharX, e.olharY, !!jogador.carro, jogador.carro ? vCarro : jogador.velocidadeAPe, jogador.carro ? jogador.carro.fisica.modelo.meio[2] : 0);
     domo.position.copy(camera.camera.position);
     entrada.consumirOlhar();
     atualizarCeu(hora);
@@ -845,7 +891,10 @@ async function iniciar() {
     ceu.copy(corNoite).lerp(corDia, dia).lerp(corTarde, tarde * 0.5).lerp(corChuva, nublado * 0.7 * Math.max(0.3, dia));
     (cena.fog as Fog).color.copy(ceu);
     corHorizonte.value.copy(ceu).lerp(corTarde, tarde * 0.4);
-    corZenite.value.copy(corNoite).lerp(corZeniteDia, dia);
+    corZenite.value.copy(corNoite).lerp(corZeniteDia, dia).lerp(corChuva, nublado * 0.85 * Math.max(0.3, dia));
+    // chuva: o horizonte some mais perto
+    const nevoa = cena.fog as Fog;
+    nevoa.near = 140 - 100 * nublado; nevoa.far = (MOVEL ? 360 : 560) - (MOVEL ? 170 : 300) * nublado;
     cena.environmentIntensity = 0.15 + 0.85 * dia;
     const noite = dia < 0.35;
     const intensidade = noite ? 2.2 : 0;

@@ -64,6 +64,8 @@ export class Populacao {
   private bancoOcupado = new Map<number, number>();
   /** cadastro de interações compartilhado com o jogador: banco ocupado por ele não serve para ninguém */
   interacoes: Interacoes | null = null;
+  /** quantas pessoas cabem debaixo de cada cobertura */
+  static LOTACAO_ABRIGO = 9;
   /** força da chuva (0 a 1): quem não tem guarda-chuva corre para um abrigo */
   chuva = 0;
   private abrigando = new Set<number>();
@@ -78,8 +80,11 @@ export class Populacao {
       const a = Mente.acao[eid];
       if (a === Acao.Fugir || a === Acao.Ajudar || a === Acao.IrEmbora || a === Acao.PegarBarca) return;
       const x = Posicao.x[eid], z = Posicao.z[eid];
-      const d = this.maisPerto('abrigo', x, z, (i) => Math.hypot(this.destinos[i].x - x, this.destinos[i].z - z) < 120);
-      if (d < 0) return;
+      // abrigo mais perto que ainda tenha lugar (contando quem já vai para lá)
+      const indo = new Map<number, number>();
+      for (const o of this.abrigando) indo.set(Mente.destino[o], (indo.get(Mente.destino[o]) ?? 0) + 1);
+      const d = this.maisPerto('abrigo', x, z, (i) => (indo.get(i) ?? 0) < Populacao.LOTACAO_ABRIGO && Math.hypot(this.destinos[i].x - x, this.destinos[i].z - z) < 150);
+      if (d < 0) return; // tudo cheio: segue na chuva mesmo
       this.comecar(eid, Acao.IrAoDestino, -1, -1);
       Mente.destino[eid] = d; Mente.timer[eid] = 1e4;
       this.abrigando.add(eid);
@@ -164,6 +169,7 @@ export class Populacao {
 
   remover(eid: number) {
     this.liberarBanco(eid);
+    this.soltarVagaEmPe(eid);
     const p = Mente.parceiro[eid];
     if (p >= 0 && Mente.parceiro[p] === eid) { Mente.parceiro[p] = -1; Mente.timer[p] = 0; }
     removeEntity(this.mundo, eid);
@@ -270,6 +276,76 @@ export class Populacao {
     this.interacoes?.liberar(eid);
     this.usando.delete(eid);
     this.abrigando.delete(eid);
+    this.soltarVagaEmPe(eid);
+  }
+
+  // ---------- lugar em pé: quem para num ponto (abrigo, ponto do bonde, monumento) não
+  // empilha no mesmo lugar: cada um ganha uma vaga numa espiral em volta do ponto ----------
+  private vagasEmPe = new Map<number, number[]>();
+  private vagaDe = new Map<number, { d: number; k: number; x: number; z: number }>();
+
+  /** quantos estão (ou vão estar) parados em volta do destino `d` */
+  ocupacao(d: number) { return (this.vagasEmPe.get(d) ?? []).filter((e) => e >= 0).length; }
+
+  private pegarVagaEmPe(eid: number, d: number) {
+    const v = this.vagaDe.get(eid);
+    if (v && v.d === d) return v;
+    this.soltarVagaEmPe(eid);
+    const lista = this.vagasEmPe.get(d) ?? [];
+    this.vagasEmPe.set(d, lista);
+    let k = lista.indexOf(-1);
+    if (k < 0) { k = lista.length; lista.push(eid); } else lista[k] = eid;
+    const pontos = this.pontosEmVolta(d);
+    const [x, z] = pontos[k % pontos.length];
+    const nova = { d, k, x, z };
+    this.vagaDe.set(eid, nova);
+    return nova;
+  }
+
+  private pontosVaga = new Map<number, [number, number][]>();
+  /** vagas em pé em volta do destino: espiral de girassol (ângulo áureo), só nos pontos andáveis
+   * fora da rua, ~1,6 m entre vizinhos. Calculada uma vez por destino. */
+  private pontosEmVolta(d: number) {
+    let pts = this.pontosVaga.get(d);
+    if (pts) return pts;
+    pts = [];
+    const dest = this.destinos[d];
+    for (let j = 0; j < 400 && pts.length < 24; j++) {
+      const r = 1.0 + 0.9 * Math.sqrt(j), a = j * 2.39996 + d * 0.7;
+      const cx = dest.x + Math.sin(a) * r, cz = dest.z + Math.cos(a) * r;
+      if (!this.grade.andavel(cx, cz) || this.grade.custo[this.grade.celula(cx, cz)] >= 9) continue;
+      // só vaga a que se chega em linha reta do ponto (nada de vaga atrás de grade ou parede)
+      let livre = true;
+      for (let t = 0.3; t < r && livre; t += 0.3) livre = this.grade.andavel(dest.x + Math.sin(a) * t, dest.z + Math.cos(a) * t);
+      if (livre) pts.push([cx, cz]);
+    }
+    if (!pts.length) pts.push([dest.x, dest.z]);
+    this.pontosVaga.set(d, pts);
+    return pts;
+  }
+
+  private soltarVagaEmPe(eid: number) {
+    const v = this.vagaDe.get(eid);
+    if (!v) return;
+    const lista = this.vagasEmPe.get(v.d);
+    if (lista && lista[v.k] === eid) lista[v.k] = -1;
+    this.vagaDe.delete(eid);
+  }
+
+  /** anda até a vaga em pé (sem atravessar nada) e olha para o ponto */
+  private ficarNaVaga(eid: number, d: number, dt: number) {
+    const v = this.pegarVagaEmPe(eid, d);
+    const x = Posicao.x[eid], z = Posicao.z[eid], ex = v.x - x, ez = v.z - z, l = Math.hypot(ex, ez);
+    if (l > 0.3) {
+      const passo = Math.min(l, dt * 1.1);
+      const nx = x + (ex / l) * passo, nz = z + (ez / l) * passo;
+      if (this.grade.andavel(nx, nz)) { Posicao.x[eid] = nx; Posicao.z[eid] = nz; }
+      Posicao.rumo[eid] = suavizarAngulo(Posicao.rumo[eid], Math.atan2(ex, ez), dt * 6);
+      return true; // ainda se ajeitando
+    }
+    const dest = this.destinos[d];
+    if (Math.hypot(dest.x - x, dest.z - z) > 0.3) Posicao.rumo[eid] = suavizarAngulo(Posicao.rumo[eid], Math.atan2(dest.x - x, dest.z - z), dt * 2);
+    return false;
   }
 
   private maisPerto(tipo: string, x: number, z: number, livre?: (i: number) => boolean): number {
@@ -394,7 +470,41 @@ export class Populacao {
       }
       this.mover(eid, dt, ctx);
     }
+    this.separarCorpos();
     this.controlarPopulacao(dt, ctx);
+  }
+
+  /** distância mínima entre o centro de duas pessoas (dois ombros) */
+  static DIST_MIN = 0.62;
+  /**
+   * Ninguém dentro de ninguém: depois de todos andarem, quem ficou colado é afastado pela
+   * metade da sobreposição cada um (projeção de posição, como em PBD). Quem está sentado,
+   * usando algo ou guiado de fora (vendedor, guarda) não se mexe: o outro sai de perto.
+   */
+  separarCorpos() {
+    const D = Populacao.DIST_MIN;
+    this.hash.limpar();
+    for (const eid of this.vivos) if (!hasComponent(this.mundo, eid, Queda)) this.hash.inserir(eid, Posicao.x[eid], Posicao.z[eid]);
+    const fixo = (e: number) => this.controlados.has(e) || this.usando.has(e) || Visual.anim[e] === 'sentado';
+    for (let volta = 0; volta < 2; volta++) {
+      for (const a of this.vivos) {
+        if (hasComponent(this.mundo, a, Queda)) continue;
+        const ax = Posicao.x[a], az = Posicao.z[a];
+        this.hash.vizinhos(ax, az, D, (b, d2) => {
+          if (b <= a || d2 >= D * D) return;
+          let d = Math.sqrt(d2), nx: number, nz: number;
+          if (d < 1e-4) { const ang = (a * 2.39996) % (Math.PI * 2); nx = Math.sin(ang); nz = Math.cos(ang); d = 0; }
+          else { nx = (ax - Posicao.x[b]) / d; nz = (az - Posicao.z[b]) / d; }
+          const fa = fixo(a), fb = fixo(b);
+          if (fa && fb) return;
+          const falta = D - d, pa = fa ? 0 : fb ? 1 : 0.5, pb = 1 - pa;
+          const ax2 = Posicao.x[a] + nx * falta * pa, az2 = Posicao.z[a] + nz * falta * pa;
+          const bx2 = Posicao.x[b] - nx * falta * pb, bz2 = Posicao.z[b] - nz * falta * pb;
+          if (pa && this.grade.andavel(ax2, az2)) { Posicao.x[a] = ax2; Posicao.z[a] = az2; }
+          if (pb && this.grade.andavel(bx2, bz2)) { Posicao.x[b] = bx2; Posicao.z[b] = bz2; }
+        });
+      }
+    }
   }
 
   private mover(eid: number, dt: number, ctx: Contexto) {
@@ -448,17 +558,24 @@ export class Populacao {
         if (Mente.tempo[eid] > 4) { Vida.ajudado[f] = 1; Mente.timer[eid] = 0; Mente.acao[eid] = Acao.Passear; Mente.chegou[eid] = 1; }
       } else vel = 2.6;
     } else if (destino) {
-      const raio = acao === Acao.Sentar ? 0.6 : acao === Acao.Comer ? 1.5 : acao === Acao.IrEmbora || acao === Acao.PegarBarca ? 2.5 : 2.2;
-      if (Math.hypot(destino.x - x, destino.z - z) < raio) {
+      // abrigo e ponto do bonde: perto já basta, cada um vai para a sua vaga em pé
+      // (o ponto do mapa pode estar dentro da cobertura, onde o caminho não chega)
+      const emPe = destino.tipo === 'abrigo' || destino.tipo === 'parada';
+      const raio = acao === Acao.Sentar ? 0.6 : acao === Acao.Comer ? 1.5 : acao === Acao.IrEmbora || acao === Acao.PegarBarca ? 2.5 : emPe ? 3 : 2.2;
+      if (Math.hypot(destino.x - x, destino.z - z) < raio || (emPe && this.vagaDe.get(eid)?.d === d)) {
         const primeiraVez = !Mente.chegou[eid];
         parar = true; Mente.chegou[eid] = 1;
         if (acao === Acao.IrEmbora || acao === Acao.PegarBarca) { this.remover(eid); return; }
         if (destino.tipo === 'abrigo') {
-          // debaixo da cobertura esperando a chuva passar
-          anim = eid % 4 === 0 ? 'telefone' : 'parado'; Mente.timer[eid] = Math.max(Mente.timer[eid], 5);
+          // debaixo da cobertura esperando a chuva passar, cada um no seu lugar
+          const ajeitando = this.ficarNaVaga(eid, d, dt);
+          anim = ajeitando ? 'andar' : eid % 4 === 0 ? 'telefone' : 'parado'; if (ajeitando) Visual.ritmo[eid] = 0.6;
+          Mente.timer[eid] = Math.max(Mente.timer[eid], 5);
         } else if (destino.tipo === 'parada') {
           // esperando o bonde: parado no ponto, às vezes no celular
-          anim = eid % 3 === 0 ? 'telefone' : 'parado'; Mente.timer[eid] = Math.max(Mente.timer[eid], 5);
+          const ajeitando = this.ficarNaVaga(eid, d, dt);
+          anim = ajeitando ? 'andar' : eid % 3 === 0 ? 'telefone' : 'parado';
+          Mente.timer[eid] = Math.max(Mente.timer[eid], 5);
         } else if (acao === Acao.Sentar) {
           anim = 'sentado';
           // senta de costas para o encosto: o corpo fica um pouco à frente do centro do banco
@@ -475,14 +592,22 @@ export class Populacao {
             anim = u.anim;
             Posicao.x[eid] += (u.vaga.x - x) * Math.min(1, dt * 4); Posicao.z[eid] += (u.vaga.z - z) * Math.min(1, dt * 4);
             Posicao.rumo[eid] = suavizarAngulo(Posicao.rumo[eid], u.vaga.rumo, dt * 5);
-          } else { anim = destino.tipo === 'historico' ? 'olhar' : 'parado'; if (Mente.timer[eid] > 6) Mente.timer[eid] = 3 + this.r() * 5; }
+          } else {
+            const ajeitando = this.ficarNaVaga(eid, d, dt);
+            anim = ajeitando ? 'andar' : destino.tipo === 'historico' ? 'olhar' : 'parado';
+            if (Mente.timer[eid] > 6) Mente.timer[eid] = 3 + this.r() * 5;
+          }
         }
       } else {
         this.grade.direcao(this.grade.campo(destino.id, destino.x, destino.z), x, z, this.dir);
         dx = this.dir[0]; dz = this.dir[1];
         // correndo da chuva
         if (this.abrigando.has(eid)) { vel = Math.max(vel, 3.2); anim = 'correr'; }
-        if (!dx && !dz) { parar = true; anim = 'parado'; }
+        if (!dx && !dz) {
+          parar = true; anim = 'parado';
+          // o caminho acabou antes do ponto (ele fica dentro da cobertura): toma a vaga dali
+          if (emPe && Math.hypot(destino.x - x, destino.z - z) < 8) this.pegarVagaEmPe(eid, d);
+        }
       }
     } else { parar = true; anim = 'parado'; if (Mente.timer[eid] > 2) Mente.timer[eid] = 1; }
 
@@ -523,16 +648,22 @@ export class Populacao {
     }
     Movimento.travado[eid] = Math.max(0, Movimento.travado[eid] - dt);
 
+    // machucado anda devagar, sem correr
+    if (Vida.saude[eid] < 0.2) { vel = Math.min(vel, 0.6); if (anim === 'correr') anim = 'andar'; }
     const alvoVx = parar ? 0 : dx * vel, alvoVz = parar ? 0 : dz * vel;
     const acel = Math.min(1, dt * 6);
     let vx = Movimento.vx[eid] + (alvoVx - Movimento.vx[eid]) * acel + sx * dt * 3;
     let vz = Movimento.vz[eid] + (alvoVz - Movimento.vz[eid]) * acel + sz * dt * 3;
-    let nx = x + vx * dt, nz = z + vz * dt;
+    // parte de onde a pessoa está AGORA: sentar no banco, ir para a vaga e usar um objeto já a
+    // ajeitaram neste passo (antes partia da posição do começo e desfazia o ajuste, e duas
+    // pessoas acabavam uma dentro da outra no mesmo ponto)
+    const ox = Posicao.x[eid], oz = Posicao.z[eid];
+    let nx = ox + vx * dt, nz = oz + vz * dt;
     // desliza na parede em vez de atravessar
     if (!this.grade.andavel(nx, nz)) {
-      if (this.grade.andavel(nx, z)) { nz = z; vz = 0; }
-      else if (this.grade.andavel(x, nz)) { nx = x; vx = 0; }
-      else { nx = x; nz = z; vx = vz = 0; }
+      if (this.grade.andavel(nx, oz)) { nz = oz; vz = 0; }
+      else if (this.grade.andavel(ox, nz)) { nx = ox; vx = 0; }
+      else { nx = ox; nz = oz; vx = vz = 0; }
     }
     Posicao.x[eid] = nx; Posicao.z[eid] = nz;
     Movimento.vx[eid] = vx; Movimento.vz[eid] = vz;
@@ -567,9 +698,14 @@ export class Populacao {
       removeComponent(this.mundo, eid, Queda);
       // levanta assustado e se afasta de onde veio a pancada (guardado na queda)
       Necess.medo[eid] = 0.9; Mente.timer[eid] = 0.2; Mente.acao[eid] = Acao.Fugir; Mente.tempo[eid] = 0;
-      if (Vida.saude[eid] < 0.2) { this.remover(eid); return; } // levado para ser atendido
       inclinacao = 0; anim = 'parado';
-      this.falar(eid, ['Ai, minhas costas...', 'Tô bem, tô bem.', 'Que susto!'][Math.floor(this.r() * 3)]);
+      if (Vida.saude[eid] < 0.2) {
+        // machucada: levanta onde caiu e vai embora devagar, mancando, procurar atendimento
+        // (antes sumia ali mesmo, e quem nascia com o mesmo número parecia "levantar" em outro lugar)
+        Mente.acao[eid] = Acao.IrEmbora; Mente.destino[eid] = this.maisPerto('saida', Posicao.x[eid], Posicao.z[eid]);
+        Mente.timer[eid] = 1e4; Mente.chegou[eid] = 0; Necess.medo[eid] = 0.3;
+        this.falar(eid, ['Ai, minha perna...', 'Vou procurar um médico.', 'Ai, ai...'][Math.floor(this.r() * 3)]);
+      } else this.falar(eid, ['Ai, minhas costas...', 'Tô bem, tô bem.', 'Que susto!'][Math.floor(this.r() * 3)]);
     } else if (t > levantar) { anim = 'levantar'; inclinacao = 1 - (t - levantar) / 1.6; }
     Visual.anim[eid] = anim; Visual.ritmo[eid] = 0;
     Visual.inclinacao[eid] = inclinacao; Visual.y[eid] = Queda.y[eid];
@@ -616,6 +752,19 @@ export class Populacao {
   /** anda com quem é guiado de fora: só entra em célula andável (escorrega na parede) */
   guiar(eid: number, dx: number, dz: number, vel: number, dt: number, anim: string) {
     const x = Posicao.x[eid], z = Posicao.z[eid];
+    // desvia de quem está na frente (o vendedor não passa por dentro de ninguém)
+    if (vel > 0 && (dx || dz)) {
+      let lado = 0;
+      this.hash.vizinhos(x + dx * 0.9, z + dz * 0.9, 0.8, (o) => {
+        if (o === eid || hasComponent(this.mundo, o, Queda)) return;
+        const rx = Posicao.x[o] - x, rz = Posicao.z[o] - z;
+        lado += (rx * dz - rz * dx) > 0 ? -1 : 1;
+      });
+      if (lado) {
+        const s = lado > 0 ? 1 : -1, ndx = dx * 0.5 + dz * s * 0.87, ndz = dz * 0.5 - dx * s * 0.87;
+        dx = ndx; dz = ndz; vel *= 0.7;
+      }
+    }
     const nx = x + dx * vel * dt, nz = z + dz * vel * dt;
     if (this.grade.andavel(nx, nz)) { Posicao.x[eid] = nx; Posicao.z[eid] = nz; }
     else if (this.grade.andavel(nx, z)) Posicao.x[eid] = nx;

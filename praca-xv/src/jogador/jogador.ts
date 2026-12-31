@@ -130,8 +130,11 @@ export class Jogador {
     h.andarA(real);
     h.raiz.position.set(this.x, this.y, this.z);
     h.raiz.rotation.y = this.rumo;
-    h.atualizar(dt);
+    if (this.animarNoPasso) h.atualizar(dt);
   }
+
+  /** o jogo desliga para animar no ritmo da tela (com a posição interpolada); os testes deixam ligado */
+  animarNoPasso = true;
 
   /** altura do chão sob (x, z), olhando de `de` para baixo até 1,1 m; null se não houver */
   private chaoEm(x: number, de: number, z: number): number | null {

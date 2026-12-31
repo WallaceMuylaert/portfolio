@@ -40,3 +40,18 @@ test('chuva no mapa real: quem está sem guarda-chuva corre para os abrigos e sa
   for (let i = 0; i < 30 * 5; i++) pop.passo(1 / 30, ctx);
   assert.equal(pop.vivos.filter((e) => pop.seAbrigando(e)).length, 0, 'parou de chover: ninguém fica preso no abrigo');
 });
+
+test('chuva visível: com chuva forte as gotas e os respingos aparecem em volta da câmera; sem chuva, nada', async () => {
+  const { VisualChuva } = await import('../src/mundo/visualChuva.ts');
+  const { Matrix4, Vector3 } = await import('three');
+  const v = new VisualChuva(1000);
+  v.atualizar(0.016, 0, 10, 2, 10);
+  assert.equal(v.malha.visible, false);
+  v.atualizar(0.016, 1, 10, 2, 10, 0);
+  assert.equal(v.malha.count, 1000);
+  assert.ok(v.respingos.count > 100);
+  const m = new Matrix4(), p = new Vector3();
+  let perto = 0;
+  for (let i = 0; i < v.malha.count; i++) { v.malha.getMatrixAt(i, m); p.setFromMatrixPosition(m); if (Math.abs(p.x - 10) <= 13.1 && Math.abs(p.z - 10) <= 13.1 && p.y > -6 && p.y < 12) perto++; }
+  assert.equal(perto, 1000, `só ${perto} gotas perto da câmera`);
+});

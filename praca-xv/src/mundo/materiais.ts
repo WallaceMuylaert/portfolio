@@ -87,6 +87,22 @@ export class Materiais {
   private t(nome: string, d: Desenho, rep = 1) { return (this.tex[nome] ??= textura(d, 128, rep)); }
 
   /** material para o nome da malha (a parte antes de "__") */
+  /** chão molhado: piso mais escuro e brilhante (reflete o céu), na medida da chuva (0 a 1) */
+  private secos = new Map<MeshStandardMaterial, { r: number; cor: Color }>();
+  private molhado = 0;
+  molhar(intensidade: number) {
+    const w = Math.min(1, intensidade);
+    if (Math.abs(w - this.molhado) < 0.02) return;
+    this.molhado = w;
+    for (const [nome, m] of this.cache) {
+      if (!/^(calcada|granito|asfalto|faixa|bloquete|pedra|chao|meiofio)/.test(nome)) continue;
+      let seco = this.secos.get(m);
+      if (!seco) this.secos.set(m, (seco = { r: m.roughness, cor: m.color.clone() }));
+      m.roughness = seco.r * (1 - 0.65 * w);
+      m.color.copy(seco.cor).multiplyScalar(1 - 0.32 * w);
+    }
+  }
+
   para(nomeMalha: string): MeshStandardMaterial {
     const nome = nomeMalha.split('__')[0];
     let m = this.cache.get(nome);

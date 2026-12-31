@@ -44,7 +44,7 @@ function fazerGuardaChuva(i: number): Group {
 }
 
 /** quem está no chão como corpo mole, ou se levantando dele */
-interface Caido { boneco: Boneco | null; levantando: number; pose: Matrix4[]; ossos: Bone[] }
+interface Caido { boneco: Boneco | null; levantando: number; pose: Matrix4[]; ossos: Bone[]; aparencia: Aparencia }
 const LEVANTAR = 1.6, MISTURA = 0.45;
 
 const POSES_LONGE = [['andar', 0.12], ['andar', 0.62], ['parado', 0]] as const;
@@ -167,7 +167,11 @@ export class Multidao {
     const porEid = new Map(pessoas.map((p) => [p.eid, p]));
     this.posicoes.clear();
     // quem saiu do pool ou sumiu larga o corpo mole
-    for (const [eid, c] of this.caidos) if (!this.porEid.has(eid) || !porEid.has(eid)) { c.boneco?.remover(); this.caidos.delete(eid); }
+    // some quem saiu de perto, e quem trocou de pessoa (um número reaproveitado é outra pessoa)
+    for (const [eid, c] of this.caidos) if (!this.porEid.has(eid) || !porEid.has(eid) || porEid.get(eid)!.aparencia !== c.aparencia) {
+      if (c.boneco) c.boneco.remover(); else restaurarBase(c.ossos);
+      this.caidos.delete(eid);
+    }
     for (const [eid, s] of this.porEid) {
       const p = porEid.get(eid)!;
       const h = this.pool[s];
@@ -178,7 +182,7 @@ export class Multidao {
         h.raiz.rotation.y = p.rumo;
         h.raiz.updateMatrixWorld(true);
         const ossos = h.ossos();
-        caido = { boneco: new Boneco(this.fisica.R, this.fisica.mundo, ossos, p.queda[0], p.queda[1], p.queda[2]), levantando: -1, pose: [], ossos };
+        caido = { boneco: new Boneco(this.fisica.R, this.fisica.mundo, ossos, p.queda[0], p.queda[1], p.queda[2]), levantando: -1, pose: [], ossos, aparencia: p.aparencia };
         this.caidos.set(eid, caido);
       }
       if (caido?.boneco) {
