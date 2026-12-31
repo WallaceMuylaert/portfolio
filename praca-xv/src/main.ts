@@ -27,6 +27,10 @@ import { Vlt, linhaComPontoFinal } from './veiculos/vlt.ts';
 import { desenharBarraca } from './mundo/feira.ts';
 import { JogoJustica } from './justica/jogoJustica.ts';
 import { Missoes, MISSOES } from './educativo/missoes.ts';
+import { Bando, pontosDosBandos } from './mundo/pombos.ts';
+import { VisualPombos } from './mundo/visualPombos.ts';
+import { Ambulantes } from './npc/ambulantes.ts';
+import { Movimento } from './npc/populacao.ts';
 import { dialogo, dialogoAberto } from './ui/dialogo.ts';
 import type { Dono } from './justica/justica.ts';
 import { modeloPorNome } from './veiculos/fisicaCarro.ts';
@@ -306,6 +310,17 @@ async function iniciar() {
       jogador.teleportar(jx, jz);
     },
   });
+  // ---------- pombos e ambulantes ----------
+  const bandos = pontosDosBandos(mapa.lugares, MOVEL ? 4 : 6).map((p, i) => new Bando(p.x, p.z, MOVEL ? 10 : 14, i + 1, (x, z) => mundo.grade.andavel(x, z)));
+  const visualPombos = new VisualPombos(bandos.reduce((s, b) => s + b.pombos.length, 0));
+  cena.add(visualPombos.grupo);
+  const centroPraca = (() => { const c = mapa.lugares.find((l) => /chafariz/i.test(l.nome ?? '')); return { x: (c?.x ?? jx) + 30, z: c?.z ?? jz }; })();
+  const rotaAmbulantes = mundo.destinos.filter((d) => d.tipo === 'passeio' && Math.hypot(d.x - centroPraca.x, d.z - centroPraca.z) < 80)
+    .sort((a, b) => Math.atan2(a.z - centroPraca.z, a.x - centroPraca.x) - Math.atan2(b.z - centroPraca.z, b.x - centroPraca.x));
+  const ambulantes = rotaAmbulantes.length >= 3 ? new Ambulantes(populacao, mundo.grade, rotaAmbulantes) : null;
+  let ambulantePerto: ReturnType<Ambulantes['pertoDe']> = null;
+  const perigosPombos: { x: number; z: number; velocidade: number }[] = [];
+
   /** de quem é o que levou a batida do carro do jogador */
   const donoDoQueBateu = (x: number, z: number, outro: Carro | null, bonde: boolean): { dono: Dono; oque: string; valor: number } | null => {
     if (bonde) return { dono: 'particular', oque: 'bonde (da empresa que opera)', valor: 15000 };
@@ -553,7 +568,11 @@ async function iniciar() {
     if (e.usar) {
       if (jogador.carro) { if (Math.abs(jogador.carro.fisica.velocidade()) < 4) jogador.sair(); }
       else if (jogador.interacao) sairDaInteracao = true;
-      else if (!pertoDeVeiculo() && interagivelPerto) {
+      else if (!pertoDeVeiculo() && ambulantePerto) {
+        const v = ambulantePerto;
+        mostrarAviso(`“${v.produto.pedido}”`, 2.5);
+        setTimeout(() => populacao.falar(v.eid, v.produto.resposta), 900);
+      } else if (!pertoDeVeiculo() && interagivelPerto) {
         // sentar no banco, comprar um lanche...: o mesmo cadastro que as pessoas da rua usam
         const { item, vaga } = interagivelPerto;
         const v = interacoes.ocupar(item.lugar.id, JOGADOR, vaga);
@@ -630,6 +649,7 @@ async function iniciar() {
       relogio.andar(dt); hora = relogio.hora; // 1 minuto do jogo por segundo
       if (relogio.dia !== diaAntes) justica.virarDia();
       justica.passo(dt);
+      ambulantes?.passo(dt, { x: jogador.x, z: jogador.z, aPe: !jogador.carro });
       agenda.passo(relogio.tempo);
       // bonde: anda no trilho e para para quem estiver no caminho (menos quem espera no ponto)
       if (vlt) {
@@ -668,6 +688,17 @@ async function iniciar() {
         $('debug').textContent = `MEDIÇÃO (${(medidor.relatorio().amostras / 60).toFixed(0)} s de janela)\n${r.dentroDaMeta ? 'dentro da meta' : 'fora da meta: ' + r.falhas.join('; ')}\nfps ${r.fps.toFixed(0)} · quadro p50 ${r.p50QuadroMs.toFixed(1)} ms · p95 ${r.p95QuadroMs.toFixed(1)} · p99 ${r.p99QuadroMs.toFixed(1)}\ntravões ${r.travoes} (${r.travoesPorMinuto.toFixed(1)}/min)\nsimulação ${r.simulacaoMs.toFixed(1)} ms (p95 ${r.simulacaoP95Ms.toFixed(1)})\nmemória ${r.memoriaMB === null ? 'n/d' : r.memoriaMB.toFixed(0) + ' MB'}\nqualidade ${DEGRAUS[governador.degrau].nome} · pessoas ${populacao.vivos.length} · carros ${trafego.carros.length}`;
       }
     }
+
+    // pombos: quem passa correndo (jogador, gente ou carro) espanta o bando
+    perigosPombos.length = 0;
+    perigosPombos.push({ x: jogador.x, z: jogador.z, velocidade: jogador.carro ? Math.abs(jogador.carro.fisica.velocidade()) : jogador.velocidadeAPe });
+    for (const b of bandos) {
+      if (Math.abs(b.cx - jogador.x) > 90 || Math.abs(b.cz - jogador.z) > 90) continue;
+      populacao.hash.vizinhos(b.cx, b.cz, 8, (eid) => perigosPombos.push({ x: Posicao.x[eid], z: Posicao.z[eid], velocidade: Math.hypot(Movimento.vx[eid], Movimento.vz[eid]) }));
+      for (const c of trafego.carros) { const p = c.fisica.corpo.translation(); if (Math.abs(p.x - b.cx) < 10 && Math.abs(p.z - b.cz) < 10) perigosPombos.push({ x: p.x, z: p.z, velocidade: Math.abs(c.fisica.velocidade()) + 2 }); }
+    }
+    if (!justica.pausado) for (const b of bandos) b.passo(Math.min(dtReal, 0.05), perigosPombos);
+    visualPombos.atualizar(dtReal, bandos);
 
     // visual dos carros
     for (const c of trafego.carros) {
@@ -726,8 +757,10 @@ async function iniciar() {
     // aviso de ação
     let novoAviso = '';
     const pertoDeCarro = !jogador.carro && !jogador.interacao && pertoDeVeiculo();
-    interagivelPerto = !jogador.carro && !jogador.interacao && !pertoDeCarro ? interacoes.perto(jogador.x, jogador.z) : null;
-    if (interagivelPerto) novoAviso = toque ? `Toque em ${interagivelPerto.item.tipo.verbo}` : `E: ${interagivelPerto.item.tipo.verbo.toLowerCase()}`;
+    ambulantePerto = !jogador.carro && !jogador.interacao && !pertoDeCarro ? ambulantes?.pertoDe(jogador.x, jogador.z) ?? null : null;
+    interagivelPerto = !jogador.carro && !jogador.interacao && !pertoDeCarro && !ambulantePerto ? interacoes.perto(jogador.x, jogador.z) : null;
+    if (ambulantePerto) novoAviso = toque ? 'Toque em Comprar' : 'E: comprar';
+    else if (interagivelPerto) novoAviso = toque ? `Toque em ${interagivelPerto.item.tipo.verbo}` : `E: ${interagivelPerto.item.tipo.verbo.toLowerCase()}`;
     else if (jogador.interacao?.fase === 'dentro' && !jogador.interacao.tipo.duracao) novoAviso = toque ? 'Mexa o joystick para levantar' : 'Mexa-se ou aperte E para levantar';
     if (jogador.carro) novoAviso = jogador.carro.fisica.capotado() ? (toque ? 'Carro virado: toque em Desvirar' : 'Carro virado: R para desvirar') : '';
     else if (pertoDeCarro) novoAviso = toque ? 'Toque em Entrar para entrar no carro' : 'E para entrar no carro';
