@@ -1,5 +1,6 @@
 // Grade de navegação e destinos dos pedestres, montados só com dados do mapa
 // (sem Three.js), para rodar igual no jogo, nos testes e num Web Worker no futuro.
+import { mirantesDaOrla } from './orla.ts';
 import type { Lugar, Mapa } from './tipos.ts';
 import { Grade } from './grade.ts';
 import type { Rede } from './rede.ts';
@@ -60,6 +61,8 @@ export function montarNavegacao(mapa: Mapa, rede: Rede): Navegacao {
         if (l.tipo === 'historico' || l.tipo === 'barca' || l.tipo === 'saida') destinos.push(l);
     }
   }
+  // mirantes na beira da baía: lugar para parar e olhar a água (quem passeia também vai)
+  for (const m of mirantesDaOrla(mapa, (x, z) => grade.andavel(x, z))) destinos.push(m);
   // pontos de passeio espalhados pela praça, para quem só está andando à toa
   const pracas = mapa.areas.filter((a) => a.tipo === 'praca');
   if (pracas.length) {

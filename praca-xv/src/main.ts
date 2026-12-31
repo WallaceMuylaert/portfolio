@@ -21,6 +21,7 @@ import { Blocos } from './mundo/blocos.ts';
 import { CorposFisicos, type PessoaFisica } from './npc/corposFisicos.ts';
 import { Interacoes, JOGADOR } from './motor/interacoes.ts';
 import { DetectorBatidas } from './veiculos/batidas.ts';
+import { objetosDaArte } from './mundo/objetosDaArte.ts';
 import { Medidor, Governador, DEGRAUS, memoriaJsMB } from './motor/desempenho.ts';
 import { malhaDeColisao } from './mundo/colisao.ts';
 import type { Collider } from '@dimforge/rapier3d-compat';
@@ -123,6 +124,9 @@ async function iniciar() {
   cena.add(mundo.grupo);
   const blocos = mapa.blocos ? new Blocos(mapa.blocos.lista, mapa.blocos.tamanho, `${import.meta.env.BASE_URL}${mapa.blocos.pasta}`, MOVEL ? 340 : 460) : null;
   const alturasDoChao = new Map<number, number>();
+  // o que dá para fazer no mundo (sentar, comprar lanche, olhar a baía...), igual para o jogador e
+  // para as pessoas; orelhões e bancas chegam com a arte de cada bloco
+  const interacoes = new Interacoes([...mapa.lugares, ...mundo.destinos.filter((d) => d.tipo === 'mirante')]);
   if (blocos) {
     blocos.sombras = !MOVEL;
     cena.add(blocos.grupo);
@@ -130,6 +134,7 @@ async function iniciar() {
     const fixo = fisica.createRigidBody(R.RigidBodyDesc.fixed());
     const colisores = new Map<string, Collider>();
     blocos.aoEntrar = (nome, g) => {
+      interacoes.adicionar(objetosDaArte(g, nome));
       const { vertices, indices } = malhaDeColisao(g);
       if (!indices.length) return;
       alturasDoChao.clear();
@@ -137,6 +142,7 @@ async function iniciar() {
         .setCollisionGroups(grupos(GRUPO.CHAO, 0xffff)).setFriction(0.9), fixo));
     };
     blocos.aoSair = (nome) => {
+      interacoes.removerPrefixo(`${nome}:`);
       const c = colisores.get(nome);
       if (c) { fisica.removeCollider(c, false); colisores.delete(nome); }
     };
@@ -146,8 +152,6 @@ async function iniciar() {
   const eventos = new Eventos();
   const audio = new Audio();
   const populacao = new Populacao(mundo.grade, mundo.destinos, eventos, MOVEL ? 90 : 170);
-  // o que dá para fazer no mundo (sentar, comprar lanche...), igual para o jogador e para as pessoas
-  const interacoes = new Interacoes(mapa.lugares);
   const batidas = new DetectorBatidas();
   populacao.interacoes = interacoes;
   const multidao = new Multidao(fabrica, MOVEL ? 12 : 28, 400, MOVEL ? 30 : 46);
@@ -257,6 +261,14 @@ async function iniciar() {
   if (debug) $('debug').style.display = 'block';
 
   let cartaoAte = 0, ultimoLugar = '';
+  const mostrarTexto = (titulo: string, texto: string, rodape: string) => {
+    const c = $('cartao');
+    c.querySelector('h3')!.textContent = titulo;
+    c.querySelector('p')!.textContent = texto;
+    c.querySelector('small')!.textContent = rodape;
+    c.style.display = 'block';
+    cartaoAte = performance.now() + 11000;
+  };
   const mostrarCartao = (nome: string) => {
     const h = HISTORIA[nome];
     if (!h) return;
@@ -390,6 +402,8 @@ async function iniciar() {
         const v = interacoes.ocupar(item.lugar.id, JOGADOR, vaga);
         if (v) {
           jogador.interagir(item.lugar.id, item.tipo, v);
+          const cartao = item.tipo.cartao?.(item.lugar);
+          if (cartao) mostrarTexto(cartao.titulo, cartao.texto, '');
           if (item.tipo.falas) mostrarAviso(`“${item.tipo.falas[Math.floor(Math.random() * item.tipo.falas.length)]}”`, 3);
         }
       } else {

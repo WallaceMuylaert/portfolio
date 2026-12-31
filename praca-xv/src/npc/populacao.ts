@@ -9,7 +9,7 @@ import type { Grade } from '../mundo/grade.ts';
 import type { Lugar } from '../mundo/tipos.ts';
 import { HashEspacial } from '../motor/espacial.ts';
 import type { Eventos, EventoMundo } from '../motor/eventos.ts';
-import type { Interacoes } from '../motor/interacoes.ts';
+import type { Interacoes, Vaga } from '../motor/interacoes.ts';
 
 export const MAX = 1024;
 const F = () => new Float32Array(MAX);
@@ -60,6 +60,24 @@ export class Populacao {
   private bancoOcupado = new Map<number, number>();
   /** cadastro de interações compartilhado com o jogador: banco ocupado por ele não serve para ninguém */
   interacoes: Interacoes | null = null;
+  /** quem está usando um objeto do mundo agora (mirante, orelhão, banca) e como */
+  private usando = new Map<number, { vaga: Vaga; anim: string }>();
+
+  /** ao chegar: usa o objeto do destino (mirante) ou, às vezes, um que esteja logo ali */
+  private usarObjetoPerto(eid: number, destino: Lugar) {
+    const it = this.interacoes;
+    if (!it) return;
+    const doDestino = it.item(destino.id);
+    const alvo = doDestino?.tipo.pessoas && it.livre(destino.id) ? { item: doDestino, vaga: doDestino.ocupante.indexOf(-1) }
+      : this.r() < 0.5 ? it.perto(Posicao.x[eid], Posicao.z[eid], (i) => !!i.tipo.pessoas, 2) : null;
+    if (!alvo) return;
+    const vaga = it.ocupar(alvo.item.lugar.id, eid, alvo.vaga);
+    if (!vaga) return;
+    const t = alvo.item.tipo;
+    this.usando.set(eid, { vaga, anim: t.anim });
+    Mente.timer[eid] = t.duracao ?? 6 + this.r() * 10;
+  }
+
   private bancoLivre(d: number) {
     if (this.bancoOcupado.has(d)) return false;
     const id = this.destinos[d]?.id;
@@ -221,6 +239,7 @@ export class Populacao {
     const d = Mente.destino[eid];
     if (d >= 0 && this.bancoOcupado.get(d) === eid) this.bancoOcupado.delete(d);
     this.interacoes?.liberar(eid);
+    this.usando.delete(eid);
   }
 
   private maisPerto(tipo: string, x: number, z: number, livre?: (i: number) => boolean): number {
@@ -280,7 +299,11 @@ export class Populacao {
     Mente.acao[eid] = acao; Mente.chegou[eid] = 0; Mente.tempo[eid] = 0; Mente.parceiro[eid] = -1;
     let d = -1;
     switch (acao) {
-      case Acao.Passear: d = this.sortearDe(['passeio', 'historico', 'banco']); break;
+      case Acao.Passear:
+        // de vez em quando vai olhar a baía no mirante livre mais perto
+        d = this.r() < 0.35 ? this.maisPerto('mirante', x, z, (i) => this.bancoLivre(i) && Math.hypot(this.destinos[i].x - x, this.destinos[i].z - z) < 90) : -1;
+        if (d < 0) d = this.sortearDe(['passeio', 'historico', 'banco']);
+        break;
       case Acao.IrAoDestino: d = this.sortearDe(['historico', 'comida', 'passeio']); break;
       case Acao.Sentar:
         d = this.maisPerto('banco', x, z, (i) => this.bancoLivre(i));
@@ -394,6 +417,7 @@ export class Populacao {
     } else if (destino) {
       const raio = acao === Acao.Sentar ? 0.6 : acao === Acao.Comer ? 1.5 : acao === Acao.IrEmbora || acao === Acao.PegarBarca ? 2.5 : 2.2;
       if (Math.hypot(destino.x - x, destino.z - z) < raio) {
+        const primeiraVez = !Mente.chegou[eid];
         parar = true; Mente.chegou[eid] = 1;
         if (acao === Acao.IrEmbora || acao === Acao.PegarBarca) { this.remover(eid); return; }
         if (acao === Acao.Sentar) {
@@ -404,7 +428,16 @@ export class Populacao {
           Posicao.x[eid] += (sx - x) * Math.min(1, dt * 4); Posicao.z[eid] += (sz - z) * Math.min(1, dt * 4);
           Posicao.rumo[eid] = suavizarAngulo(Posicao.rumo[eid], ang, dt * 5);
         } else if (acao === Acao.Comer) { anim = 'comer'; Necess.fome[eid] = Math.max(0, Necess.fome[eid] - dt * 0.03); }
-        else { anim = destino.tipo === 'historico' ? 'olhar' : 'parado'; if (Mente.timer[eid] > 6) Mente.timer[eid] = 3 + this.r() * 5; }
+        else {
+          // chegou: se tem algo de usar ali (mirante, orelhão, banca), usa pelo mesmo cadastro do jogador
+          if (primeiraVez) this.usarObjetoPerto(eid, destino);
+          const u = this.usando.get(eid);
+          if (u) {
+            anim = u.anim;
+            Posicao.x[eid] += (u.vaga.x - x) * Math.min(1, dt * 4); Posicao.z[eid] += (u.vaga.z - z) * Math.min(1, dt * 4);
+            Posicao.rumo[eid] = suavizarAngulo(Posicao.rumo[eid], u.vaga.rumo, dt * 5);
+          } else { anim = destino.tipo === 'historico' ? 'olhar' : 'parado'; if (Mente.timer[eid] > 6) Mente.timer[eid] = 3 + this.r() * 5; }
+        }
       } else {
         this.grade.direcao(this.grade.campo(destino.id, destino.x, destino.z), x, z, this.dir);
         dx = this.dir[0]; dz = this.dir[1];

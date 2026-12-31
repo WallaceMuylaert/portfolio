@@ -23,7 +23,22 @@ export interface TipoInteracao {
   falas?: string[];
   /** onde ficam as vagas deste lugar */
   vagas(l: Lugar): Vaga[];
+  /** quantas pessoas usam ao mesmo tempo (padrão: uma por vaga) */
+  capacidade?: number;
+  /** as pessoas da rua também usam (quem passa perto pode parar) */
+  pessoas?: boolean;
+  /** cartão que aparece para o jogador ao usar (título e texto), para o lado educativo */
+  cartao?: (l: Lugar) => { titulo: string; texto: string } | null;
 }
+
+/** vagas em volta de um objeto da arte (orelhão, banca): uma de cada lado, viradas para ele */
+const emVolta = (folga: number) => (l: Lugar): Vaga[] => {
+  const [mx, mz] = l.meio ?? [0.3, 0.3];
+  return [[0, 1], [0, -1], [1, 0], [-1, 0]].map(([ax, az]) => {
+    const x = l.x + ax * (mx + folga), z = l.z + az * (mz + folga);
+    return { x, z, rumo: Math.atan2(l.x - x, l.z - z) };
+  });
+};
 
 /** o banco fica de costas para o lado de fora: a pessoa senta 30 cm à frente do centro, olhando para o meio */
 const vagaBanco = (l: Lugar): Vaga[] => {
@@ -39,6 +54,21 @@ export const TIPOS: Partial<Record<TipoLugar, TipoInteracao>> = {
     // no balcão, na frente do quiosque
     vagas: (l) => [{ x: l.x, z: l.z + 2.1, rumo: Math.PI }],
   },
+  mirante: {
+    verbo: 'Olhar a baía', raio: 1.8, anim: 'olhar', pessoas: true,
+    vagas: (l) => [{ x: l.x, z: l.z, rumo: l.rumo ?? 0 }],
+    cartao: () => ({ titulo: 'Baía de Guanabara', texto: 'Daqui saem as barcas para Niterói, do outro lado da baía. Antes das pontes e dos túneis, o barco era o jeito de atravessar.' }),
+  },
+  orelhao: {
+    verbo: 'Fazer uma ligação', raio: 1.4, anim: 'telefone', duracao: 6, capacidade: 1, pessoas: true,
+    falas: ['Alô, mãe? Tô na Praça XV, já já chego.', 'Oi! Me espera na estação das barcas?', 'Alô? Caiu... de novo.'],
+    vagas: emVolta(0.45),
+  },
+  banca: {
+    verbo: 'Ler as manchetes', raio: 1.8, anim: 'olhar', duracao: 5, pessoas: true,
+    falas: ['“Feira de antiguidades volta no sábado.”', '“Praça XV recebe mutirão de limpeza.”', '“Consulta pública vai ouvir quem usa a praça.”'],
+    vagas: emVolta(0.5),
+  },
 };
 
 export interface Interagivel { lugar: Lugar; tipo: TipoInteracao; vagas: Vaga[]; ocupante: number[] }
@@ -50,10 +80,18 @@ export class Interacoes {
   readonly itens: Interagivel[] = [];
   private porId = new Map<string, Interagivel>();
 
+  private tipos: Partial<Record<TipoLugar, TipoInteracao>>;
+
   constructor(lugares: Lugar[], tipos = TIPOS) {
+    this.tipos = tipos;
+    this.adicionar(lugares);
+  }
+
+  /** cadastra lugares (os de tipo sem interação são ignorados); serve para objetos que chegam com a arte */
+  adicionar(lugares: Lugar[]) {
     for (const l of lugares) {
-      const tipo = tipos[l.tipo];
-      if (!tipo) continue;
+      const tipo = this.tipos[l.tipo];
+      if (!tipo || this.porId.has(l.id)) continue;
       const vagas = tipo.vagas(l);
       const item = { lugar: l, tipo, vagas, ocupante: vagas.map(() => -1) };
       this.itens.push(item);
@@ -61,32 +99,47 @@ export class Interacoes {
     }
   }
 
+  /** tira do cadastro os lugares cujo id começa com `prefixo` (o bloco da arte saiu de perto) */
+  removerPrefixo(prefixo: string) {
+    for (let i = this.itens.length - 1; i >= 0; i--) {
+      if (!this.itens[i].lugar.id.startsWith(prefixo)) continue;
+      this.porId.delete(this.itens[i].lugar.id);
+      this.itens.splice(i, 1);
+    }
+  }
+
+  private cheio(it: Interagivel) {
+    const usando = it.ocupante.filter((o) => o !== -1).length;
+    return usando >= (it.tipo.capacidade ?? it.vagas.length);
+  }
+
   /** o item de um lugar (pelo id do lugar), se houver */
   item(id: string) { return this.porId.get(id); }
 
   /** a vaga livre mais perto de (x, z) dentro do raio do tipo */
-  perto(x: number, z: number): { item: Interagivel; vaga: number } | null {
+  perto(x: number, z: number, filtro?: (it: Interagivel) => boolean, raioExtra = 0): { item: Interagivel; vaga: number } | null {
     let melhor: { item: Interagivel; vaga: number } | null = null, dMin = Infinity;
     for (const item of this.itens) {
-      if (Math.abs(item.lugar.x - x) > 6 || Math.abs(item.lugar.z - z) > 6) continue;
+      if (Math.abs(item.lugar.x - x) > 6 + raioExtra || Math.abs(item.lugar.z - z) > 6 + raioExtra) continue;
+      if ((filtro && !filtro(item)) || this.cheio(item)) continue;
       item.vagas.forEach((v, i) => {
         if (item.ocupante[i] !== -1) return;
         const d = Math.hypot(v.x - x, v.z - z);
-        if (d < item.tipo.raio && d < dMin) { dMin = d; melhor = { item, vaga: i }; }
+        if (d < item.tipo.raio + raioExtra && d < dMin) { dMin = d; melhor = { item, vaga: i }; }
       });
     }
     return melhor;
   }
 
   /** tem alguma vaga livre neste lugar? */
-  livre(id: string) { const it = this.porId.get(id); return !!it && it.ocupante.some((o) => o === -1); }
+  livre(id: string) { const it = this.porId.get(id); return !!it && !this.cheio(it) && it.ocupante.some((o) => o === -1); }
 
   /** ocupa uma vaga (a primeira livre se não disser qual); devolve a vaga ou null */
   ocupar(id: string, quem: number, vaga?: number): Vaga | null {
     const it = this.porId.get(id);
     if (!it) return null;
     const i = vaga ?? it.ocupante.indexOf(-1);
-    if (i < 0 || it.ocupante[i] !== -1) return null;
+    if (i < 0 || it.ocupante[i] !== -1 || this.cheio(it)) return null;
     it.ocupante[i] = quem;
     return it.vagas[i];
   }

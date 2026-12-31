@@ -40,7 +40,7 @@ export interface Area {
   pontos: Ponto[];
 }
 
-export type TipoLugar = 'historico' | 'banco' | 'comida' | 'barca' | 'saida' | 'arvore' | 'poste' | 'passeio';
+export type TipoLugar = 'historico' | 'banco' | 'comida' | 'barca' | 'saida' | 'arvore' | 'poste' | 'passeio' | 'mirante' | 'orelhao' | 'banca';
 
 export interface Lugar {
   id: string;
@@ -48,6 +48,10 @@ export interface Lugar {
   nome?: string;
   x: number;
   z: number;
+  /** para onde a pessoa fica virada ao usar (mirante: para a água) */
+  rumo?: number;
+  /** meio tamanho do objeto (x, z), quando veio da arte 3D */
+  meio?: [number, number];
 }
 
 export interface Mapa {
