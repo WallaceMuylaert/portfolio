@@ -37,6 +37,8 @@ export class Multidao {
   private longe: InstancedMesh[][] = [];
   raioPerto: number;
   raioLonge = 240;
+  /** quantos estão desenhados perto (com esqueleto) e longe (instâncias), para o painel de depuração */
+  readonly contagem = { perto: 0, longe: 0 };
   private tmp = new Object3D();
   private cor = new Color();
 
@@ -133,6 +135,8 @@ export class Multidao {
       h.atualizar(dt);
     }
     void larguraTela;
+    this.contagem.perto = this.porEid.size;
+    this.contagem.longe = longe.length;
     this.desenharLonge(longe);
   }
 

@@ -383,7 +383,7 @@ async function iniciar() {
     }
     if (debug) {
       const info = renderer.info.render as { drawCalls?: number; calls?: number; triangles?: number };
-      $('debug').textContent = `${fps} fps · ${backend}${simd ? ' · SIMD' : ''}\npessoas ${populacao.vivos.length} (alvo ${populacao.alvo})\ncarros ${trafego.carros.length}\nsimulação ${tSim.toFixed(1)} ms\ndesenhos ${info.drawCalls ?? info.calls ?? '?'} · triângulos ${info.triangles ?? '?'}\nblocos ${blocos?.prontos() ?? 0} · hora ${hora.toFixed(2)}\nações ${resumoAcoes()}\njogador ${jogador.carro ? 'dirigindo' : 'a pé'} · multidão perto ${multidao.grupo.children.filter((c) => c.visible && c.type === 'Group').length}\n${jogador.x.toFixed(0)}, ${jogador.z.toFixed(0)}`;
+      $('debug').textContent = `${fps} fps · ${backend}${simd ? ' · SIMD' : ''}\npessoas ${populacao.vivos.length} (alvo ${populacao.alvo})\ncarros ${trafego.carros.length}\nsimulação ${tSim.toFixed(1)} ms\ndesenhos ${info.drawCalls ?? info.calls ?? '?'} · triângulos ${info.triangles ?? '?'}\nblocos ${blocos?.prontos() ?? 0} · hora ${hora.toFixed(2)}\nações ${resumoAcoes()}\njogador ${jogador.carro ? 'dirigindo' : 'a pé'} · multidão perto ${multidao.contagem.perto} · longe ${multidao.contagem.longe}\n${jogador.x.toFixed(0)}, ${jogador.z.toFixed(0)}`;
     }
     renderer.render(cena, camera.camera);
   };
