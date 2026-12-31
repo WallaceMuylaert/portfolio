@@ -1,0 +1,221 @@
+// Trânsito: carros com IA que seguem as faixas da rede viária usando a mesma física do carro
+// do jogador. O "motorista" é um controlador simples:
+// - direção por "pure pursuit": mira num ponto à frente na faixa e vira o volante para ele;
+// - velocidade: respeita o limite, freia antes das curvas, de carros e de pedestres à frente;
+// - cruzamentos: quem chega primeiro passa, os outros esperam;
+// - buzina quando alguém fica parado na frente, e dá ré quando fica preso.
+// Carros nascem e somem nas pontas do mapa, longe do jogador (como em jogos de mundo aberto).
+import type { World } from '@dimforge/rapier3d-compat';
+import type { Rapier } from '../motor/fisica.ts';
+import { FisicaCarro, MODELOS } from './fisicaCarro.ts';
+import { CORES_CARRO, VisualCarro } from './visualCarro.ts';
+import type { Faixa, Rede } from '../mundo/rede.ts';
+import { proximaFaixa } from '../mundo/rede.ts';
+import { pontoNaLinha } from '../mundo/geo.ts';
+import { aleatorio } from '../npc/mente.ts';
+import type { Eventos } from '../motor/eventos.ts';
+import type { Group } from 'three';
+
+export interface Carro {
+  id: number;
+  fisica: FisicaCarro;
+  visual: VisualCarro;
+  /** null = carro do jogador ou estacionado (sem motorista de IA) */
+  ia: Motorista | null;
+  estacionado: boolean;
+  freando: boolean;
+}
+
+interface Motorista {
+  faixa: Faixa;
+  proxima: Faixa | undefined;
+  s: number;
+  parado: number;
+  re: number;
+  buzinou: number;
+  esperandoNo: number;
+}
+
+const LARGURA_CORREDOR = 1.6;
+
+export class Trafego {
+  readonly carros: Carro[] = [];
+  private r = aleatorio(777);
+  private ocupacaoNo = new Map<number, { carro: number; t: number }>();
+  private seq = 0;
+  private R: Rapier;
+  private fisica: World;
+  private rede: Rede;
+  private cena: Group;
+  private eventos: Eventos;
+  quantidadeIa: number;
+
+  constructor(R: Rapier, fisica: World, rede: Rede, cena: Group, eventos: Eventos, quantidadeIa: number) {
+    this.R = R; this.fisica = fisica; this.rede = rede; this.cena = cena; this.eventos = eventos; this.quantidadeIa = quantidadeIa;
+  }
+
+  criar(x: number, z: number, angulo: number, ia: Motorista | null): Carro {
+    const modelo = MODELOS[Math.floor(this.r() * MODELOS.length)];
+    const taxi = modelo.nome === 'táxi';
+    const fisica = new FisicaCarro(this.R, this.fisica, modelo, x, z, angulo);
+    const visual = new VisualCarro(modelo, CORES_CARRO[Math.floor(this.r() * CORES_CARRO.length)], taxi);
+    this.cena.add(visual.raiz);
+    const c: Carro = { id: this.seq++, fisica, visual, ia, estacionado: !ia, freando: false };
+    this.carros.push(c);
+    return c;
+  }
+
+  estacionar(x: number, z: number, angulo: number) { return this.criar(x, z, angulo, null); }
+
+  /** cria um carro de IA no começo de uma faixa (de preferência longe do jogador) */
+  nascerIa(longeDe: { x: number; z: number }, qualquerLugar = false) {
+    const opcoes = qualquerLugar ? this.rede.faixas : this.rede.entradas;
+    for (let t = 0; t < 12; t++) {
+      const f = opcoes[Math.floor(this.r() * opcoes.length)];
+      if (!f) return;
+      const s = qualquerLugar ? this.r() * f.comprimento * 0.7 : 2;
+      const p = pontoNaLinha(f.pontos, s);
+      if (Math.hypot(p.x - longeDe.x, p.z - longeDe.z) < 35) continue;
+      if (this.carros.some((c) => { const q = c.fisica.corpo.translation(); return Math.hypot(q.x - p.x, q.z - p.z) < 9; })) continue;
+      this.criar(p.x, p.z, Math.atan2(p.dx, p.dz), { faixa: f, proxima: undefined, s, parado: 0, re: 0, buzinou: 0, esperandoNo: -1 });
+      return;
+    }
+  }
+
+  remover(c: Carro) {
+    c.fisica.remover(this.fisica);
+    this.cena.remove(c.visual.raiz);
+    this.carros.splice(this.carros.indexOf(c), 1);
+  }
+
+  /**
+   * dirige todos os carros de IA. `pedestres(x,z,raio)` diz se há gente em um ponto,
+   * `jogador` é a posição de quem joga (para nascer/sumir longe da vista).
+   */
+  passo(dt: number, pedestreNoCaminho: (x: number, z: number, raio: number) => boolean, jogador: { x: number; z: number }, carroDoJogador: Carro | null) {
+    const iaAtivos = this.carros.filter((c) => c.ia).length;
+    if (iaAtivos < this.quantidadeIa && this.r() < dt * 0.8) this.nascerIa(jogador);
+    for (const [no, o] of this.ocupacaoNo) if ((o.t -= dt) <= 0) this.ocupacaoNo.delete(no);
+
+    for (const c of this.carros.slice()) {
+      if (!c.ia) {
+        // carro sem motorista: freio puxado (a não ser o do jogador, que é controlado fora)
+        if (c !== carroDoJogador) { c.fisica.controlar(0, 0, 0.3, true, dt); c.freando = false; }
+        continue;
+      }
+      if (this.dirigir(c, c.ia, dt, pedestreNoCaminho, jogador, carroDoJogador) === 'sair') this.remover(c);
+    }
+  }
+
+  private dirigir(c: Carro, m: Motorista, dt: number, pedestre: (x: number, z: number, r: number) => boolean, jogador: { x: number; z: number }, carroDoJogador: Carro | null): 'ok' | 'sair' {
+    const f = c.fisica;
+    const p = f.corpo.translation();
+    const v = f.velocidade();
+    const rumo = f.rumo();
+    const fx = Math.sin(rumo), fz = Math.cos(rumo);
+
+    // avança o parâmetro s na faixa (projeção da posição na linha)
+    m.s = projetar(m.faixa.pontos, p.x, p.z, m.s);
+    if (m.s > m.faixa.comprimento - 1) {
+      m.proxima ??= proximaFaixa(this.rede, m.faixa, this.r());
+      if (!m.proxima) {
+        // chegou na ponta do mapa: some se o jogador não estiver vendo de perto
+        if (Math.hypot(p.x - jogador.x, p.z - jogador.z) > 30 || m.s > m.faixa.comprimento + 6) return 'sair';
+      } else if (m.s > m.faixa.comprimento + 2 || distLinha(m.proxima.pontos[0], p.x, p.z) < 4) {
+        m.faixa = m.proxima; m.proxima = undefined; m.s = projetar(m.faixa.pontos, p.x, p.z, 0);
+      }
+    }
+    if (f.capotado() || m.parado > 25) return Math.hypot(p.x - jogador.x, p.z - jogador.z) > 25 ? 'sair' : 'ok';
+
+    // ponto de mira à frente (pure pursuit), continuando na próxima faixa se precisar
+    const olhar = 4 + Math.abs(v) * 0.7;
+    let alvo = pontoNaLinha(m.faixa.pontos, m.s + olhar);
+    if (m.s + olhar > m.faixa.comprimento) {
+      m.proxima ??= proximaFaixa(this.rede, m.faixa, this.r());
+      if (m.proxima) alvo = pontoNaLinha(m.proxima.pontos, m.s + olhar - m.faixa.comprimento);
+    }
+    const ang = difAngulo(Math.atan2(alvo.x - p.x, alvo.z - p.z), rumo);
+    const direcao = Math.max(-1, Math.min(1, ang * 1.8));
+
+    // velocidade alvo: limite da via, menor antes de curva
+    let vAlvo = m.faixa.limite * 0.85;
+    const restante = m.faixa.comprimento - m.s;
+    if (m.proxima && restante < 22) {
+      const fim = pontoNaLinha(m.faixa.pontos, m.faixa.comprimento), ini = pontoNaLinha(m.proxima.pontos, 0);
+      const curva = Math.abs(difAngulo(Math.atan2(ini.dx, ini.dz), Math.atan2(fim.dx, fim.dz)));
+      if (curva > 0.4) vAlvo = Math.min(vAlvo, 3.5 + 6 * (1 - curva / Math.PI) + restante * 0.2);
+    }
+    // cruzamento: espera se outro carro já está atravessando
+    const noFim = this.rede.nos[m.faixa.para];
+    if (noFim.grau >= 3) {
+      const dNo = Math.hypot(noFim.x - p.x, noFim.z - p.z);
+      if (dNo < noFim.raio + 9) {
+        const o = this.ocupacaoNo.get(noFim.id);
+        if (!o || o.carro === c.id) this.ocupacaoNo.set(noFim.id, { carro: c.id, t: 2.5 });
+        else if (dNo > noFim.raio + 1) vAlvo = 0;
+      }
+    }
+    // obstáculos à frente: carros e pedestres no corredor
+    const freioDist = 3 + v * v / 8 + v * 0.5;
+    let bloqueioPessoa = false;
+    for (const o of this.carros) {
+      if (o === c) continue;
+      const q = o.fisica.corpo.translation();
+      const rx = q.x - p.x, rz = q.z - p.z;
+      const frente = rx * fx + rz * fz, lado = Math.abs(rx * fz - rz * fx);
+      if (frente > 0 && frente < freioDist + 5 && lado < LARGURA_CORREDOR + 0.6) vAlvo = Math.min(vAlvo, Math.max(0, (frente - 5) * 0.6) + (o === carroDoJogador ? 0 : o.fisica.velocidade() * 0.8));
+    }
+    for (let d = 2.5; d < freioDist + 3; d += 2) {
+      if (pedestre(p.x + fx * d, p.z + fz * d, LARGURA_CORREDOR)) { vAlvo = Math.min(vAlvo, Math.max(0, d - 4) * 0.5); bloqueioPessoa = true; break; }
+    }
+
+    // ré quando fica preso
+    if (m.re > 0) {
+      m.re -= dt;
+      f.controlar(-0.6, -direcao, 0, false, dt);
+      c.freando = false;
+      return 'ok';
+    }
+    if (Math.abs(v) < 0.4 && vAlvo > 2) { m.parado += dt; if (m.parado > 4 && m.parado < 4.1) m.re = 1.6; }
+    else if (Math.abs(v) > 1) m.parado = 0;
+
+    // buzina para quem fica na frente
+    m.buzinou -= dt;
+    if (bloqueioPessoa && Math.abs(v) < 1 && m.buzinou <= 0 && this.r() < dt * 0.6) {
+      m.buzinou = 6;
+      this.eventos.emitir('buzina', p.x, p.z, 0.35, 18, -1);
+    }
+
+    const erro = vAlvo - v;
+    const acel = erro > 0 ? Math.min(1, erro * 0.35) : 0;
+    const freio = erro < -0.5 ? Math.min(1, -erro * 0.25) : vAlvo === 0 && v < 0.5 ? 0.6 : 0;
+    f.controlar(acel, direcao, freio, false, dt);
+    c.freando = freio > 0.1;
+    return 'ok';
+  }
+}
+
+/** acha o parâmetro s (distância ao longo da linha) do ponto mais perto, procurando perto do s anterior */
+export function projetar(p: [number, number][], x: number, z: number, sAntes: number): number {
+  let melhor = sAntes, dm = Infinity, s = 0;
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1], b = p[i];
+    const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+    let t = ((x - a[0]) * dx + (z - a[1]) * dz) / (l * l);
+    const fora = t > 1 ? (t - 1) * l : t < 0 ? -t * l : 0;
+    t = Math.max(0, Math.min(1, t));
+    const d = Math.hypot(x - (a[0] + dx * t), z - (a[1] + dz * t));
+    if (d < dm) { dm = d; melhor = s + t * l + (i === p.length - 1 && fora > 0 ? fora : 0); }
+    s += l;
+  }
+  return melhor;
+}
+
+const distLinha = (a: [number, number], x: number, z: number) => Math.hypot(a[0] - x, a[1] - z);
+
+export function difAngulo(a: number, b: number) {
+  let d = a - b;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}

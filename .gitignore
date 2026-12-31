@@ -141,3 +141,6 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+# Praça Viva: mapa e blocos gerados no build (scripts/preparar-mapa.mjs)
+praca-xv/gerado/

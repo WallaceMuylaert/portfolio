@@ -20,6 +20,12 @@
   [headers.values]
     Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
 
+# blocos 3D da Praça Viva: guarda uma semana no aparelho e confere com o site depois
+[[headers]]
+  for = "/praca-xv/cenario/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800, stale-while-revalidate=2592000"
+
 # Redirect API calls to Netlify Functions (deve vir ANTES do catch-all)
 [[redirects]]
   from = "/api/*"
@@ -30,6 +36,12 @@
 [[redirects]]
   from = "/tributo"
   to = "/tributo/"
+  status = 301
+
+# Praça Viva (jogo de mundo aberto na Praça XV) fica em /praca-xv/
+[[redirects]]
+  from = "/praca-xv"
+  to = "/praca-xv/"
   status = 301
 
 # Trilha (app de estudos com conta) fica em /trilha/

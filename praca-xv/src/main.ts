@@ -1,0 +1,420 @@
+// Praça Viva: ponto de entrada. Junta renderização (Three.js WebGPU), física (Rapier),
+// população (ECS + IA de utilidade), trânsito, jogador, câmera, som e interface.
+//
+// O laço do jogo usa passo fixo para a física e a simulação (60 por segundo, sempre igual,
+// independente da tela) e desenha na taxa que o aparelho conseguir.
+import {
+  Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshStandardMaterial, PCFSoftShadowMap, Scene, Vector3, WebGPURenderer,
+} from 'three/webgpu';
+import { carregarRapier } from './motor/fisica.ts';
+import { Entrada } from './motor/entrada.ts';
+import { CameraSeguir } from './motor/camera.ts';
+import { Eventos } from './motor/eventos.ts';
+import { Audio } from './motor/audio.ts';
+import { construirMundo } from './mundo/construir.ts';
+import { ESBOCO } from './mundo/esboco.ts';
+import type { Mapa } from './mundo/tipos.ts';
+import { Blocos } from './mundo/blocos.ts';
+import { criarBaseHumana } from './humanos/humanoide.ts';
+import { Multidao, type PessoaVisivel } from './humanos/multidao.ts';
+import { Populacao, Posicao, Visual, type CarroVisto, type Contexto } from './npc/populacao.ts';
+import { Trafego, type Carro } from './veiculos/trafego.ts';
+import { pontoNaLinha, deslocar } from './mundo/geo.ts';
+import { Jogador } from './jogador/jogador.ts';
+import { HISTORIA, anotar, caderno } from './educativo/lugares.ts';
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const params = new URLSearchParams(location.search);
+const MOVEL = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 600;
+const PASSO = 1 / 60;
+
+function etapa(texto: string, fracao: number) {
+  $('etapa').textContent = texto;
+  ($('barra').firstElementChild as HTMLElement).style.width = `${Math.round(fracao * 100)}%`;
+}
+
+async function carregarMapa(): Promise<Mapa> {
+  if (params.has('esboco')) return ESBOCO;
+  try {
+    const r = await fetch(`${import.meta.env.BASE_URL}mapa-jogo.json`);
+    if (r.ok && r.headers.get('content-type')?.includes('json')) return (await r.json()) as Mapa;
+  } catch { /* sem mapa gerado: usa o provisório */ }
+  return ESBOCO;
+}
+
+async function iniciar() {
+  if (MOVEL) document.body.classList.add('toque');
+  etapa('Preparando a física…', 0.05);
+  const [{ R, simd }, mapa] = await Promise.all([carregarRapier(params.has('semsimd')), carregarMapa()]);
+
+  etapa('Ligando a placa de vídeo…', 0.15);
+  const tela = $<HTMLCanvasElement>('tela');
+  const renderer = new WebGPURenderer({ canvas: tela, antialias: !MOVEL, forceWebGL: params.has('webgl'), powerPreference: 'high-performance' });
+  await renderer.init();
+  const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL 2';
+  renderer.setPixelRatio(Math.min(devicePixelRatio, MOVEL ? 1.25 : 1.75));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFSoftShadowMap;
+
+  const cena = new Scene();
+  const ceu = new Color('#a9cbe3');
+  cena.background = ceu;
+  cena.fog = new Fog(ceu, 120, MOVEL ? 330 : 520);
+  const hemi = new HemisphereLight('#dfeefa', '#6b6156', 1.4);
+  const sol = new DirectionalLight('#fff3df', 2.6);
+  sol.castShadow = true;
+  const tamSombra = MOVEL ? 1024 : 2048;
+  sol.shadow.mapSize.set(tamSombra, tamSombra);
+  const area = MOVEL ? 45 : 70;
+  Object.assign(sol.shadow.camera, { left: -area, right: area, top: area, bottom: -area, near: 1, far: 400 });
+  sol.shadow.bias = -0.0004;
+  sol.shadow.normalBias = 0.04;
+  cena.add(hemi, sol, sol.target);
+
+  etapa('Montando a Praça XV…', 0.25);
+  const fisica = new R.World({ x: 0, y: -9.81, z: 0 });
+  fisica.timestep = PASSO;
+  const comArte = !!mapa.blocos;
+  const mundo = construirMundo(mapa, R, fisica, comArte);
+  cena.add(mundo.grupo);
+  const blocos = mapa.blocos ? new Blocos(mapa.blocos.lista, mapa.blocos.tamanho, `${import.meta.env.BASE_URL}${mapa.blocos.pasta}`, MOVEL ? 340 : 460) : null;
+  if (blocos) { blocos.sombras = !MOVEL; cena.add(blocos.grupo); }
+
+  etapa('Criando as pessoas…', 0.35);
+  const base = criarBaseHumana();
+  const eventos = new Eventos();
+  const audio = new Audio();
+  const populacao = new Populacao(mundo.grade, mundo.destinos, eventos, MOVEL ? 90 : 170);
+  const multidao = new Multidao(base, MOVEL ? 14 : 32, 400, MOVEL ? 32 : 48);
+  cena.add(multidao.grupo);
+  const trafegoGrupo = mundo.grupo;
+  const trafego = new Trafego(R, fisica, mundo.rede, trafegoGrupo, eventos, MOVEL ? 7 : 12);
+
+  // ponto de partida: no meio da praça (ou do mapa)
+  const inicio = mapa.lugares.find((l) => l.nome === 'Chafariz do Mestre Valentim') ?? mapa.lugares.find((l) => l.tipo === 'historico');
+  const c0 = mundo.grade.maisProximaAndavel((inicio?.x ?? 0) - 12, (inicio?.z ?? 0) + 6, 60);
+  const [jx, jz] = mundo.grade.centro(c0);
+  const jogador = new Jogador(R, fisica, base, jx, jz);
+  cena.add(jogador.humano.raiz);
+
+  // três carros estacionados perto do começo, para o jogador usar
+  const faixasPerto = mundo.rede.faixas
+    .map((f) => ({ f, p: pontoNaLinha(f.pontos, f.comprimento / 2) }))
+    .filter(({ f }) => f.comprimento > 30)
+    .sort((a, b) => Math.hypot(a.p.x - jx, a.p.z - jz) - Math.hypot(b.p.x - jx, b.p.z - jz));
+  const usados = new Set<number>();
+  for (const { f } of faixasPerto) {
+    if (usados.size >= 3 || usados.has(f.trecho)) continue;
+    usados.add(f.trecho);
+    const lado = deslocar(f.pontos, 1.1);
+    const p = pontoNaLinha(lado, f.comprimento * 0.35);
+    trafego.estacionar(p.x, p.z, Math.atan2(p.dx, p.dz));
+  }
+  for (let i = 0; i < (MOVEL ? 5 : 9); i++) trafego.nascerIa({ x: jx, z: jz }, true);
+
+  const camera = new CameraSeguir(R, fisica, innerWidth / innerHeight);
+  camera.yaw = Math.atan2(jx - (inicio?.x ?? 0), jz - (inicio?.z ?? 0));
+  const entrada = new Entrada(tela);
+  entrada.aoInteragir = () => audio.iniciar();
+  document.querySelectorAll<HTMLButtonElement>('#botoes button').forEach((b) => entrada.botao(b, b.dataset.acao!));
+
+  // campos de navegação e primeiros blocos 3D antes de mostrar o jogo
+  etapa('Calculando os caminhos das pessoas…', 0.45);
+  for (let i = 0; i < 6 && populacao.prepararCampos(); i++) await new Promise((r) => setTimeout(r, 0));
+  if (blocos) {
+    etapa('Carregando a cidade…', 0.55);
+    blocos.atualizar(jx, jz);
+    const precisa = Math.min(blocos.necessarios(jx, jz), MOVEL ? 6 : 9);
+    await new Promise<void>((pronto) => {
+      const t0 = performance.now();
+      const ver = () => {
+        const p = blocos.prontos();
+        etapa(`Carregando a cidade… ${p} de ${precisa} blocos`, 0.55 + 0.4 * Math.min(1, p / precisa));
+        if (p >= precisa || performance.now() - t0 > 25000) pronto(); else { blocos.atualizar(jx, jz); setTimeout(ver, 120); }
+      };
+      ver();
+    });
+  }
+  const hora0 = params.has('hora') ? +params.get('hora')! : 10;
+  let hora = hora0;
+  const ctx: Contexto = { hora, jogador: { x: jx, z: jz, vx: 0, vz: 0, aPe: true }, carros: [] };
+  populacao.povoar(MOVEL ? 55 : 110, ctx);
+  etapa('Pronto!', 1);
+
+  // ---------- interface ----------
+  const toque = entrada.toque;
+  $('lista-ajuda').innerHTML = toque
+    ? '<li>Arraste do lado esquerdo para andar ou dirigir</li><li>Arraste do lado direito para olhar</li><li><b>Entrar</b> perto de um carro livre para dirigir</li><li><b>Correr</b> e <b>Pular</b> (no carro, <b>Pular</b> é o freio de mão)</li><li>Chegue perto dos lugares históricos para completar o caderno</li>'
+    : '<li><kbd>W A S D</kbd> ou setas: andar e dirigir</li><li>Mouse: olhar (clique na tela para travar o cursor)</li><li><kbd>Shift</kbd> correr, <kbd>Espaço</kbd> pular ou freio de mão</li><li><kbd>E</kbd> entrar e sair do carro, <kbd>H</kbd> buzina, <kbd>R</kbd> desvirar o carro</li><li>Chegue perto dos lugares históricos para completar o caderno</li>';
+  const mostrarAjuda = (v: boolean) => ($('ajuda').style.display = v ? 'grid' : 'none');
+  $('jogar').onclick = () => { audio.iniciar(); mostrarAjuda(false); };
+  $('b-ajuda').onclick = () => mostrarAjuda(true);
+  $('b-som').onclick = () => { audio.iniciar(); $('b-som').style.opacity = audio.alternar() ? '1' : '0.45'; };
+  const historicos = mapa.lugares.filter((l) => l.tipo === 'historico' || l.tipo === 'barca');
+  const totalCaderno = historicos.filter((l) => HISTORIA[l.nome ?? '']).length;
+  const atualizarCaderno = () => ($('b-caderno').textContent = `${[...caderno()].filter((n) => historicos.some((h) => h.nome === n)).length}/${totalCaderno}`);
+  atualizarCaderno();
+  $('creditos').innerHTML = mapa.fonte === 'osm'
+    ? 'Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores do OpenStreetMap</a> (ODbL)'
+    : 'Mapa provisório';
+  const debug = params.has('debug');
+  if (debug) $('debug').style.display = 'block';
+
+  let cartaoAte = 0, ultimoLugar = '';
+  const mostrarCartao = (nome: string) => {
+    const h = HISTORIA[nome];
+    if (!h) return;
+    const novo = anotar(nome);
+    const c = $('cartao');
+    c.querySelector('h3')!.textContent = h.titulo;
+    c.querySelector('p')!.textContent = h.texto;
+    c.querySelector('small')!.textContent = novo ? 'Anotado no seu caderno de história.' : 'Já está no seu caderno.';
+    c.style.display = 'block';
+    cartaoAte = performance.now() + 11000;
+    atualizarCaderno();
+  };
+
+  // balões de fala sobre as cabeças
+  const falas: { eid: number; el: HTMLDivElement; ate: number }[] = [];
+  populacao.falar = (eid, texto) => {
+    if (falas.length > 6) return;
+    const d = Math.hypot(Posicao.x[eid] - jogador.x, Posicao.z[eid] - jogador.z);
+    if (d > 30) return;
+    const el = document.createElement('div');
+    el.className = 'fala';
+    el.textContent = texto;
+    $('falas').appendChild(el);
+    falas.push({ eid, el, ate: performance.now() + 2600 });
+  };
+
+  eventos.ouvir((e) => {
+    const d = Math.hypot(e.x - jogador.x, e.z - jogador.z);
+    const vol = Math.max(0, 1 - d / 120);
+    if (e.tipo === 'buzina' && vol > 0) audio.buzina(vol);
+    if ((e.tipo === 'batida' || e.tipo === 'atropelamento') && vol > 0) audio.batida(e.forca * vol);
+  });
+
+  // ---------- colisões: carros entre si e carros com pessoas ----------
+  const fila = new R.EventQueue(true);
+  const carroPorColisor = new Map<number, Carro>();
+  const vizinhosTmp: number[] = [];
+
+  const passoFisica = (dt: number) => {
+    for (const c of trafego.carros) {
+      c.fisica.passo(dt);
+      carroPorColisor.set(c.fisica.colisor.handle, c);
+    }
+    fisica.step(fila);
+    fila.drainContactForceEvents((ev) => {
+      const a = carroPorColisor.get(ev.collider1()), b = carroPorColisor.get(ev.collider2());
+      const f = ev.totalForceMagnitude();
+      for (const c of [a, b]) {
+        if (!c) continue;
+        const forca = Math.min(1, f / (c.fisica.modelo.massa * 90));
+        if (forca < 0.08) continue;
+        c.fisica.dano = Math.min(1, c.fisica.dano + forca * 0.18);
+        c.visual.danificar(c.fisica.dano);
+        const p = c.fisica.corpo.translation();
+        if (c === a || !a) eventos.emitir('batida', p.x, p.z, forca, 45, -1);
+        if (c.ia && forca > 0.3) c.ia.parado = Math.max(c.ia.parado, 0);
+      }
+    });
+    // atropelamentos: cada carro rápido olha quem está no seu retângulo
+    for (const c of trafego.carros) {
+      const v = c.fisica.corpo.linvel();
+      const vel = Math.hypot(v.x, v.z);
+      if (vel < 1.6) continue;
+      const p = c.fisica.corpo.translation(), rumo = c.fisica.rumo();
+      const [mx, , mz] = c.fisica.modelo.meio;
+      const fx = Math.sin(rumo), fz = Math.cos(rumo);
+      vizinhosTmp.length = 0;
+      populacao.hash.vizinhos(p.x, p.z, mz + 1.2, (eid) => vizinhosTmp.push(eid));
+      for (const eid of vizinhosTmp) {
+        const rx = Posicao.x[eid] - p.x, rz = Posicao.z[eid] - p.z;
+        const frente = rx * fx + rz * fz, lado = rx * fz - rz * fx;
+        if (Math.abs(frente) < mz + 0.35 && Math.abs(lado) < mx + 0.3) {
+          populacao.atropelar(eid, v.x, v.z);
+          eventos.emitir('atropelamento', Posicao.x[eid], Posicao.z[eid], Math.min(1, vel / 9), 40, eid);
+          // o impacto freia um pouco o carro
+          c.fisica.corpo.applyImpulse({ x: -v.x * 35, y: 0, z: -v.z * 35 }, true);
+        }
+      }
+    }
+  };
+
+  const pedestreNoCaminho = (x: number, z: number, raio: number) => {
+    let achou = false;
+    populacao.hash.vizinhos(x, z, raio, () => { achou = true; });
+    if (!achou && !jogador.carro && Math.hypot(jogador.x - x, jogador.z - z) < raio) achou = true;
+    return achou;
+  };
+
+  // ---------- laço ----------
+  let acumulado = 0, ultimo = performance.now(), fps = 60, quadros = 0, relogioFps = 0, tempoSim = 0;
+  const pessoas: PessoaVisivel[] = [];
+  const cabeca = new Vector3();
+  const carrosVistos: CarroVisto[] = [];
+  let aviso = '';
+
+  const quadro = () => {
+    const agora = performance.now();
+    const dtReal = Math.min(0.1, (agora - ultimo) / 1000);
+    ultimo = agora;
+    quadros++; relogioFps += dtReal;
+    if (relogioFps > 0.5) { fps = Math.round(quadros / relogioFps); quadros = 0; relogioFps = 0; }
+
+    const e = entrada.ler();
+    const t0 = performance.now();
+    // ações de um toque
+    if (e.usar) {
+      if (jogador.carro) { if (Math.abs(jogador.carro.fisica.velocidade()) < 4) jogador.sair(); }
+      else {
+        const perto = trafego.carros
+          .map((c) => ({ c, d: Math.hypot(c.fisica.corpo.translation().x - jogador.x, c.fisica.corpo.translation().z - jogador.z) }))
+          .filter(({ c, d }) => d < 3.6 && !c.ia)
+          .sort((a, b) => a.d - b.d)[0];
+        if (perto) jogador.entrar(perto.c);
+      }
+    }
+    if (e.buzina) { const p = jogador; eventos.emitir('buzina', p.x, p.z, jogador.carro ? 0.45 : 0.2, 22, -1); if (!jogador.carro) audio.buzina(0.5); }
+    if (e.desvirar && jogador.carro) jogador.carro.fisica.desvirar();
+
+    acumulado += dtReal;
+    let passos = 0;
+    while (acumulado >= PASSO && passos < 4) {
+      if (jogador.carro) jogador.dirigir(PASSO, e);
+      else jogador.andar(PASSO, e, camera.frente());
+      passoFisica(PASSO);
+      acumulado -= PASSO;
+      passos++;
+    }
+    if (passos === 4) acumulado = 0;
+
+    // simulação de pessoas e trânsito (30 vezes por segundo basta)
+    tempoSim += dtReal;
+    if (tempoSim >= 1 / 30) {
+      const dt = Math.min(0.1, tempoSim);
+      tempoSim = 0;
+      hora = (hora + dt / 60) % 24; // 1 minuto do jogo por segundo
+      carrosVistos.length = 0;
+      for (const c of trafego.carros) {
+        const p = c.fisica.corpo.translation(), v = c.fisica.corpo.linvel();
+        carrosVistos.push({ x: p.x, z: p.z, vx: v.x, vz: v.z, rumo: c.fisica.rumo(), meioX: c.fisica.modelo.meio[0], meioZ: c.fisica.modelo.meio[2], id: c.id });
+      }
+      ctx.hora = hora;
+      ctx.carros = carrosVistos;
+      ctx.jogador.x = jogador.x; ctx.jogador.z = jogador.z; ctx.jogador.vx = jogador.vx; ctx.jogador.vz = jogador.vz; ctx.jogador.aPe = !jogador.carro;
+      populacao.passo(dt, ctx);
+      eventos.passo(dt);
+      trafego.passo(dt, pedestreNoCaminho, jogador, jogador.carro);
+      populacao.prepararCampos();
+      blocos?.atualizar(jogador.x, jogador.z);
+    }
+    const tSim = performance.now() - t0;
+
+    // visual dos carros
+    for (const c of trafego.carros) {
+      const p = c.fisica.corpo.translation(), q = c.fisica.corpo.rotation();
+      c.visual.raiz.position.set(p.x, p.y, p.z);
+      c.visual.raiz.quaternion.set(q.x, q.y, q.z, q.w);
+      const veic = c.fisica.veiculo, raio = c.fisica.modelo.rodaRaio;
+      c.visual.atualizar(dtReal, c.fisica.velocidade(), c.fisica.esterco, raio, (i) => {
+        const con = veic.wheelChassisConnectionPointCs(i)!;
+        const susp = veic.wheelSuspensionLength(i) ?? 0.2;
+        return [con.x, con.y - susp, con.z];
+      }, c.freando);
+    }
+
+    // pessoas visíveis
+    pessoas.length = 0;
+    for (const eid of populacao.vivos) {
+      pessoas.push({ eid, x: Posicao.x[eid], z: Posicao.z[eid], y: Visual.y[eid], rumo: Posicao.rumo[eid], anim: Visual.anim[eid], ritmo: Visual.ritmo[eid], inclinacao: Visual.inclinacao[eid], aparencia: populacao.aparencias[eid] });
+    }
+    multidao.atualizar(dtReal, pessoas, camera.camera, innerWidth);
+
+    // câmera e sol (a sombra acompanha o jogador)
+    const vCarro = jogador.carro ? jogador.carro.fisica.velocidade() : 0;
+    camera.atualizar(dtReal, jogador.x, jogador.carro ? jogador.y - 0.4 : jogador.y, jogador.z, jogador.rumo, e.olharX, e.olharY, !!jogador.carro, vCarro);
+    entrada.consumirOlhar();
+    atualizarCeu(hora);
+    sol.target.position.set(jogador.x, 0, jogador.z);
+
+    // interface
+    const hh = Math.floor(hora), mm = Math.floor((hora % 1) * 60);
+    ($('relogio').firstElementChild as HTMLElement).textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    const velo = $('velocimetro');
+    velo.style.display = jogador.carro ? 'block' : 'none';
+    if (jogador.carro) (velo.firstElementChild as HTMLElement).textContent = String(Math.round(Math.abs(vCarro) * 3.6));
+    audio.motorCarro(!!jogador.carro, vCarro, e.my > 0.1);
+    // aviso de ação
+    let novoAviso = '';
+    if (jogador.carro) novoAviso = jogador.carro.fisica.capotado() ? (toque ? 'Carro virado' : 'R para desvirar') : '';
+    else if (trafego.carros.some((c) => !c.ia && Math.hypot(c.fisica.corpo.translation().x - jogador.x, c.fisica.corpo.translation().z - jogador.z) < 3.6)) novoAviso = toque ? 'Toque em Entrar para dirigir' : 'E para dirigir';
+    if (novoAviso !== aviso) { aviso = novoAviso; $('aviso').textContent = aviso; $('aviso').style.display = aviso ? 'block' : 'none'; }
+    const botaoUsar = document.querySelector<HTMLButtonElement>('#botoes [data-acao="usar"]')!;
+    botaoUsar.textContent = jogador.carro ? 'Sair' : 'Entrar';
+    document.querySelector<HTMLButtonElement>('#botoes [data-acao="pular"]')!.textContent = jogador.carro ? 'Freio' : 'Pular';
+    // lugar histórico perto
+    let lugar = '';
+    for (const l of historicos) if (Math.hypot(l.x - jogador.x, l.z - jogador.z) < 14) { lugar = l.nome ?? ''; break; }
+    if (lugar && lugar !== ultimoLugar) mostrarCartao(lugar);
+    if (lugar) ultimoLugar = lugar; else if (performance.now() > cartaoAte) ultimoLugar = '';
+    $('local').textContent = lugar || (jogador.carro ? 'Centro do Rio' : 'Praça XV');
+    if (cartaoAte && performance.now() > cartaoAte) { $('cartao').style.display = 'none'; cartaoAte = 0; }
+    // falas
+    for (let i = falas.length - 1; i >= 0; i--) {
+      const f = falas[i];
+      if (performance.now() > f.ate || !multidao.cabeca(f.eid, cabeca)) { f.el.remove(); falas.splice(i, 1); continue; }
+      cabeca.project(camera.camera);
+      if (cabeca.z > 1) { f.el.style.display = 'none'; continue; }
+      f.el.style.display = 'block';
+      f.el.style.left = `${((cabeca.x + 1) / 2) * innerWidth}px`;
+      f.el.style.top = `${((1 - cabeca.y) / 2) * innerHeight}px`;
+    }
+    if (debug) {
+      const info = renderer.info.render as { drawCalls?: number; calls?: number; triangles?: number };
+      $('debug').textContent = `${fps} fps · ${backend}${simd ? ' · SIMD' : ''}\npessoas ${populacao.vivos.length} (alvo ${populacao.alvo})\ncarros ${trafego.carros.length}\nsimulação ${tSim.toFixed(1)} ms\ndesenhos ${info.drawCalls ?? info.calls ?? '?'} · triângulos ${info.triangles ?? '?'}\nblocos ${blocos?.prontos() ?? 0}\n${jogador.x.toFixed(0)}, ${jogador.z.toFixed(0)}`;
+    }
+    renderer.render(cena, camera.camera);
+  };
+
+  // dia e noite: sol gira, céu e luzes mudam, postes acendem
+  const corDia = new Color('#a9cbe3'), corTarde = new Color('#f0b98a'), corNoite = new Color('#0d1626');
+  const atualizarCeu = (h: number) => {
+    const ang = ((h - 6) / 12) * Math.PI; // 6h nasce, 18h se põe
+    const alto = Math.sin(ang);
+    sol.position.set(jogador.x + Math.cos(ang) * 120, Math.max(8, alto * 160), jogador.z + 60);
+    const dia = Math.max(0, Math.min(1, alto * 3 + 0.2));
+    sol.intensity = 2.8 * dia;
+    hemi.intensity = 0.35 + 1.1 * dia;
+    const tarde = Math.max(0, 1 - Math.abs(alto) * 4) * (alto > -0.15 ? 1 : 0);
+    ceu.copy(corNoite).lerp(corDia, dia).lerp(corTarde, tarde * 0.5);
+    (cena.fog as Fog).color.copy(ceu);
+    const noite = dia < 0.35;
+    const intensidade = noite ? 2.2 : 0;
+    mundo.luzPostes.emissiveIntensity = intensidade;
+    for (const m of blocos?.materiais.luzes ?? []) m.emissiveIntensity = noite ? 2.5 : 0.2;
+  };
+
+  addEventListener('resize', () => {
+    renderer.setSize(innerWidth, innerHeight);
+    camera.camera.aspect = innerWidth / innerHeight;
+    camera.camera.updateProjectionMatrix();
+  });
+
+  $('carregando').style.opacity = '0';
+  setTimeout(() => ($('carregando').style.display = 'none'), 500);
+  if (!localStorage.getItem('praca-viva:viu-ajuda')) { mostrarAjuda(true); localStorage.setItem('praca-viva:viu-ajuda', '1'); }
+  renderer.setAnimationLoop(quadro);
+  // deixa o objeto do jogo acessível para depurar no console (?debug)
+  if (debug) Object.assign(window, { jogo: { cena, fisica, populacao, trafego, jogador, renderer } });
+  void Mesh; void MeshStandardMaterial;
+}
+
+iniciar().catch((err: unknown) => {
+  console.error(err);
+  $('carregando').style.display = 'none';
+  $('erro').style.display = 'grid';
+  $('erro-texto').textContent = 'Seu navegador não conseguiu iniciar os gráficos 3D. Tente atualizar o navegador ou abrir em outro aparelho.';
+});
