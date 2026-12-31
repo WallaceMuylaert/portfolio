@@ -95,7 +95,7 @@ const meta = {
   subj: base.materias,
   top: [...base.capitulos.map((c) => { const i = indice.capitulos[c.id] || {}, d = doDrive(c.id, i.h, i.mais); return { ...c, ...d, q: q[c.id].length + d.qb }; }), ...extras],
   trail: base.etapas.map((t, i) => ({ t, sim: { 4: 's1', 8: 's2', 12: 's3' }[i] || null })),
-  did: base.resumos, video: base.videos, vid: base.videosPorMateria, sims: [...sims, ...simsDrive], curta, q,
+  nov: (indice.novidades || []).slice(0, 5).map((n) => ({ ...n, itens: n.itens.filter((x) => extras.some((e) => e.id === x.id) || ids.has(x.id)) })), did: base.resumos, video: base.videos, vid: base.videosPorMateria, sims: [...sims, ...simsDrive], curta, q,
 };
 
 fs.rmSync(destino, { recursive: true, force: true });

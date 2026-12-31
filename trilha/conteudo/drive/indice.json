@@ -1887,5 +1887,18 @@
    "t": "IDECAN, 120 questões",
    "k": "mc"
   }
+ ],
+ "novidades": [
+  {
+   "d": "2026-12-31",
+   "t": "Chegou o material completo do Drive: a aula inteira e 50 questões em cada capítulo, e 10 simulados das bancas.",
+   "itens": [
+    {
+     "id": "por11",
+     "s": "por",
+     "t": "Crase"
+    }
+   ]
+  }
  ]
 }
