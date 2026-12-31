@@ -416,5 +416,6 @@ iniciar().catch((err: unknown) => {
   console.error(err);
   $('carregando').style.display = 'none';
   $('erro').style.display = 'grid';
-  $('erro-texto').textContent = 'Seu navegador não conseguiu iniciar os gráficos 3D. Tente atualizar o navegador ou abrir em outro aparelho.';
+  $('erro-texto').textContent = 'Seu navegador não conseguiu iniciar os gráficos 3D. Tente atualizar o navegador ou abrir em outro aparelho.'
+    + (params.has('debug') ? ` (${err instanceof Error ? `${err.message} | ${err.stack?.split('\n').slice(0, 4).join(' | ')}` : String(err)})` : '');
 });
