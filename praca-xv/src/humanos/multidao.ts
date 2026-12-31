@@ -8,7 +8,7 @@ import {
 } from 'three';
 import type { World } from '@dimforge/rapier3d-compat';
 import type { Rapier } from '../motor/fisica.ts';
-import { Boneco } from './boneco.ts';
+import { Boneco, OSSOS_QUE_ANDAM, restaurarBase } from './boneco.ts';
 import type { Corpo, FabricaCorpos } from './corpos.ts';
 import { REGIAO } from './corpo.ts';
 import { PELES, TOPOS, BAIXOS, type Aparencia } from './aparencia.ts';
@@ -195,6 +195,7 @@ export class Multidao {
         this.misturar(caido, Math.min(1, caido.levantando / MISTURA));
         const fim = caido.levantando > LEVANTAR;
         if (!fim) { const r = h.raiz; this.posicoes.set(eid, { x: r.position.x, z: r.position.z, rumo: r.rotation.y }); continue; }
+        restaurarBase(caido.ossos);
         this.caidos.delete(eid);
       }
       h.andarA(p.ritmo);
@@ -244,7 +245,7 @@ export class Multidao {
 
   /** do corpo mole para a animação: cada osso sai da pose em que o corpo parou (k = 0) até a animação (k = 1) */
   private misturar(c: Caido, k: number) {
-    if (k >= 1) return;
+    if (k >= 1) { restaurarBase(c.ossos); return; }
     const inv = new Matrix4(), local = new Matrix4(), pos = new Vector3(), rot = new Quaternion(), esc = new Vector3();
     c.ossos.forEach((b, i) => {
       const pai = b.parent!;
@@ -252,7 +253,8 @@ export class Multidao {
       local.copy(inv.copy(pai.matrixWorld).invert()).multiply(c.pose[i]);
       local.decompose(pos, rot, esc);
       b.quaternion.slerpQuaternions(rot, b.quaternion.clone(), k);
-      b.position.lerpVectors(pos, b.position.clone(), k);
+      // posição: só raiz e quadril andam; os outros ossos voltam ao lugar de repouso
+      if (OSSOS_QUE_ANDAM.has(b.name)) b.position.lerpVectors(pos, b.position.clone(), k);
       b.updateMatrixWorld(true);
     });
   }

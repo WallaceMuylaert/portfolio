@@ -3,7 +3,7 @@
 // a carroceria balança nas curvas e freadas; moto e bicicleta inclinam para dentro da curva.
 import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, Object3D, TorusGeometry, type BufferGeometry, type Material } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { ModeloCarro } from './fisicaCarro.ts';
+import { centroRodaParada, type ModeloCarro } from './fisicaCarro.ts';
 
 const vidro = new MeshStandardMaterial({ color: '#1c2a33', roughness: 0.1, metalness: 0.4 });
 const pneu = new MeshStandardMaterial({ color: '#151515', roughness: 0.9 });
@@ -33,6 +33,7 @@ export class VisualCarro {
   private pintura: MeshStandardMaterial;
   private giro = 0;
   private duasRodas: boolean;
+  private foraDaLataria = 0;
 
   constructor(m: ModeloCarro, cor: string) {
     this.duasRodas = !!m.duasRodas;
@@ -54,6 +55,8 @@ export class VisualCarro {
     }
     // rodas
     const largura = m.estilo === 'bike' ? 0.05 : m.estilo === 'moto' ? 0.14 : m.estilo === 'onibus' ? 0.32 : 0.24;
+    // física prende a roda 12 cm para dentro; o desenho põe a face da roda rente à lataria
+    this.foraDaLataria = m.duasRodas ? 0 : 0.12 - largura / 2 + 0.03;
     for (let i = 0; i < (m.duasRodas ? 2 : 4); i++) {
       const g = new Group(), gir = new Group();
       if (m.estilo === 'bike') {
@@ -76,6 +79,10 @@ export class VisualCarro {
     const [mx, my, mz] = m.meio;
     const p = this.pintura;
     const L = mx * 2;
+    // fundo da lataria um pouco acima do centro da roda: a roda aparece inteira embaixo do para-lama
+    // (com o fundo abaixo do eixo a caixa escondia metade da roda e o carro parecia afundado no chão)
+    const fundo = centroRodaParada(my) + m.rodaRaio * 0.4;
+    const corpo = (topo: number) => caixa(L, topo - fundo, mz * 2, 0, (topo + fundo) / 2, 0);
     // altura do piso da cabine (onde começa o vidro)
     const piso = my * 0.6;
     const vidroCabine = (alt: number, comp: number, z: number, recuoTeto = 0.92) => {
@@ -84,36 +91,36 @@ export class VisualCarro {
     };
     switch (m.estilo) {
       case 'hatch':
-        add([caixa(L, my * 1.1, mz * 2, 0, -my * 0.15, 0), caixa(L * 0.98, my * 0.25, mz * 0.6, 0, my * 0.48, mz * 0.68)], p);
+        add([corpo(my * 0.4), caixa(L * 0.98, my * 0.25, mz * 0.6, 0, my * 0.48, mz * 0.68)], p);
         vidroCabine(my * 1.0, mz * 1.25, -mz * 0.3, 0.95);
         break;
       case 'picape':
-        add([caixa(L, my * 1.1, mz * 2, 0, -my * 0.15, 0), caixa(L * 0.98, my * 0.3, mz * 0.62, 0, my * 0.5, mz * 0.66)], p);
+        add([corpo(my * 0.4), caixa(L * 0.98, my * 0.3, mz * 0.62, 0, my * 0.5, mz * 0.66)], p);
         vidroCabine(my * 1.0, mz * 0.7, mz * 0.05);
         // caçamba aberta: laterais e tampa
         add([caixa(0.06, my * 0.55, mz * 0.9, mx - 0.03, piso + my * 0.2, -mz * 0.52), caixa(0.06, my * 0.55, mz * 0.9, -mx + 0.03, piso + my * 0.2, -mz * 0.52),
           caixa(L, my * 0.55, 0.06, 0, piso + my * 0.2, -mz + 0.03)], p);
         add(caixa(L * 0.96, 0.04, mz * 0.9, 0, piso - 0.02, -mz * 0.52), preto, false);
-        add(caixa(L * 1.02, 0.08, 0.12, 0, -my * 0.55, mz + 0.02), cromo);
+        add(caixa(L * 1.02, 0.08, 0.12, 0, fundo + 0.04, mz + 0.02), cromo);
         break;
       case 'van':
-        add([caixa(L, my * 1.5, mz * 2, 0, -my * 0.1, 0), caixa(L, my * 0.6, mz * 1.85, 0, my * 0.95, -mz * 0.07)], p);
+        add([corpo(my * 0.65), caixa(L, my * 0.6, mz * 1.85, 0, my * 0.95, -mz * 0.07)], p);
         // faixa de janelas e para-brisa
         add([caixa(L * 1.01, my * 0.42, mz * 1.6, 0, my * 0.95, -mz * 0.12), caixa(L * 0.92, my * 0.5, 0.05, 0, my * 0.9, mz * 0.93)], vidro);
         add(caixa(L * 1.01, 0.12, mz * 2.01, 0, my * 0.45, 0), branco);
         break;
       case 'onibus': {
-        add(caixa(L, my * 2, mz * 2, 0, 0, 0), p);
+        add(corpo(my), p);
         // janelas dos dois lados, para-brisa grande, letreiro e porta
         add([caixa(L * 1.01, my * 0.55, mz * 1.75, 0, my * 0.45, -mz * 0.05), caixa(L * 0.92, my * 0.75, 0.05, 0, my * 0.25, mz + 0.01)], vidro);
         add(caixa(L * 0.8, my * 0.16, 0.06, 0, my * 0.85, mz + 0.02), new MeshStandardMaterial({ color: '#111', emissive: '#ffb020', emissiveIntensity: 0.6 }));
         add(caixa(L * 1.015, my * 0.14, mz * 2.01, 0, -my * 0.2, 0), branco);
-        add(caixa(0.05, my * 1.3, 1.1, mx + 0.01, -my * 0.2, mz * 0.72), vidro);
-        add(caixa(L * 1.02, 0.18, 0.12, 0, -my * 0.85, mz + 0.03), preto);
+        add(caixa(0.05, my * 0.45 - fundo, 1.1, mx + 0.01, (my * 0.45 + fundo) / 2, mz * 0.72), vidro);
+        add(caixa(L * 1.02, 0.18, 0.12, 0, fundo + 0.09, mz + 0.03), preto);
         break;
       }
       default: // sedã e táxi
-        add([caixa(L, my * 1.1, mz * 2, 0, -my * 0.15, 0), caixa(L * 0.98, my * 0.25, mz * 0.7, 0, my * 0.48, mz * 0.62), caixa(L * 0.98, my * 0.25, mz * 0.5, 0, my * 0.48, -mz * 0.72)], p);
+        add([corpo(my * 0.4), caixa(L * 0.98, my * 0.25, mz * 0.7, 0, my * 0.48, mz * 0.62), caixa(L * 0.98, my * 0.25, mz * 0.5, 0, my * 0.48, -mz * 0.72)], p);
         vidroCabine(my * 0.95, mz * 1.0, -mz * 0.08);
         if (m.estilo === 'taxi') {
           // táxi do Rio: faixa azul na lateral e luminoso no teto
@@ -186,7 +193,8 @@ export class VisualCarro {
     for (let i = 0; i < this.rodas.length; i++) {
       const [x, y, z] = rodas(i);
       const r = this.rodas[i];
-      r.position.set(x, y, z);
+      // a roda fica um dedo para fora da lataria, como num carro de verdade (a física não muda)
+      r.position.set(x === 0 ? 0 : x + Math.sign(x) * this.foraDaLataria, y, z);
       r.rotation.y = i < frente ? esterco : 0;
       r.children[0].rotation.x = this.giro;
     }

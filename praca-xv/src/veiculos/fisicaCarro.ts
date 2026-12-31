@@ -55,6 +55,10 @@ export const MODELOS: ModeloCarro[] = [
 export const modeloPorNome = (nome: string) => MODELOS.find((m) => m.nome === nome)!;
 
 const SUSPENSAO = 0.28;
+/** altura (no espaço do carro) onde a roda se prende: perto do fundo da caixa; nos altos (van, ônibus) o fundo fica acima do chão */
+export const fixacaoRoda = (my: number) => (my > 0.5 ? -my + 0.25 : -my * 0.35);
+/** centro da roda parada, no espaço do carro (a mola em repouso fica com ~15 cm) */
+export const centroRodaParada = (my: number) => fixacaoRoda(my) - 0.15;
 
 export class FisicaCarro {
   readonly corpo: RigidBody;
@@ -69,8 +73,7 @@ export class FisicaCarro {
   constructor(R: Rapier, mundo: World, modelo: ModeloCarro, x: number, z: number, angulo: number) {
     this.modelo = modelo;
     const [mx, my, mz] = modelo.meio;
-    // rodas presas perto do fundo da caixa: nos altos (van, ônibus) o fundo fica acima do chão
-    const ly = my > 0.5 ? -my + 0.25 : -my * 0.35;
+    const ly = fixacaoRoda(my);
     const y = modelo.rodaRaio + SUSPENSAO - ly + 0.05;
     const q = { x: 0, y: Math.sin(angulo / 2), z: 0, w: Math.cos(angulo / 2) };
     const desc = R.RigidBodyDesc.dynamic().setTranslation(x, y, z).setRotation(q).setLinearDamping(0.05).setAngularDamping(0.4).setCanSleep(false)

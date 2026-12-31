@@ -86,3 +86,29 @@ test('vitrine: um de cada estacionado perto do começo, sem um em cima do outro 
   for (const p of postos) assert.ok(Math.hypot(p.x - inicio.x, p.z - inicio.z) < 150, `${p.m.nome} longe demais`);
   for (const a of postos) for (const b of postos) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > a.m.meio[2] + b.m.meio[2] - 0.5, `${a.m.nome} em cima de ${b.m.nome}`);
 });
+
+test('cada veículo parado: rodas desenhadas encostam no chão e aparecem embaixo da lataria (nada afundado)', async () => {
+  const { Box3, Mesh } = await import('three');
+  const { w } = await mundo();
+  for (const [i, m] of MODELOS.entries()) {
+    const f = new FisicaCarro(R, w, m, i * 8, 0, 0);
+    const vis = new VisualCarro(m, m.cores[0]);
+    for (let k = 0; k < 180; k++) { f.controlar(0, 0, 0.3, true, DT); f.passo(DT); w.step(); }
+    const p = f.corpo.translation(), q = f.corpo.rotation(), ve = f.veiculo;
+    vis.raiz.position.set(p.x, p.y, p.z); vis.raiz.quaternion.set(q.x, q.y, q.z, q.w);
+    vis.atualizar(0, 0, 0, m.rodaRaio, (r) => { const c = ve.wheelChassisConnectionPointCs(r)!; return [c.x, c.y - (ve.wheelSuspensionLength(r) ?? 0.2), c.z]; }, false);
+    vis.raiz.updateMatrixWorld(true);
+    let fundoLataria = Infinity;
+    vis.raiz.traverse((o) => {
+      if (!(o as InstanceType<typeof Mesh>).isMesh || vis.rodas.some((r) => r === o || r.getObjectById(o.id))) return;
+      if (o.parent !== vis.carroceria) return;
+      fundoLataria = Math.min(fundoLataria, new Box3().setFromObject(o).min.y);
+    });
+    for (const r of vis.rodas) {
+      const c = new Box3().setFromObject(r);
+      assert.ok(Math.abs(c.min.y) < 0.05, `${m.nome}: roda com fundo em ${c.min.y.toFixed(2)} m (chão em 0)`);
+      const alturaRoda = c.max.y - c.min.y;
+      if (!m.duasRodas) assert.ok(fundoLataria - c.min.y > alturaRoda * 0.6, `${m.nome}: lataria esconde a roda (fundo ${fundoLataria.toFixed(2)}, roda ${alturaRoda.toFixed(2)})`);
+    }
+  }
+});

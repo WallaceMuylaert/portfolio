@@ -28,11 +28,27 @@ const EIXO_Y = new Vector3(0, 1, 0);
 
 interface Peca { osso: Bone; corpo: RigidBody; escala: Vector3 }
 
+/**
+ * Posição de repouso (local) de cada osso, guardada na primeira vez que ele é visto.
+ * As animações só giram os ossos (a não ser raiz e quadril), então a posição local de um
+ * osso nunca deveria mudar. Se o corpo mole ou a mistura de poses mudar e ninguém devolver,
+ * o osso fica longe do pai para sempre e a malha estica (gente de 8 m de altura).
+ */
+const BASE = new WeakMap<Object3D, Vector3>();
+/** ossos que as animações movem de lugar (os outros só giram) */
+export const OSSOS_QUE_ANDAM = new Set(['root', 'pelvis']);
+export function guardarBase(ossos: Object3D[]) { for (const o of ossos) if (!BASE.has(o)) BASE.set(o, o.position.clone()); }
+/** devolve cada osso (menos raiz e quadril) à sua posição de repouso */
+export function restaurarBase(ossos: Object3D[]) {
+  for (const o of ossos) { const b = BASE.get(o); if (b && !OSSOS_QUE_ANDAM.has(o.name)) o.position.copy(b); }
+}
+
 export class Boneco {
   private pecas: Peca[] = [];
   private juntas: ImpulseJoint[] = [];
   private mundo: World;
   private parado = 0;
+  private ossos: Bone[];
   /** segundos desde que caiu */
   t = 0;
 
@@ -42,6 +58,8 @@ export class Boneco {
    */
   constructor(R: Rapier, mundo: World, ossos: Bone[], vx: number, vy: number, vz: number) {
     this.mundo = mundo;
+    guardarBase(ossos);
+    this.ossos = ossos;
     const porNome = new Map(ossos.map((b) => [b.name, b]));
     const pecaPorNome = new Map<string, Peca>();
     let semente = ossos.length;
@@ -96,7 +114,10 @@ export class Boneco {
       const pai = p.osso.parent as Object3D;
       pai.updateWorldMatrix(true, false);
       m2.copy(pai.matrixWorld).invert().multiply(m1);
-      m2.decompose(p.osso.position, p.osso.quaternion, v2);
+      // só o quadril muda de lugar; os outros ossos só giram (a física puxa as juntas, mas o
+      // osso fica preso ao pai no lugar de sempre: a malha nunca estica)
+      if (OSSOS_QUE_ANDAM.has(p.osso.name)) m2.decompose(p.osso.position, p.osso.quaternion, v2);
+      else m2.decompose(v1, p.osso.quaternion, v2);
       p.osso.updateMatrixWorld(true);
     }
     this.parado = rapido ? 0 : this.parado + dt;
@@ -111,5 +132,6 @@ export class Boneco {
     for (const j of this.juntas) this.mundo.removeImpulseJoint(j, true);
     for (const p of this.pecas) this.mundo.removeRigidBody(p.corpo);
     this.pecas = []; this.juntas = [];
+    restaurarBase(this.ossos);
   }
 }
