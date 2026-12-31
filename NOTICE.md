@@ -8,6 +8,13 @@ The [LICENSE](LICENSE) file (all rights reserved) covers the work created by
 Wallace da Silva Barbosa. The items below are not his: they keep their creators'
 own licenses, and anyone reusing them must follow those licenses.
 
+## Mapa da Praça XV (`praca-xv/mapa/`)
+
+Os dados do mapa (`blender/osm/`, `mapa.json` e os blocos em `cenario/`, derivados deles) são
+© colaboradores do OpenStreetMap, sob a Open Database License (ODbL) 1.0
+(https://opendatacommons.org/licenses/odbl/1-0/). Detalhes em `praca-xv/mapa/README.md`.
+The map data is © OpenStreetMap contributors, available under the ODbL 1.0.
+
 ## Tributo: acervo de músicas (`tributo/public/acervo/`)
 
 Cada música tem a licença original em `LICENCA.txt` na própria pasta, e o

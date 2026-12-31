@@ -1,0 +1,1429 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-11-26T22:35:21Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 3369477047,
+  "lat": -22.8956980,
+  "lon": -43.1913381,
+  "tags": {
+    "fixme": "approximate position",
+    "name": "Harmonia",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "start_date": "20170604",
+    "tram": "yes",
+    "wikidata": "Q30936854",
+    "wikimedia_commons": "Category:Harmonia VLT stop",
+    "wikipedia": "pt:Parada Harmonia"
+  }
+},
+{
+  "type": "node",
+  "id": 4190491352,
+  "lat": -22.8959257,
+  "lon": -43.1819979,
+  "tags": {
+    "name": "Parada dos Museus",
+    "network": "VLT",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4190491353,
+  "lat": -22.8989819,
+  "lon": -43.1798681,
+  "tags": {
+    "name": "São Bento",
+    "network": "VLT",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes",
+    "wikidata": "Q28680861",
+    "wikimedia_commons": "Category:São Bento VLT stop",
+    "wikipedia": "pt:Parada São Bento"
+  }
+},
+{
+  "type": "node",
+  "id": 4195521386,
+  "lat": -22.9017121,
+  "lon": -43.1788421,
+  "tags": {
+    "name": "Candelária",
+    "network": "VLT Carioca",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4195521387,
+  "lat": -22.9052296,
+  "lon": -43.1775223,
+  "tags": {
+    "name": "Sete de Setembro",
+    "network": "VLT Carioca",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4195521388,
+  "lat": -22.9075653,
+  "lon": -43.1766830,
+  "tags": {
+    "name": "Carioca",
+    "network": "VLT Carioca",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4195530689,
+  "lat": -22.9109249,
+  "lon": -43.1754216,
+  "tags": {
+    "name": "Cinelândia",
+    "network": "VLT",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes",
+    "wikidata": "Q26729262",
+    "wikimedia_commons": "Category:Cinelândia VLT stop",
+    "wikipedia": "pt:Parada Cinelândia"
+  }
+},
+{
+  "type": "node",
+  "id": 4195530691,
+  "lat": -22.9122688,
+  "lon": -43.1676856,
+  "tags": {
+    "light_rail": "yes",
+    "name": "Santos Dumont",
+    "network": "VLT Carioca",
+    "operator": "VLT Carioca",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4254926696,
+  "lat": -22.8941131,
+  "lon": -43.1872367,
+  "tags": {
+    "name": "Parada dos Navios / Valongo",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes",
+    "wikidata": "Q28679546",
+    "wikimedia_commons": "Category:Parada dos Navios VLT stop",
+    "wikipedia": "pt:Parada dos Navios/Valongo"
+  }
+},
+{
+  "type": "node",
+  "id": 4275919054,
+  "lat": -22.8931202,
+  "lon": -43.1903112,
+  "tags": {
+    "name": "Utopia AquaRio",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes",
+    "wikidata": "Q28679545",
+    "wikimedia_commons": "Category:Utopia AquaRio VLT stop",
+    "wikipedia": "pt:Parada Utopia AquaRio"
+  }
+},
+{
+  "type": "node",
+  "id": 4441989754,
+  "lat": -22.8941387,
+  "lon": -43.1968976,
+  "tags": {
+    "name": "Cidade do Samba Tia Ciata",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes",
+    "wikidata": "Q28679548",
+    "wikipedia": "pt:Parada Cidade do Samba Tia Ciata"
+  }
+},
+{
+  "type": "node",
+  "id": 4441989763,
+  "lat": -22.8979117,
+  "lon": -43.2048252,
+  "tags": {
+    "light_rail": "yes",
+    "name": "Equador",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes",
+    "wikidata": "Q28679554",
+    "wikipedia": "pt:Parada Equador"
+  }
+},
+{
+  "type": "node",
+  "id": 4441989764,
+  "lat": -22.8966716,
+  "lon": -43.2018057,
+  "tags": {
+    "light_rail": "yes",
+    "name": "Pereira Reis",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes",
+    "wikidata": "Q28679556",
+    "wikimedia_commons": "Category:Pereira Reis VLT stop",
+    "wikipedia": "pt:Parada Pereira Reis"
+  }
+},
+{
+  "type": "node",
+  "id": 4463336905,
+  "lat": -22.8987525,
+  "lon": -43.2075397,
+  "tags": {
+    "light_rail": "yes",
+    "name": "Rodoviária",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes",
+    "wikidata": "Q28680865",
+    "wikimedia_commons": "Category:Rodoviária VLT stop",
+    "wikipedia": "pt:Parada Rodoviária"
+  }
+},
+{
+  "type": "node",
+  "id": 4463336906,
+  "lat": -22.8989365,
+  "lon": -43.2072954,
+  "tags": {
+    "light_rail": "yes",
+    "name": "Rodoviária",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes",
+    "wikidata": "Q28680865",
+    "wikimedia_commons": "Category:Rodoviária VLT stop",
+    "wikipedia": "pt:Parada Rodoviária"
+  }
+},
+{
+  "type": "node",
+  "id": 4729442286,
+  "lat": -22.9065776,
+  "lon": -43.1826975,
+  "tags": {
+    "name": "Tiradentes",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4729442287,
+  "lat": -22.9065876,
+  "lon": -43.1830984,
+  "tags": {
+    "name": "Tiradentes",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4729442288,
+  "lat": -22.9058584,
+  "lon": -43.1874352,
+  "tags": {
+    "name": "Saara",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4729443489,
+  "lat": -22.9058328,
+  "lon": -43.1873716,
+  "tags": {
+    "name": "Saara",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4876772518,
+  "lat": -22.8974973,
+  "lon": -43.1966776,
+  "tags": {
+    "fixme": "approximate position",
+    "name": "Providência",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "start_date": "20170604",
+    "tram": "yes",
+    "wikidata": "Q30936849",
+    "wikipedia": "pt:Parada Providência"
+  }
+},
+{
+  "type": "node",
+  "id": 4887593676,
+  "lat": -22.8971116,
+  "lon": -43.2042907,
+  "tags": {
+    "name": "Cordeiro da Graça",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes",
+    "wikidata": "Q30938077",
+    "wikimedia_commons": "Category:Cordeiro da Graça VLT stop",
+    "wikipedia": "pt:Parada Cordeiro da Graça"
+  }
+},
+{
+  "type": "node",
+  "id": 4887604319,
+  "lat": -22.8979471,
+  "lon": -43.1994078,
+  "tags": {
+    "light_rail": "yes",
+    "name": "Gamboa",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4970876623,
+  "lat": -22.9052148,
+  "lon": -43.1780634,
+  "tags": {
+    "name": "Colombo",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4970876624,
+  "lat": -22.9051661,
+  "lon": -43.1781103,
+  "tags": {
+    "name": "Colombo",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4970876625,
+  "lat": -22.9022051,
+  "lon": -43.1730770,
+  "tags": {
+    "name": "Praça XV",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4970876626,
+  "lat": -22.9021396,
+  "lon": -43.1730974,
+  "tags": {
+    "name": "Praça XV",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 5067417594,
+  "lat": -22.9030830,
+  "lon": -43.1907563,
+  "tags": {
+    "name": "Cristiano Ottoni / Pequena África",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes",
+    "wikidata": "Q62017180",
+    "wikimedia_commons": "Category:Cristiano Otoni-Pequena Africa VLT stop",
+    "wikipedia": "pt:Parada Cristiano Ottoni/Pequena África"
+  }
+},
+{
+  "type": "node",
+  "id": 5067417595,
+  "lat": -22.9030684,
+  "lon": -43.1907211,
+  "tags": {
+    "name": "Cristiano Ottoni / Pequena África",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes",
+    "wikidata": "Q62017180",
+    "wikimedia_commons": "Category:Cristiano Otoni-Pequena Africa VLT stop",
+    "wikipedia": "pt:Parada Cristiano Ottoni/Pequena África"
+  }
+},
+{
+  "type": "node",
+  "id": 5218270988,
+  "lat": -22.8990500,
+  "lon": -43.1996787,
+  "tags": {
+    "name": "Vila Olímpica",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes",
+    "wikidata": "Q62017143",
+    "wikimedia_commons": "Category:Vila Olímpica VLT stop",
+    "wikipedia": "pt:Parada Vila Olímpica"
+  }
+},
+{
+  "type": "node",
+  "id": 5220111928,
+  "lat": -22.8953378,
+  "lon": -43.2003808,
+  "tags": {
+    "name": "Santo Cristo",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes",
+    "wikidata": "Q28679555",
+    "wikipedia": "pt:Parada Santo Cristo"
+  }
+},
+{
+  "type": "node",
+  "id": 5220116806,
+  "lat": -22.8989988,
+  "lon": -43.1799031,
+  "tags": {
+    "name": "São Bento",
+    "network": "VLT",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes",
+    "wikidata": "Q28680861",
+    "wikimedia_commons": "Category:São Bento VLT stop",
+    "wikipedia": "pt:Parada São Bento"
+  }
+},
+{
+  "type": "node",
+  "id": 5220116807,
+  "lat": -22.9053176,
+  "lon": -43.1775303,
+  "tags": {
+    "name": "Sete de Setembro",
+    "network": "VLT Carioca",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 5220117857,
+  "lat": -22.9073701,
+  "lon": -43.1767123,
+  "tags": {
+    "name": "Carioca",
+    "network": "VLT Carioca",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 5220117858,
+  "lat": -22.9107594,
+  "lon": -43.1754476,
+  "tags": {
+    "name": "Cinelândia",
+    "network": "VLT",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes",
+    "wikidata": "Q26729262",
+    "wikimedia_commons": "Category:Cinelândia VLT stop",
+    "wikipedia": "pt:Parada Cinelândia"
+  }
+},
+{
+  "type": "node",
+  "id": 6270017982,
+  "lat": -22.9022518,
+  "lon": -43.1855141,
+  "tags": {
+    "name": "Camerino / Rosas Negras",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 6270018385,
+  "lat": -22.9006425,
+  "lon": -43.1816777,
+  "tags": {
+    "name": "Santa Rita / Pretos Novos",
+    "network": "VLT Carioca",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 6584001902,
+  "lat": -22.9017218,
+  "lon": -43.1788763,
+  "tags": {
+    "name": "Candelária",
+    "network": "VLT Carioca",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes",
+    "wikidata": "Q28679543",
+    "wikimedia_commons": "Category:Candelária VLT stop",
+    "wikipedia": "pt:Parada Candelária"
+  }
+},
+{
+  "type": "node",
+  "id": 9433254036,
+  "lat": -22.9028958,
+  "lon": -43.1929353,
+  "tags": {
+    "name": "Central",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "ref": "2",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9433254037,
+  "lat": -22.9029654,
+  "lon": -43.1929170,
+  "tags": {
+    "name": "Central",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "ref": "1",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 11655990450,
+  "lat": -22.8989493,
+  "lon": -43.2112211,
+  "tags": {
+    "name": "Terminal Gentileza",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13811995340,
+  "lat": -22.9113402,
+  "lon": -43.1721943,
+  "tags": {
+    "light_rail": "yes",
+    "name": "Antônio Carlos / MAM",
+    "network": "VLT",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes",
+    "wikidata": "Q26729259",
+    "wikimedia_commons": "Category:Antônio Carlos VLT stop",
+    "wikipedia": "pt:Parada Antônio Carlos"
+  }
+},
+{
+  "type": "node",
+  "id": 13811995341,
+  "lat": -22.9113216,
+  "lon": -43.1720223,
+  "tags": {
+    "light_rail": "yes",
+    "name": "Antônio Carlos / MAM",
+    "network": "VLT",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes",
+    "wikidata": "Q26729259",
+    "wikimedia_commons": "Category:Antônio Carlos VLT stop",
+    "wikipedia": "pt:Parada Antônio Carlos"
+  }
+},
+{
+  "type": "node",
+  "id": 13812001393,
+  "lat": -22.9006858,
+  "lon": -43.1816533,
+  "tags": {
+    "name": "Santa Rita / Pretos Novos",
+    "network": "VLT Carioca",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13812475163,
+  "lat": -22.9123281,
+  "lon": -43.1676810,
+  "tags": {
+    "light_rail": "yes",
+    "name": "Santos Dumont",
+    "network": "VLT Carioca",
+    "operator": "VLT Carioca",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13812520257,
+  "lat": -22.9108443,
+  "lon": -43.1754361,
+  "tags": {
+    "name": "Cinelândia",
+    "public_transport": "platform",
+    "tram": "yes",
+    "wikidata": "Q26729262",
+    "wikimedia_commons": "Category:Cinelândia VLT stop",
+    "wikipedia": "pt:Parada Cinelândia"
+  }
+},
+{
+  "type": "node",
+  "id": 13813286556,
+  "lat": -22.9023015,
+  "lon": -43.1854999,
+  "tags": {
+    "name": "Camerino / Rosas Negras",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13821176591,
+  "lat": -22.8979725,
+  "lon": -43.1993785,
+  "tags": {
+    "light_rail": "yes",
+    "name": "Gamboa",
+    "public_transport": "platform",
+    "tram": "yes",
+    "wikidata": "Q30938079",
+    "wikimedia_commons": "Category:Gamboa VLT stop",
+    "wikipedia": "pt:Parada Gamboa"
+  }
+},
+{
+  "type": "node",
+  "id": 13822599460,
+  "lat": -22.8941674,
+  "lon": -43.1872582,
+  "tags": {
+    "name": "Parada dos Navios / Valongo",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes",
+    "wikidata": "Q28679546",
+    "wikimedia_commons": "Category:Parada dos Navios VLT stop",
+    "wikipedia": "pt:Parada dos Navios/Valongo"
+  }
+},
+{
+  "type": "node",
+  "id": 13822858824,
+  "lat": -22.8959789,
+  "lon": -43.1820159,
+  "tags": {
+    "name": "Parada dos Museus",
+    "network": "VLT",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13822883164,
+  "lat": -22.8990978,
+  "lon": -43.2113890,
+  "tags": {
+    "name": "Terminal Gentileza",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13824544088,
+  "lat": -22.9034539,
+  "lon": -43.2082208,
+  "tags": {
+    "name": "Praia Formosa",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13824544089,
+  "lat": -22.9029077,
+  "lon": -43.2081990,
+  "tags": {
+    "name": "Praia Formosa",
+    "public_transport": "stop_position",
+    "railway": "tram_stop",
+    "tram": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 428499580,
+  "center": {
+    "lat": -22.8941462,
+    "lon": -43.1872337
+  },
+  "tags": {
+    "covered": "yes",
+    "name": "Parada dos Navios / Valongo",
+    "public_transport": "platform",
+    "railway": "platform",
+    "tram": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 428499582,
+  "center": {
+    "lat": -22.8959524,
+    "lon": -43.1820087
+  },
+  "tags": {
+    "bench": "yes",
+    "bin": "yes",
+    "light_rail": "yes",
+    "lit": "yes",
+    "name": "Parada dos Museus",
+    "network": "VLT Carioca",
+    "public_transport": "platform",
+    "railway": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 428499588,
+  "center": {
+    "lat": -22.8930990,
+    "lon": -43.1902858
+  },
+  "tags": {
+    "bench": "yes",
+    "bin": "yes",
+    "covered": "yes",
+    "lit": "yes",
+    "name": "Utopia AquaRio",
+    "public_transport": "platform",
+    "railway": "platform",
+    "shelter": "yes",
+    "tram": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 438665722,
+  "center": {
+    "lat": -22.9065716,
+    "lon": -43.1828388
+  },
+  "tags": {
+    "covered": "yes",
+    "public_transport": "platform",
+    "railway": "platform",
+    "tram": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 438665729,
+  "center": {
+    "lat": -22.9058559,
+    "lon": -43.1873978
+  },
+  "tags": {
+    "covered": "yes",
+    "name": "Saara",
+    "public_transport": "platform",
+    "railway": "platform",
+    "tram": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 438665927,
+  "center": {
+    "lat": -22.9029255,
+    "lon": -43.1929128
+  },
+  "tags": {
+    "access": "customers",
+    "covered": "yes",
+    "name": "Central",
+    "public_transport": "platform",
+    "railway": "platform",
+    "ref": "1",
+    "tram": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 446996755,
+  "center": {
+    "lat": -22.8941581,
+    "lon": -43.1968557
+  },
+  "tags": {
+    "name": "Cidade do Samba",
+    "public_transport": "platform",
+    "railway": "platform",
+    "tram": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 446996756,
+  "center": {
+    "lat": -22.8953370,
+    "lon": -43.2003117
+  },
+  "tags": {
+    "bench": "yes",
+    "name": "Santo Cristo",
+    "public_transport": "platform",
+    "railway": "platform",
+    "shelter": "yes",
+    "train": "yes",
+    "tram": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 446996758,
+  "center": {
+    "lat": -22.8989238,
+    "lon": -43.2073358
+  },
+  "tags": {
+    "name": "Rodoviária",
+    "public_transport": "platform",
+    "railway": "platform",
+    "tram": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 508450182,
+  "center": {
+    "lat": -22.9051829,
+    "lon": -43.1780634
+  },
+  "tags": {
+    "light_rail": "yes",
+    "name": "Colombo",
+    "public_transport": "platform",
+    "railway": "platform",
+    "tram": "yes",
+    "wikidata": "Q28680500",
+    "wikipedia": "pt:Parada Colombo"
+  }
+},
+{
+  "type": "way",
+  "id": 539252294,
+  "center": {
+    "lat": -22.8990650,
+    "lon": -43.1996969
+  },
+  "tags": {
+    "access": "customers",
+    "covered": "partial",
+    "name": "Vila Olímpica",
+    "public_transport": "platform",
+    "railway": "platform",
+    "tram": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 669551223,
+  "center": {
+    "lat": -22.9031145,
+    "lon": -43.1907634
+  },
+  "tags": {
+    "name": "Cristiano Ottoni / Pequena África",
+    "public_transport": "platform",
+    "railway": "platform",
+    "tram": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 669551224,
+  "center": {
+    "lat": -22.9022782,
+    "lon": -43.1855183
+  },
+  "tags": {
+    "area": "yes",
+    "covered": "yes",
+    "name": "Camerino / Rosas Negras",
+    "public_transport": "platform",
+    "railway": "platform",
+    "tram": "yes",
+    "wikidata": "Q61000531",
+    "wikimedia_commons": "Category:Camerino-Rosas Negras VLT stop",
+    "wikipedia": "pt:Parada Camerino/Rosas Negras"
+  }
+},
+{
+  "type": "way",
+  "id": 683222529,
+  "center": {
+    "lat": -22.9113334,
+    "lon": -43.1721125
+  },
+  "tags": {
+    "bench": "yes",
+    "layer": "1",
+    "light_rail": "yes",
+    "name": "Antônio Carlos / MAM",
+    "public_transport": "platform",
+    "railway": "platform",
+    "shelter": "yes",
+    "tram": "yes",
+    "wikidata": "Q26729259",
+    "wikimedia_commons": "Category:Antônio Carlos VLT stop",
+    "wikipedia": "pt:Parada Antônio Carlos"
+  }
+},
+{
+  "type": "way",
+  "id": 701065083,
+  "center": {
+    "lat": -22.8966594,
+    "lon": -43.2017966
+  },
+  "tags": {
+    "light_rail": "yes",
+    "name": "Pereira Reis",
+    "public_transport": "platform",
+    "railway": "platform",
+    "tram": "yes",
+    "wikidata": "Q28679556"
+  }
+},
+{
+  "type": "way",
+  "id": 701072708,
+  "center": {
+    "lat": -22.9052897,
+    "lon": -43.1775633
+  },
+  "tags": {
+    "covered": "yes",
+    "layer": "1",
+    "name": "Sete de Setembro",
+    "public_transport": "platform",
+    "railway": "platform",
+    "tram": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 701072709,
+  "center": {
+    "lat": -22.9052643,
+    "lon": -43.1774765
+  },
+  "tags": {
+    "covered": "yes",
+    "layer": "1",
+    "name": "Sete de Setembro",
+    "public_transport": "platform",
+    "railway": "platform",
+    "tram": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 701072710,
+  "center": {
+    "lat": -22.9017455,
+    "lon": -43.1788913
+  },
+  "tags": {
+    "bench": "yes",
+    "covered": "yes",
+    "layer": "1",
+    "name": "Candelária",
+    "public_transport": "platform",
+    "railway": "platform",
+    "tram": "yes",
+    "wikidata": "Q28679543",
+    "wikimedia_commons": "Category:Candelária VLT stop",
+    "wikipedia": "pt:Parada Candelária"
+  }
+},
+{
+  "type": "way",
+  "id": 701072711,
+  "center": {
+    "lat": -22.9017190,
+    "lon": -43.1788050
+  },
+  "tags": {
+    "covered": "yes",
+    "layer": "1",
+    "name": "Candelária",
+    "public_transport": "platform",
+    "railway": "platform",
+    "tram": "yes",
+    "wikidata": "Q28679543",
+    "wikimedia_commons": "Category:Candelária VLT stop",
+    "wikipedia": "pt:Parada Candelária"
+  }
+},
+{
+  "type": "way",
+  "id": 701073600,
+  "center": {
+    "lat": -22.9074825,
+    "lon": -43.1767404
+  },
+  "tags": {
+    "name": "Carioca",
+    "network": "VLT Carioca",
+    "public_transport": "platform",
+    "railway": "platform",
+    "tram": "yes",
+    "wikidata": "Q26729268",
+    "wikimedia_commons": "Category:Carioca VLT stop",
+    "wikipedia": "pt:Parada Carioca"
+  }
+},
+{
+  "type": "way",
+  "id": 701073601,
+  "center": {
+    "lat": -22.9074547,
+    "lon": -43.1766528
+  },
+  "tags": {
+    "name": "Carioca",
+    "network": "VLT Carioca",
+    "public_transport": "platform",
+    "railway": "platform",
+    "tram": "yes",
+    "wikidata": "Q26729268",
+    "wikimedia_commons": "Category:Carioca VLT stop",
+    "wikipedia": "pt:Parada Carioca"
+  }
+},
+{
+  "type": "way",
+  "id": 1021792147,
+  "center": {
+    "lat": -22.9028574,
+    "lon": -43.1929389
+  },
+  "tags": {
+    "access": "customers",
+    "covered": "yes",
+    "name": "Central",
+    "public_transport": "platform",
+    "railway": "platform",
+    "ref": "2",
+    "tram": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1022834289,
+  "center": {
+    "lat": -22.9030736,
+    "lon": -43.1906621
+  },
+  "tags": {
+    "name": "Cristiano Ottoni / Pequena África",
+    "public_transport": "platform",
+    "railway": "platform",
+    "tram": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1032880345,
+  "center": {
+    "lat": -22.9006639,
+    "lon": -43.1816639
+  },
+  "tags": {
+    "area": "yes",
+    "name": "Santa Rita / Pretos Novos",
+    "network": "VLT Carioca",
+    "operator": "VLT Rio",
+    "public_transport": "platform",
+    "railway": "platform",
+    "tram": "yes",
+    "wikidata": "Q61000485",
+    "wikimedia_commons": "Category:Santa Rita-Pretos Novos VLT stop",
+    "wikipedia": "pt:Parada Santa Rita/Pretos Novos"
+  }
+},
+{
+  "type": "way",
+  "id": 1512741843,
+  "center": {
+    "lat": -22.8979032,
+    "lon": -43.2048439
+  },
+  "tags": {
+    "name": "Equador",
+    "public_transport": "platform",
+    "railway": "platform",
+    "tram": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1513153769,
+  "center": {
+    "lat": -22.8971098,
+    "lon": -43.2042174
+  },
+  "tags": {
+    "name": "Cordeiro da Graça",
+    "public_transport": "platform",
+    "railway": "platform",
+    "tram": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1513156548,
+  "center": {
+    "lat": -22.8989801,
+    "lon": -43.1798434
+  },
+  "tags": {
+    "name": "São Bento",
+    "public_transport": "platform",
+    "railway": "platform",
+    "tram": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1572402745,
+  "center": {
+    "lat": -22.8992267,
+    "lon": -43.1995433
+  },
+  "tags": {
+    "access": "customers",
+    "handrail": "both",
+    "highway": "footway",
+    "incline": "down",
+    "ramp": "wheelchair"
+  }
+},
+{
+  "type": "way",
+  "id": 1572402746,
+  "center": {
+    "lat": -22.8992622,
+    "lon": -43.1995278
+  },
+  "tags": {
+    "access": "yes",
+    "highway": "footway"
+  }
+},
+{
+  "type": "way",
+  "id": 1573650492,
+  "center": {
+    "lat": -22.8960308,
+    "lon": -43.1817775
+  },
+  "tags": {
+    "handrail": "both",
+    "highway": "footway",
+    "incline": "down",
+    "lit": "yes",
+    "ramp": "wheelchair"
+  }
+},
+{
+  "type": "way",
+  "id": 1573650493,
+  "center": {
+    "lat": -22.8960470,
+    "lon": -43.1817305
+  },
+  "tags": {
+    "bench": "yes",
+    "bin": "yes",
+    "highway": "footway",
+    "lit": "yes",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1573650494,
+  "center": {
+    "lat": -22.8958747,
+    "lon": -43.1822386
+  },
+  "tags": {
+    "handrail": "both",
+    "highway": "footway",
+    "incline": "up",
+    "lit": "yes",
+    "ramp": "wheelchair"
+  }
+},
+{
+  "type": "way",
+  "id": 1573650495,
+  "center": {
+    "lat": -22.8958616,
+    "lon": -43.1822772
+  },
+  "tags": {
+    "bench": "yes",
+    "bin": "yes",
+    "highway": "footway",
+    "lit": "yes",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1573650496,
+  "center": {
+    "lat": -22.8942261,
+    "lon": -43.1870014
+  },
+  "tags": {
+    "covered": "yes",
+    "handrail": "both",
+    "highway": "footway",
+    "incline": "down",
+    "ramp": "wheelchair"
+  }
+},
+{
+  "type": "way",
+  "id": 1573650497,
+  "center": {
+    "lat": -22.8942419,
+    "lon": -43.1869554
+  },
+  "tags": {
+    "covered": "yes",
+    "highway": "footway"
+  }
+},
+{
+  "type": "way",
+  "id": 1573650498,
+  "center": {
+    "lat": -22.8940672,
+    "lon": -43.1874636
+  },
+  "tags": {
+    "covered": "yes",
+    "handrail": "both",
+    "highway": "footway",
+    "incline": "up",
+    "ramp": "wheelchair"
+  }
+},
+{
+  "type": "way",
+  "id": 1573650499,
+  "center": {
+    "lat": -22.8940549,
+    "lon": -43.1874992
+  },
+  "tags": {
+    "covered": "yes",
+    "highway": "footway"
+  }
+},
+{
+  "type": "way",
+  "id": 1573650500,
+  "center": {
+    "lat": -22.8931785,
+    "lon": -43.1900586
+  },
+  "tags": {
+    "handrail": "both",
+    "highway": "footway",
+    "incline": "down",
+    "lit": "yes",
+    "ramp": "wheelchair"
+  }
+},
+{
+  "type": "way",
+  "id": 1573650501,
+  "center": {
+    "lat": -22.8931940,
+    "lon": -43.1900143
+  },
+  "tags": {
+    "bench": "yes",
+    "bin": "yes",
+    "covered": "yes",
+    "highway": "footway",
+    "lit": "yes",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1573650502,
+  "center": {
+    "lat": -22.8930195,
+    "lon": -43.1905130
+  },
+  "tags": {
+    "handrail": "both",
+    "highway": "footway",
+    "incline": "up",
+    "lit": "yes",
+    "ramp": "wheelchair"
+  }
+},
+{
+  "type": "way",
+  "id": 1573650503,
+  "center": {
+    "lat": -22.8930048,
+    "lon": -43.1905551
+  },
+  "tags": {
+    "bench": "yes",
+    "bin": "yes",
+    "covered": "yes",
+    "highway": "footway",
+    "lit": "yes",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1573650505,
+  "center": {
+    "lat": -22.8942641,
+    "lon": -43.1971125
+  },
+  "tags": {
+    "handrail": "both",
+    "highway": "footway",
+    "incline": "up",
+    "ramp": "wheelchair"
+  }
+},
+{
+  "type": "way",
+  "id": 1573650509,
+  "center": {
+    "lat": -22.8954311,
+    "lon": -43.2005391
+  },
+  "tags": {
+    "handrail": "both",
+    "highway": "footway",
+    "incline": "up",
+    "ramp": "wheelchair"
+  }
+},
+{
+  "type": "way",
+  "id": 1573650510,
+  "center": {
+    "lat": -22.8954467,
+    "lon": -43.2005764
+  },
+  "tags": {
+    "bench": "yes",
+    "highway": "footway",
+    "shelter": "yes"
+  }
+}
+
+  ]
+}
