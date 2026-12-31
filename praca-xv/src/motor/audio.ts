@@ -32,7 +32,17 @@ export class Audio {
     const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 700;
     ruido.connect(f).connect(this.ambiente).connect(this.mestre);
     ruido.start();
+    // chuva: o mesmo ruído, mais agudo (chiado de gotas), com volume pela força da chuva
+    const fc = ctx.createBiquadFilter(); fc.type = 'highpass'; fc.frequency.value = 1200;
+    this.somChuva = ctx.createGain(); this.somChuva.gain.value = 0;
+    const r2 = ctx.createBufferSource(); r2.buffer = buf; r2.loop = true;
+    r2.connect(fc).connect(this.somChuva).connect(this.mestre);
+    r2.start();
   }
+
+  private somChuva: GainNode | null = null;
+  /** volume da chuva (0 a 1) */
+  chuva(intensidade: number) { if (this.somChuva && this.ctx) this.somChuva.gain.setTargetAtTime(intensidade * 1.6, this.ctx.currentTime, 0.5); }
 
   alternar() {
     this.ligado = !this.ligado;

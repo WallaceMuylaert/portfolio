@@ -4,7 +4,7 @@
 // - longe: a mesma malha "congelada" em 3 poses (passo A, passo B e parado), desenhada com
 //   instâncias (InstancedMesh): centenas de pessoas em poucas chamadas de desenho.
 import {
-  BufferAttribute, BufferGeometry, Color, Group, InstancedMesh, Matrix4, MeshStandardMaterial, Object3D, Quaternion, Vector3, type Bone, type Camera,
+  BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, InstancedMesh, Matrix4, MeshStandardMaterial, Object3D, Quaternion, Vector3, type Bone, type Camera,
 } from 'three';
 import type { World } from '@dimforge/rapier3d-compat';
 import type { Rapier } from '../motor/fisica.ts';
@@ -25,6 +25,22 @@ export interface PessoaVisivel {
   aparencia: Aparencia;
   /** velocidade do empurrão de quem acabou de cair (vira corpo mole com ela) */
   queda?: [number, number, number];
+  /** está com o guarda-chuva aberto */
+  guardaChuva?: boolean;
+}
+
+/** guarda-chuva aberto, preso acima da cabeça um pouco para o lado (desenho próprio) */
+function fazerGuardaChuva(i: number): Group {
+  const g = new Group();
+  const cores = ['#1d2b4a', '#7a1f2b', '#1f5e46', '#2a2a2a', '#b88a1e'];
+  const pano = new Mesh(new ConeGeometry(0.55, 0.28, 8, 1, true), new MeshStandardMaterial({ color: cores[i % cores.length], roughness: 0.6, side: DoubleSide }));
+  pano.position.y = 2.05;
+  const cabo = new Mesh(new CylinderGeometry(0.012, 0.012, 0.95, 5), new MeshStandardMaterial({ color: '#333', roughness: 0.5 }));
+  cabo.position.y = 1.55;
+  g.add(pano, cabo);
+  g.position.set(0.18, 0, 0.12);
+  g.rotation.z = -0.12;
+  return g;
 }
 
 /** quem está no chão como corpo mole, ou se levantando dele */
@@ -45,6 +61,7 @@ export class Multidao {
   private dono: number[] = [];
   private porEid = new Map<number, number>();
   private longe: InstancedMesh[][] = [];
+  private guardaChuvas: (Group | undefined)[] = [];
   raioPerto: number;
   raioLonge = 240;
   /** quantos estão desenhados perto (com esqueleto) e longe (instâncias), para o painel de depuração */
@@ -203,6 +220,11 @@ export class Multidao {
       h.andarA(p.ritmo);
       h.raiz.position.set(p.x, p.y, p.z);
       h.raiz.rotation.y = p.rumo;
+      // guarda-chuva (só nos que estão perto; criado na primeira vez que precisa)
+      let gc = this.guardaChuvas[s];
+      const abre = !!p.guardaChuva && p.anim !== 'sentado' && p.anim !== 'caido' && p.anim !== 'levantar';
+      if (abre && !gc) { gc = this.guardaChuvas[s] = fazerGuardaChuva(eid); h.raiz.add(gc); }
+      if (gc) gc.visible = abre;
       // deitado: o corpo gerado por código gira para trás em volta dos pés; o modelo 3D cai na própria animação
       const giro = this.fabrica.quedaAnimada ? 0 : p.inclinacao;
       h.corpo.rotation.x = -giro * Math.PI / 2;

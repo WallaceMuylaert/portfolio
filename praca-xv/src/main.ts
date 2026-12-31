@@ -29,6 +29,8 @@ import { JogoJustica } from './justica/jogoJustica.ts';
 import { Missoes, MISSOES } from './educativo/missoes.ts';
 import { Bando, pontosDosBandos } from './mundo/pombos.ts';
 import { VisualPombos } from './mundo/visualPombos.ts';
+import { Clima } from './mundo/clima.ts';
+import { VisualChuva } from './mundo/visualChuva.ts';
 import { Ambulantes } from './npc/ambulantes.ts';
 import { Movimento } from './npc/populacao.ts';
 import { dialogo, dialogoAberto } from './ui/dialogo.ts';
@@ -320,6 +322,10 @@ async function iniciar() {
   const ambulantes = rotaAmbulantes.length >= 3 ? new Ambulantes(populacao, mundo.grade, rotaAmbulantes) : null;
   let ambulantePerto: ReturnType<Ambulantes['pertoDe']> = null;
   const perigosPombos: { x: number; z: number; velocidade: number }[] = [];
+  // ---------- chuva: ?chuva=1 (ou 0,5) fixa o tempo para testar ----------
+  const clima = new Clima(new Date().getDate(), params.has('chuva') ? Math.min(1, +(params.get('chuva') || 1)) : null);
+  const visualChuva = new VisualChuva(MOVEL ? 700 : 1800);
+  cena.add(visualChuva.malha);
 
   /** de quem é o que levou a batida do carro do jogador */
   const donoDoQueBateu = (x: number, z: number, outro: Carro | null, bonde: boolean): { dono: Dono; oque: string; valor: number } | null => {
@@ -650,6 +656,7 @@ async function iniciar() {
       if (relogio.dia !== diaAntes) justica.virarDia();
       justica.passo(dt);
       ambulantes?.passo(dt, { x: jogador.x, z: jogador.z, aPe: !jogador.carro });
+      clima.passo(dt); populacao.chuva = clima.chuva;
       agenda.passo(relogio.tempo);
       // bonde: anda no trilho e para para quem estiver no caminho (menos quem espera no ponto)
       if (vlt) {
@@ -699,6 +706,8 @@ async function iniciar() {
     }
     if (!justica.pausado) for (const b of bandos) b.passo(Math.min(dtReal, 0.05), perigosPombos);
     visualPombos.atualizar(dtReal, bandos);
+    visualChuva.atualizar(justica.pausado ? 0 : dtReal, clima.chuva, camera.camera.position.x, camera.camera.position.y, camera.camera.position.z);
+    audio.chuva(clima.chuva);
 
     // visual dos carros
     for (const c of trafego.carros) {
@@ -734,7 +743,7 @@ async function iniciar() {
     // pessoas visíveis
     pessoas.length = 0;
     for (const eid of populacao.vivos) {
-      pessoas.push({ eid, queda: populacao.impulsoQueda(eid), x: Posicao.x[eid], z: Posicao.z[eid], y: (Math.abs(Posicao.x[eid] - jogador.x) < 60 && Math.abs(Posicao.z[eid] - jogador.z) < 60 ? alturaChao(Posicao.x[eid], Posicao.z[eid]) : 0) + Visual.y[eid], rumo: Posicao.rumo[eid], anim: Visual.anim[eid], ritmo: Visual.ritmo[eid], inclinacao: Visual.inclinacao[eid], aparencia: populacao.aparencias[eid] });
+      pessoas.push({ eid, queda: populacao.impulsoQueda(eid), x: Posicao.x[eid], z: Posicao.z[eid], y: (Math.abs(Posicao.x[eid] - jogador.x) < 60 && Math.abs(Posicao.z[eid] - jogador.z) < 60 ? alturaChao(Posicao.x[eid], Posicao.z[eid]) : 0) + Visual.y[eid], rumo: Posicao.rumo[eid], anim: Visual.anim[eid], ritmo: Visual.ritmo[eid], inclinacao: Visual.inclinacao[eid], aparencia: populacao.aparencias[eid], guardaChuva: clima.chovendo && populacao.temGuardaChuva(eid) });
     }
     multidao.atualizar(dtReal, pessoas, camera.camera, innerWidth);
     for (const [eid, p] of multidao.posicoes) populacao.posicionar(eid, p.x, p.z, p.rumo);
@@ -821,16 +830,19 @@ async function iniciar() {
   };
 
   // dia e noite: sol gira, céu e luzes mudam, postes acendem
+  const corChuva = new Color('#7d8792');
   const corDia = new Color('#b9d4e8'), corTarde = new Color('#f0b98a'), corNoite = new Color('#0d1626'), corZeniteDia = new Color('#4f86c4');
   const atualizarCeu = (h: number) => {
     const ang = ((h - 6) / 12) * Math.PI; // 6h nasce, 18h se põe
     const alto = Math.sin(ang);
     sol.position.set(jogador.x + Math.cos(ang) * 120, Math.max(8, alto * 160), jogador.z + 60);
     const dia = Math.max(0, Math.min(1, alto * 3 + 0.2));
-    sol.intensity = 3.2 * dia;
-    hemi.intensity = 0.2 + 0.6 * dia;
+    // chuva: céu fechado, sol escondido, tudo mais cinza
+    const nublado = clima.chuva;
+    sol.intensity = 3.2 * dia * (1 - 0.75 * nublado);
+    hemi.intensity = (0.2 + 0.6 * dia) * (1 - 0.3 * nublado);
     const tarde = Math.max(0, 1 - Math.abs(alto) * 4) * (alto > -0.15 ? 1 : 0);
-    ceu.copy(corNoite).lerp(corDia, dia).lerp(corTarde, tarde * 0.5);
+    ceu.copy(corNoite).lerp(corDia, dia).lerp(corTarde, tarde * 0.5).lerp(corChuva, nublado * 0.7 * Math.max(0.3, dia));
     (cena.fog as Fog).color.copy(ceu);
     corHorizonte.value.copy(ceu).lerp(corTarde, tarde * 0.4);
     corZenite.value.copy(corNoite).lerp(corZeniteDia, dia);

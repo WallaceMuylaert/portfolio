@@ -77,6 +77,9 @@ export function montarNavegacao(mapa: Mapa, rede: Rede): Navegacao {
     grade.pintarCirculo(b.x, b.z, 1.2, 0);
     destinos.push({ id: b.id, tipo: 'barraca', x: b.x + Math.sin(b.rumo!) * 1.9, z: b.z + Math.cos(b.rumo!) * 1.9 });
   }
+  // abrigos da chuva: quiosques, estação das barcas, pontos do bonde e o Arco do Teles
+  const cobertos = destinos.filter((d) => d.tipo === 'comida' || d.tipo === 'barca' || d.tipo === 'parada' || /arco do teles/i.test(d.nome ?? ''));
+  cobertos.forEach((d, i) => destinos.push({ id: `abrigo${i}`, tipo: 'abrigo', nome: d.nome, x: d.x, z: d.z }));
   // mirantes na beira da baía: lugar para parar e olhar a água (quem passeia também vai)
   for (const m of mirantesDaOrla(mapa, (x, z) => grade.andavel(x, z))) destinos.push(m);
   // pontos de passeio espalhados pela praça, para quem só está andando à toa

@@ -64,6 +64,31 @@ export class Populacao {
   private bancoOcupado = new Map<number, number>();
   /** cadastro de interações compartilhado com o jogador: banco ocupado por ele não serve para ninguém */
   interacoes: Interacoes | null = null;
+  /** força da chuva (0 a 1): quem não tem guarda-chuva corre para um abrigo */
+  chuva = 0;
+  private abrigando = new Set<number>();
+  /** 4 em cada 10 pessoas andam com guarda-chuva (o jogo desenha quando chove) */
+  temGuardaChuva(eid: number) { return eid % 5 < 2; }
+  /** está indo para um abrigo, ou já está nele, por causa da chuva */
+  seAbrigando(eid: number) { return this.abrigando.has(eid); }
+
+  private reagirAChuva(eid: number, dt: number) {
+    if (this.chuva > 0.4) {
+      if (this.abrigando.has(eid) || this.temGuardaChuva(eid) || this.r() > dt * 0.6) return;
+      const a = Mente.acao[eid];
+      if (a === Acao.Fugir || a === Acao.Ajudar || a === Acao.IrEmbora || a === Acao.PegarBarca) return;
+      const x = Posicao.x[eid], z = Posicao.z[eid];
+      const d = this.maisPerto('abrigo', x, z, (i) => Math.hypot(this.destinos[i].x - x, this.destinos[i].z - z) < 120);
+      if (d < 0) return;
+      this.comecar(eid, Acao.IrAoDestino, -1, -1);
+      Mente.destino[eid] = d; Mente.timer[eid] = 1e4;
+      this.abrigando.add(eid);
+    } else if (this.chuva < 0.15 && this.abrigando.has(eid)) {
+      this.abrigando.delete(eid);
+      Mente.timer[eid] = 0; // passou: volta a decidir o que fazer
+    }
+  }
+
   /** quem está usando um objeto do mundo agora (mirante, orelhão, banca) e como */
   private usando = new Map<number, { vaga: Vaga; anim: string }>();
 
@@ -244,6 +269,7 @@ export class Populacao {
     if (d >= 0 && this.bancoOcupado.get(d) === eid) this.bancoOcupado.delete(d);
     this.interacoes?.liberar(eid);
     this.usando.delete(eid);
+    this.abrigando.delete(eid);
   }
 
   private maisPerto(tipo: string, x: number, z: number, livre?: (i: number) => boolean): number {
@@ -354,6 +380,7 @@ export class Populacao {
     for (const eid of this.vivos.slice()) {
       if (hasComponent(this.mundo, eid, Queda)) { this.passoQueda(eid, dt); continue; }
       if (this.controlados.has(eid)) continue; // quem é guiado de fora (guarda) não decide sozinho
+      if (this.chuva > 0.4 || this.abrigando.size) this.reagirAChuva(eid, dt);
       Vida.restante[eid] -= dt;
       const andando = Math.hypot(Movimento.vx[eid], Movimento.vz[eid]) > 0.2;
       const n = this.necessidades(eid);
@@ -426,7 +453,10 @@ export class Populacao {
         const primeiraVez = !Mente.chegou[eid];
         parar = true; Mente.chegou[eid] = 1;
         if (acao === Acao.IrEmbora || acao === Acao.PegarBarca) { this.remover(eid); return; }
-        if (destino.tipo === 'parada') {
+        if (destino.tipo === 'abrigo') {
+          // debaixo da cobertura esperando a chuva passar
+          anim = eid % 4 === 0 ? 'telefone' : 'parado'; Mente.timer[eid] = Math.max(Mente.timer[eid], 5);
+        } else if (destino.tipo === 'parada') {
           // esperando o bonde: parado no ponto, às vezes no celular
           anim = eid % 3 === 0 ? 'telefone' : 'parado'; Mente.timer[eid] = Math.max(Mente.timer[eid], 5);
         } else if (acao === Acao.Sentar) {
@@ -450,6 +480,8 @@ export class Populacao {
       } else {
         this.grade.direcao(this.grade.campo(destino.id, destino.x, destino.z), x, z, this.dir);
         dx = this.dir[0]; dz = this.dir[1];
+        // correndo da chuva
+        if (this.abrigando.has(eid)) { vel = Math.max(vel, 3.2); anim = 'correr'; }
         if (!dx && !dz) { parar = true; anim = 'parado'; }
       }
     } else { parar = true; anim = 'parado'; if (Mente.timer[eid] > 2) Mente.timer[eid] = 1; }
