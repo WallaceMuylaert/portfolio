@@ -88,6 +88,7 @@ export class Trafego {
     for (let t = 0; t < 12; t++) {
       const f = opcoes[Math.floor(this.r() * opcoes.length)];
       if (!f) return;
+      if (this.faixasEstacionamento.has(f.id)) continue;
       const s = qualquerLugar ? this.r() * f.comprimento * 0.7 : 2;
       const p = pontoNaLinha(f.pontos, s);
       if (Math.hypot(p.x - longeDe.x, p.z - longeDe.z) < 35) continue;
@@ -95,6 +96,18 @@ export class Trafego {
       this.criar(p.x, p.z, Math.atan2(p.dx, p.dz), { faixa: f, proxima: undefined, s, parado: 0, re: 0, buzinou: 0, esperandoNo: -1 });
       return;
     }
+  }
+
+  /** faixas com carros estacionados (a vitrine): o trânsito não entra nelas */
+  readonly faixasEstacionamento = new Set<number>();
+
+  /** próxima faixa depois do cruzamento, fugindo das faixas de estacionamento */
+  private proxima(f: Faixa): Faixa | undefined {
+    for (let t = 0; t < 4; t++) {
+      const p = proximaFaixa(this.rede, f, this.r());
+      if (!p || !this.faixasEstacionamento.has(p.id)) return p;
+    }
+    return this.rede.saindoDe[f.para].find((o) => !this.faixasEstacionamento.has(o.id));
   }
 
   /** semáforos dos cruzamentos (opcional: sem eles, só a regra de quem chegou primeiro) */
@@ -106,6 +119,7 @@ export class Trafego {
   nascerPerto(jogador: { x: number; z: number }, min = 70, max = 190): boolean {
     const candidatas: { f: Faixa; s: number }[] = [];
     for (const f of this.rede.faixas) {
+      if (this.faixasEstacionamento.has(f.id)) continue;
       for (let s = 4; s < f.comprimento - 4; s += 12) {
         const p = pontoNaLinha(f.pontos, s), d = Math.hypot(p.x - jogador.x, p.z - jogador.z);
         if (d > min && d < max) { candidatas.push({ f, s }); break; }
@@ -142,7 +156,14 @@ export class Trafego {
     for (const c of this.carros.slice()) {
       if (!c.ia) {
         // carro sem motorista: freio puxado (a não ser o do jogador, que é controlado fora)
-        if (c !== carroDoJogador) { c.fisica.controlar(0, 0, 0.3, true, dt); c.freando = false; }
+        if (c !== carroDoJogador) {
+          c.fisica.controlar(0, 0, 1, true, dt); c.freando = false;
+          // estacionado e quase parado: segura no lugar (o carro de rodas por raio "escorregava"
+          // devagar com o freio puxado, e o ônibus andava sozinho metros); uma batida forte ainda
+          // empurra, e depois ele para de novo
+          const v = c.fisica.corpo.linvel();
+          if (Math.hypot(v.x, v.z) < 0.8) { c.fisica.corpo.setLinvel({ x: 0, y: v.y, z: 0 }, false); c.fisica.corpo.setAngvel({ x: 0, y: 0, z: 0 }, false); }
+        }
         continue;
       }
       if (this.dirigir(c, c.ia, dt, pedestreNoCaminho, jogador, carroDoJogador) === 'sair') this.remover(c);
@@ -159,7 +180,7 @@ export class Trafego {
     // avança o parâmetro s na faixa (projeção da posição na linha)
     m.s = projetar(m.faixa.pontos, p.x, p.z, m.s);
     if (m.s > m.faixa.comprimento - 1) {
-      m.proxima ??= proximaFaixa(this.rede, m.faixa, this.r());
+      m.proxima ??= this.proxima(m.faixa);
       if (!m.proxima) {
         // chegou na ponta do mapa: some se o jogador não estiver vendo de perto
         if (Math.hypot(p.x - jogador.x, p.z - jogador.z) > 30 || m.s > m.faixa.comprimento + 6) return 'sair';
@@ -174,7 +195,7 @@ export class Trafego {
     const olhar = 4 + Math.abs(v) * 0.7;
     let alvo = pontoNaLinha(m.faixa.pontos, m.s + olhar);
     if (m.s + olhar > m.faixa.comprimento) {
-      m.proxima ??= proximaFaixa(this.rede, m.faixa, this.r());
+      m.proxima ??= this.proxima(m.faixa);
       if (m.proxima) alvo = pontoNaLinha(m.proxima.pontos, m.s + olhar - m.faixa.comprimento);
     }
     const ang = difAngulo(Math.atan2(alvo.x - p.x, alvo.z - p.z), rumo);
@@ -285,30 +306,50 @@ export function difAngulo(a: number, b: number) {
  * Vitrine: estaciona um veículo de cada modelo na beira das ruas mais perto de (x, z), um atrás
  * do outro, com espaço entre eles. Devolve onde ficou cada um (para os testes).
  */
-export function estacionarVitrine(faixas: Faixa[], x: number, z: number, estacionar: (x: number, z: number, angulo: number, m: ModeloCarro) => void) {
+export function estacionarVitrine(faixas: Faixa[], x: number, z: number, estacionar: (x: number, z: number, angulo: number, m: ModeloCarro) => void, larguraFaixa?: (f: Faixa) => number) {
   const perto = faixas
     .map((f) => ({ f, p: pontoNaLinha(f.pontos, f.comprimento / 2) }))
-    .filter(({ f }) => f.comprimento > 25)
+    // rua estreita não tem onde estacionar: quem passa (o ônibus na curva) raspava nos parados
+    .filter(({ f }) => f.comprimento > 25 && (!larguraFaixa || larguraFaixa(f) >= 2.4))
     .sort((a, b) => Math.hypot(a.p.x - x, a.p.z - z) - Math.hypot(b.p.x - x, b.p.z - z));
   // do maior (ônibus) para o menor, para o ônibus pegar uma rua comprida
   const fila = [...MODELOS].sort((a, b) => b.meio[2] - a.meio[2]);
   const usados = new Set<number>();
-  const postos: { x: number; z: number; m: ModeloCarro }[] = [];
+  const postos: { x: number; z: number; angulo: number; faixa: number; m: ModeloCarro }[] = [];
   for (const { f } of perto) {
     if (!fila.length) break;
     if (usados.has(f.trecho)) continue;
+    // só a faixa da beira (sem outra faixa à direita): estacionado junto da calçada, sem
+    // invadir a faixa do lado (o ônibus que passava raspava nos estacionados)
+    const meio = pontoNaLinha(f.pontos, f.comprimento / 2);
+    const temADireita = faixas.some((g) => {
+      if (g === f || g.trecho !== f.trecho) return false;
+      const q = pontoNaLinha(g.pontos, g.comprimento / 2);
+      return (q.x - meio.x) * -meio.dz + (q.z - meio.z) * meio.dx > 0.5 && (q.dx * meio.dx + q.dz * meio.dz) > 0;
+    });
+    if (temADireita) continue;
     usados.add(f.trecho);
-    const lado = deslocar(f.pontos, 1.2);
-    let s = 6;
+    // encostado no meio-fio (meio em cima da calçada, como no Centro): o lado de fora do
+    // veículo fica além da beira da faixa, longe de quem passa na outra mão
+    const lf = larguraFaixa?.(f) ?? 3;
+    // longe das pontas da faixa: ali ficam a faixa de pedestre e o cruzamento
+    let s = 20;
     while (fila.length) {
       const m = fila[0], comp = m.meio[2] * 2;
-      if (s + comp + 2 > f.comprimento - 6) break;
+      if (s + comp + 2 > f.comprimento - 20) break;
+      const lado = deslocar(f.pontos, Math.max(1.2, lf / 2 + m.meio[0] - 0.35));
       const p = pontoNaLinha(lado, s + comp / 2);
       estacionar(p.x, p.z, Math.atan2(p.dx, p.dz), m);
-      postos.push({ x: p.x, z: p.z, m });
+      postos.push({ x: p.x, z: p.z, angulo: Math.atan2(p.dx, p.dz), faixa: f.id, m });
       fila.shift();
       s += comp + 2.5;
     }
   }
   return postos;
+}
+
+/** largura de uma faixa de rolamento (a via dividida pelas faixas dos dois sentidos) */
+export function larguraDaFaixa(rede: Rede, f: Faixa): number {
+  const v = rede.trechos[f.trecho].via;
+  return v.largura / ((v.maoUnica ? 1 : 2) * Math.max(1, v.faixas));
 }

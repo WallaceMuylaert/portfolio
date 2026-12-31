@@ -50,7 +50,7 @@ import { Multidao, type PessoaVisivel } from './humanos/multidao.ts';
 import { Mente, Necess, Populacao, Posicao, TROMBADA, Visual, type CarroVisto, type Contexto } from './npc/populacao.ts';
 import { Acao } from './npc/mente.ts';
 import { VidaCorpo, type Humor } from './humanos/vida.ts';
-import { Trafego, estacionarVitrine, type Carro } from './veiculos/trafego.ts';
+import { Trafego, estacionarVitrine, larguraDaFaixa, type Carro } from './veiculos/trafego.ts';
 import { Jogador } from './jogador/jogador.ts';
 import { HISTORIA, anotar, caderno } from './educativo/lugares.ts';
 
@@ -311,7 +311,15 @@ async function iniciar() {
   cena.add(jogador.humano.raiz);
 
   // um de cada veículo estacionado perto do começo, para o jogador experimentar todos
-  estacionarVitrine(mundo.rede.faixas, jx, jz, (x, z, ang, m) => trafego.estacionar(x, z, ang, m));
+  // vitrine: um de cada veículo estacionado perto do começo. A faixa vira faixa de estacionamento
+  // (o trânsito não entra e não empurra os parados) e o lugar de cada um fica fora do caminho
+  // das pessoas (ninguém atravessa a lataria)
+  for (const p of estacionarVitrine(mundo.rede.faixas, jx, jz, (x, z, ang, m) => trafego.estacionar(x, z, ang, m), (f) => larguraDaFaixa(mundo.rede, f))) {
+    trafego.faixasEstacionamento.add(p.faixa);
+    const sx = Math.sin(p.angulo), cx = Math.cos(p.angulo), mx = p.m.meio[0] + 0.35, mz = p.m.meio[2] + 0.35;
+    const canto = (a: number, b: number): [number, number] => [p.x + cx * a + sx * b, p.z - sx * a + cx * b];
+    mundo.grade.pintarPoligono([canto(-mx, -mz), canto(mx, -mz), canto(mx, mz), canto(-mx, mz)], 0);
+  }
   for (let i = 0; i < (MOVEL ? 5 : 9); i++) trafego.nascerIa({ x: jx, z: jz }, true);
 
   // ---------- crime e consequência ----------
@@ -777,7 +785,8 @@ async function iniciar() {
       populacao.passo(dt, ctx);
       eventos.passo(dt);
       trafego.passo(dt, pedestreNoCaminho, jogador, jogador.carro);
-      populacao.prepararCampos();
+      populacao.prepararCampos(false);
+      populacao.trabalharCampos(MOVEL ? 6000 : 12000);
       blocos?.atualizar(jogador.x, jogador.z);
     }
     const tSim = performance.now() - t0;

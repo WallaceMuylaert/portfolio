@@ -135,12 +135,16 @@ export class Populacao {
   }
 
   /** calcula aos poucos os campos de fluxo que faltam (um por chamada), para não travar a tela */
-  prepararCampos(): boolean {
+  /** calcula um pedaço dos campos de caminho pedidos (chamar uma vez por quadro) */
+  trabalharCampos(orcamento?: number) { return this.grade.trabalhar(orcamento); }
+
+  /** `sincrono` falso só pede o campo (o jogo calcula aos poucos com `trabalharCampos`) */
+  prepararCampos(sincrono = true): boolean {
     // só os destinos mais usados; bancos e o resto são calculados quando alguém precisa
     while (this.preparados < this.destinos.length && this.preparados < this.grade.maxCampos - 8) {
       const d = this.destinos[this.preparados++];
       if (d.tipo === 'banco' || this.grade.temCampo(d.id)) continue;
-      this.grade.campo(d.id, d.x, d.z);
+      if (sincrono) this.grade.campo(d.id, d.x, d.z); else this.grade.pedirCampo(d.id, d.x, d.z);
       return true;
     }
     return false;
@@ -395,7 +399,10 @@ export class Populacao {
     const atual = Mente.acao[eid];
     const nova = escolher(this.notas, atual);
     // quem já chegou e está fazendo a ação (sentado, conversando) continua, a não ser que algo mais forte apareça
-    if (nova === atual && (Mente.chegou[eid] === 0 || atual === Acao.Sentar || atual === Acao.Conversar || atual === Acao.Comer || atual === Acao.Fugir || atual === Acao.Olhar)) return;
+    // (mas quem "passeia" sem ter para onde ir escolhe um lugar: antes ficava parado para sempre,
+    // e mais da metade de quem queria andar ficava plantado no lugar)
+    const semRumo = Mente.destino[eid] < 0 && (atual === Acao.Passear || atual === Acao.IrAoDestino || atual === Acao.Comer || atual === Acao.IrEmbora || atual === Acao.PegarBarca);
+    if (nova === atual && !semRumo && (Mente.chegou[eid] === 0 || atual === Acao.Sentar || atual === Acao.Conversar || atual === Acao.Comer || atual === Acao.Fugir || atual === Acao.Olhar)) return;
     this.comecar(eid, nova, parceiro, ferido);
   }
 
@@ -601,7 +608,11 @@ export class Populacao {
           }
         }
       } else {
-        this.grade.direcao(this.grade.campo(destino.id, destino.x, destino.z), x, z, this.dir);
+        // campo de caminho: se ainda não está pronto (é calculado aos poucos, sem travar o
+        // quadro), vai em linha reta na direção do lugar enquanto isso
+        const campo = this.grade.pedirCampo(destino.id, destino.x, destino.z);
+        if (campo) this.grade.direcao(campo, x, z, this.dir);
+        else { const ex = destino.x - x, ez = destino.z - z, l = Math.hypot(ex, ez) || 1; this.dir[0] = ex / l; this.dir[1] = ez / l; }
         dx = this.dir[0]; dz = this.dir[1];
         // correndo da chuva
         if (this.abrigando.has(eid)) { vel = Math.max(vel, 3.2); anim = 'correr'; }

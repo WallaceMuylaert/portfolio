@@ -210,6 +210,8 @@ class HumanoModelo implements Corpo {
   private ativa: Instancia | null = null;
   private acoes = new Map<string, AnimationAction>();
   private velocidade = 0;
+  /** cada pessoa respira e se mexe parada no seu próprio ritmo (ninguém em sincronia) */
+  private ritmoProprio = 1;
 
   constructor(generos: Generos, cabelos: Cabelos, clipes: Map<string, AnimationClip>) {
     this.generos = generos;
@@ -293,6 +295,7 @@ class HumanoModelo implements Corpo {
       cc.needsUpdate = true;
     }
     // altura e porte: o corpo base tem perto de 1,8 m
+    this.ritmoProprio = 0.82 + (((ap.topo * 7 + ap.cabelo * 3 + ap.forma * 5 + ap.pele) % 13) / 12) * 0.36;
     const porte = [0.94, 1, 1.07][Math.floor((ap.forma % 6) / 2)];
     const alt = ap.escala * (feminino ? 0.97 : 1);
     this.raiz.scale.set(alt * porte, alt, alt * porte);
@@ -318,7 +321,7 @@ class HumanoModelo implements Corpo {
     if (!nova) return;
     const velha = this.acoes.get(this.atual);
     nova.reset();
-    nova.timeScale = 1;
+    nova.timeScale = this.ritmoProprio;
     if (fase !== undefined && nova.loop !== LoopOnce) nova.time = fase * nova.getClip().duration;
     nova.play();
     if (velha && velha !== nova && fade > 0) velha.crossFadeTo(nova, fade, false);
@@ -331,7 +334,7 @@ class HumanoModelo implements Corpo {
     const a = this.acoes.get(this.atual);
     const passada = CLIPES[this.atual]?.[1];
     if (!a) return;
-    a.timeScale = passada && velocidade > 0 ? Math.max(0.5, Math.min(1.8, velocidade / (passada * this.raiz.scale.y))) : 1;
+    a.timeScale = passada && velocidade > 0 ? Math.max(0.5, Math.min(1.8, velocidade / (passada * this.raiz.scale.y))) : this.ritmoProprio;
   }
 
   atualizar(dt: number) { this.viva.mixer.update(dt); }

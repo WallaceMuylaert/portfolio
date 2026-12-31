@@ -130,32 +130,93 @@ export class Grade {
   temCampo(chave: string) { return this.campos.has(chave); }
 
   private dijkstra(alvo: number): Float32Array {
+    const t = this.comecarDijkstra(alvo);
+    this.continuarDijkstra(t, Infinity);
+    return t.dist;
+  }
+
+  // ---------- Dijkstra que pode parar no meio (para não travar um quadro) ----------
+  private heap: HeapMin | null = null;
+  private comecarDijkstra(alvo: number) {
     const n = this.larg * this.alt;
     const dist = new Float32Array(n).fill(Infinity);
-    if (alvo < 0) return dist;
-    const heap = new HeapMin(n);
-    dist[alvo] = 0;
-    heap.push(alvo, 0);
-    const L = this.larg, custo = this.custo;
-    const VIZ = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]];
-    while (heap.tamanho) {
-      const c = heap.pop();
-      const dc = dist[c];
-      const i = c % L, j = (c - i) / L;
-      for (const [di, dj, passo] of VIZ) {
-        const ni = i + di, nj = j + dj;
-        if (ni < 0 || nj < 0 || ni >= L || nj >= this.alt) continue;
-        const v = nj * L + ni;
-        const cv = custo[v];
-        if (!cv) continue;
-        // na diagonal, não corta quina de parede
-        if (di && dj && (!custo[j * L + ni] || !custo[nj * L + i])) continue;
-        const nd = dc + passo * (cv + custo[c]) * 0.5;
-        if (nd < dist[v]) { dist[v] = nd; heap.push(v, nd); }
-      }
-    }
-    return dist;
+    const heap = (this.heap ??= new HeapMin(n));
+    heap.tamanho = 0;
+    if (alvo >= 0) { dist[alvo] = 0; heap.push(alvo, 0); }
+    return { dist, heap };
   }
+
+  /** processa até `orcamento` células; devolve true quando terminou */
+  private continuarDijkstra(t: { dist: Float32Array; heap: HeapMin }, orcamento: number): boolean {
+    const { dist, heap } = t;
+    const L = this.larg, A = this.alt, custo = this.custo, R2 = Math.SQRT2;
+    let feitos = 0;
+    while (heap.tamanho && feitos < orcamento) {
+      const c = heap.popComPrioridade();
+      const dc = heap.ultimaPrioridade;
+      if (dc > dist[c]) continue; // entrada velha na fila
+      feitos++;
+      const i = c % L, j = (c - i) / L, cc = custo[c];
+      const temE = i > 0, temD = i < L - 1, temC = j > 0, temB = j < A - 1;
+      // retos
+      if (temD) this.relaxar(c + 1, dc, 1, cc, dist, heap);
+      if (temE) this.relaxar(c - 1, dc, 1, cc, dist, heap);
+      if (temB) this.relaxar(c + L, dc, 1, cc, dist, heap);
+      if (temC) this.relaxar(c - L, dc, 1, cc, dist, heap);
+      // diagonais: não corta quina de parede
+      if (temD && temB && custo[c + 1] && custo[c + L]) this.relaxar(c + L + 1, dc, R2, cc, dist, heap);
+      if (temD && temC && custo[c + 1] && custo[c - L]) this.relaxar(c - L + 1, dc, R2, cc, dist, heap);
+      if (temE && temB && custo[c - 1] && custo[c + L]) this.relaxar(c + L - 1, dc, R2, cc, dist, heap);
+      if (temE && temC && custo[c - 1] && custo[c - L]) this.relaxar(c - L - 1, dc, R2, cc, dist, heap);
+    }
+    return heap.tamanho === 0;
+  }
+
+  private relaxar(v: number, dc: number, passo: number, cc: number, dist: Float32Array, heap: HeapMin) {
+    const cv = this.custo[v];
+    if (!cv) return;
+    const nd = dc + passo * (cv + cc) * 0.5;
+    if (nd < dist[v]) { dist[v] = nd; heap.push(v, nd); }
+  }
+
+  // ---------- pedidos de campo sem travar ----------
+  private pedidos = new Map<string, { x: number; z: number }>();
+  private emCurso: { chave: string; dist: Float32Array; heap: HeapMin } | null = null;
+
+  /**
+   * O campo do destino, se já está pronto; senão pede (é calculado aos poucos por `trabalhar`)
+   * e devolve undefined. Quem pede anda em linha reta até lá enquanto isso.
+   */
+  pedirCampo(chave: string, x: number, z: number): Float32Array | undefined {
+    const d = this.campos.get(chave);
+    if (d) { this.campos.delete(chave); this.campos.set(chave, d); return d; }
+    if (!this.pedidos.has(chave) && this.emCurso?.chave !== chave) this.pedidos.set(chave, { x, z });
+    return undefined;
+  }
+
+  /** calcula campos pedidos, até `orcamento` células por chamada (uma fatia por quadro) */
+  trabalhar(orcamento = 12000): boolean {
+    if (!this.emCurso) {
+      const prox = this.pedidos.entries().next();
+      if (prox.done) return false;
+      const [chave, { x, z }] = prox.value;
+      this.pedidos.delete(chave);
+      if (this.campos.has(chave)) return true;
+      const t = this.comecarDijkstra(this.maisProximaAndavel(x, z));
+      // a fila é compartilhada: o campo em curso usa a sua própria cópia de estado
+      this.emCurso = { chave, dist: t.dist, heap: new HeapMin(1024) };
+      this.emCurso.heap.copiarDe(t.heap);
+    }
+    const e = this.emCurso;
+    if (this.continuarDijkstra(e, orcamento)) {
+      if (this.campos.size >= this.maxCampos) this.campos.delete(this.campos.keys().next().value!);
+      this.campos.set(e.chave, e.dist);
+      this.emCurso = null;
+    }
+    return true;
+  }
+
+  get pendentes() { return this.pedidos.size + (this.emCurso ? 1 : 0); }
 
   /**
    * Direção para seguir até o destino a partir de (x,z), lendo o campo.
@@ -197,8 +258,8 @@ export class Grade {
 
 /** Fila de prioridade binária (min-heap) com arrays tipados, sem criar objetos no laço. */
 export class HeapMin {
-  private ids: Int32Array;
-  private pri: Float32Array;
+  ids: Int32Array;
+  pri: Float32Array;
   tamanho = 0;
   constructor(cap: number) { this.ids = new Int32Array(cap * 2); this.pri = new Float32Array(cap * 2); }
   push(id: number, p: number) {
@@ -213,6 +274,12 @@ export class HeapMin {
       this.ids[k] = this.ids[pai]; this.pri[k] = this.pri[pai]; k = pai;
     }
     this.ids[k] = id; this.pri[k] = p;
+  }
+  ultimaPrioridade = 0;
+  popComPrioridade(): number { this.ultimaPrioridade = this.pri[0]; return this.pop(); }
+  copiarDe(o: HeapMin) {
+    if (this.ids.length < o.tamanho) { this.ids = new Int32Array(o.tamanho * 2); this.pri = new Float32Array(o.tamanho * 2); }
+    this.ids.set(o.ids.subarray(0, o.tamanho)); this.pri.set(o.pri.subarray(0, o.tamanho)); this.tamanho = o.tamanho;
   }
   pop(): number {
     const topo = this.ids[0];

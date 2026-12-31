@@ -29,7 +29,7 @@ async function medir(chuva: number) {
       const [tx, tz] = ida[alvo % ida.length], ex = tx - Posicao.x[vend], ez = tz - Posicao.z[vend], l = Math.hypot(ex, ez);
       if (l < 2) alvo++; else pop.guiar(vend, ex / l, ez / l, 1, 1 / 30, 'andar');
     }
-    pop.passo(1 / 30, ctx); pop.prepararCampos();
+    pop.passo(1 / 30, ctx); pop.prepararCampos(); pop.trabalharCampos();
     if (i > 30 * 60 && i % 30 === 0) {
       const v = pop.vivos.filter((e) => !pop.caida(e));
       for (const a of v) {

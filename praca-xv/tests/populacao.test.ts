@@ -68,3 +68,25 @@ test('atropelamento: a pessoa cai, alguém ajuda e ela levanta', () => {
   assert.ok(ajudou, 'alguém foi ajudar');
   assert.ok(!hasComponent(pop.mundo, vitima, Queda), 'levantou');
 });
+
+test('quem quer passear anda: ninguém fica plantado sem destino', () => {
+  const nav = montarNavegacao(ESBOCO, montarRede(ESBOCO));
+  const pop = new Populacao(nav.grade, nav.destinos, new Eventos(), 80);
+  const ctx: Contexto = { hora: 10.5, jogador: { x: 1000, z: 1000, vx: 0, vz: 0, aPe: true }, carros: [] };
+  while (pop.prepararCampos()) { /* */ }
+  pop.povoar(70, { ...ctx, jogador: { x: 0, z: 0, vx: 0, vz: 0, aPe: true } });
+  let querem = 0, plantados = 0;
+  for (let janela = 0; janela < 40; janela++) {
+    const antes = new Map(pop.vivos.map((e) => [e, [Posicao.x[e], Posicao.z[e]]]));
+    for (let k = 0; k < 90; k++) { pop.passo(1 / 30, ctx); pop.trabalharCampos(); }
+    if (janela < 5) continue;
+    for (const e of pop.vivos) {
+      const a = antes.get(e);
+      if (!a || Mente.chegou[e] || (Mente.acao[e] !== Acao.Passear && Mente.acao[e] !== Acao.IrAoDestino)) continue;
+      querem++;
+      if (Math.hypot(Posicao.x[e] - a[0], Posicao.z[e] - a[1]) < 0.8) plantados++;
+    }
+  }
+  assert.ok(querem > 100);
+  assert.ok(plantados / querem < 0.15, `${((plantados / querem) * 100).toFixed(0)}% de quem queria andar ficou parado 3 s`);
+});

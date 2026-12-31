@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { FisicaCarro, MODELOS } from '../src/veiculos/fisicaCarro.ts';
 import { VisualCarro } from '../src/veiculos/visualCarro.ts';
-import { Trafego, estacionarVitrine, type Carro } from '../src/veiculos/trafego.ts';
+import { Trafego, estacionarVitrine, larguraDaFaixa, type Carro } from '../src/veiculos/trafego.ts';
 import { Jogador } from '../src/jogador/jogador.ts';
 import { fabricaProcedural } from '../src/humanos/humanoide.ts';
 import { GRUPO, grupos, type Rapier } from '../src/motor/fisica.ts';
@@ -81,7 +81,7 @@ test('vitrine: um de cada estacionado perto do começo, sem um em cima do outro 
   const { w } = await mundo();
   const t = new Trafego(R, w, rede, new Group(), new Eventos(), 0);
   const inicio = mapa.lugares.find((l) => l.nome === 'Chafariz do Mestre Valentim')!;
-  const postos = estacionarVitrine(rede.faixas, inicio.x - 12, inicio.z + 6, (x, z, a, m) => t.estacionar(x, z, a, m));
+  const postos = estacionarVitrine(rede.faixas, inicio.x - 12, inicio.z + 6, (x, z, a, m) => t.estacionar(x, z, a, m), (f) => larguraDaFaixa(rede, f));
   assert.equal(postos.length, MODELOS.length);
   for (const p of postos) assert.ok(Math.hypot(p.x - inicio.x, p.z - inicio.z) < 150, `${p.m.nome} longe demais`);
   for (const a of postos) for (const b of postos) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > a.m.meio[2] + b.m.meio[2] - 0.5, `${a.m.nome} em cima de ${b.m.nome}`);
@@ -153,4 +153,29 @@ test('trânsito perto do jogador e semáforo: carro nasce nas ruas em volta, par
   let vMax = 0;
   for (let i = 0; i < 60 * 8 && t.carros.includes(c); i++) { t.passo(1 / 60, () => false, longe, null); for (const k of t.carros) k.fisica.passo(1 / 60); w.step(); if (t.carros.includes(c)) vMax = Math.max(vMax, c.fisica.velocidade()); }
   assert.ok(vMax > 2, `não saiu no verde: ${vMax.toFixed(1)} m/s`);
+});
+
+test('vitrine fica parada: o trânsito não entra na faixa de estacionamento nem empurra os estacionados (mapa real)', { skip: !existsSync(new URL('../gerado/mapa-jogo.json', import.meta.url)) && 'sem o mapa', timeout: 240000 }, async () => {
+  const mapa: Mapa = JSON.parse(readFileSync(new URL('../gerado/mapa-jogo.json', import.meta.url), 'utf8'));
+  const rede = montarRede(mapa);
+  const { w } = await mundo();
+  const t = new Trafego(R, w, rede, new Group(), new Eventos(), 14);
+  const inicio = mapa.lugares.find((l) => l.nome === 'Chafariz do Mestre Valentim')!;
+  const parados = estacionarVitrine(rede.faixas, inicio.x - 12, inicio.z + 6, (x, z, a, m) => t.estacionar(x, z, a, m), (f) => larguraDaFaixa(rede, f));
+  for (const p of parados) t.faixasEstacionamento.add(p.faixa);
+  const carrosParados = t.carros.slice();
+  const antes = carrosParados.map((c) => { const p = c.fisica.corpo.translation(); return [p.x, p.z]; });
+  const jog = { x: inicio.x, z: inicio.z };
+  for (let i = 0; i < 14; i++) t.nascerPerto(jog, 20, 150);
+  let entrou = 0;
+  for (let i = 0; i < 60 * 60; i++) {
+    t.passo(1 / 60, () => false, jog, null);
+    for (const c of t.carros) { c.fisica.passo(1 / 60); if (c.ia && t.faixasEstacionamento.has(c.ia.faixa.id)) entrou++; }
+    w.step();
+  }
+  assert.equal(entrou, 0, 'carro de IA andou numa faixa de estacionamento');
+  carrosParados.forEach((c, k) => {
+    const p = c.fisica.corpo.translation();
+    assert.ok(Math.hypot(p.x - antes[k][0], p.z - antes[k][1]) < 0.5, `${c.fisica.modelo.nome} foi empurrado ${Math.hypot(p.x - antes[k][0], p.z - antes[k][1]).toFixed(1)} m`);
+  });
 });
