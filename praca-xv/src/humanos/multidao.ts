@@ -4,7 +4,7 @@
 // - longe: a mesma malha "congelada" em 3 poses (passo A, passo B e parado), desenhada com
 //   instâncias (InstancedMesh): centenas de pessoas em poucas chamadas de desenho.
 import {
-  BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, CanvasTexture, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry, type Material, MeshStandardMaterial, Object3D, Quaternion, Vector3, type Bone, type Camera,
+  BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, CanvasTexture, InstancedBufferAttribute, InterleavedBuffer, InterleavedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry, type Material, MeshStandardMaterial, Object3D, Quaternion, Vector3, type Bone, type Camera,
 } from 'three';
 import type { World } from '@dimforge/rapier3d-compat';
 import type { Rapier } from '../motor/fisica.ts';
@@ -53,7 +53,7 @@ interface Caido { boneco: Boneco | null; levantando: number; pose: Matrix4[]; os
 const LEVANTAR = 1.6, MISTURA = 0.45;
 
 /** quadros assados para quem está longe: 6 do ciclo de andar e 1 parado (o último) */
-const QUADROS_ANDAR = 6;
+const QUADROS_ANDAR = 4;
 const POSES_LONGE: [string, number][] = [...Array.from({ length: QUADROS_ANDAR }, (_, i) => ['andar', i / QUADROS_ANDAR] as [string, number]), ['parado', 0]];
 /** metros por ciclo de passada (um passo com cada pé) */
 const PASSADA = 1.5;
@@ -180,7 +180,14 @@ export class Multidao {
     return GRUPOS_LONGE.map((_, g) => {
       const geo = new BufferGeometry();
       geo.setAttribute('position', new BufferAttribute(quadros[0], 3));
-      for (let k = 1; k < quadros.length; k++) geo.setAttribute(`q${k}`, new BufferAttribute(quadros[k], 3));
+      // os outros quadros entram num buffer só, intercalado: a placa de vídeo aceita poucos
+      // buffers de vértice por desenho (8 no WebGPU) e um por quadro estourava o limite
+      // (a tela ficava preta)
+      const nq = quadros.length - 1, nv = quadros[0].length / 3;
+      const inter = new Float32Array(nv * nq * 3);
+      for (let v = 0; v < nv; v++) for (let k = 0; k < nq; k++) inter.set(quadros[k + 1].subarray(v * 3, v * 3 + 3), (v * nq + k) * 3);
+      const buf = new InterleavedBuffer(inter, nq * 3);
+      for (let k = 1; k <= nq; k++) geo.setAttribute(`q${k}`, new InterleavedBufferAttribute(buf, 3, (k - 1) * 3));
       geo.setIndex(tri[g]);
       geo.computeVertexNormals();
       geo.setAttribute('quadro', this.quadro);

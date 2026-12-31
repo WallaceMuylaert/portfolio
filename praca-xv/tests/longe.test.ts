@@ -34,9 +34,9 @@ test('longe: quem anda passa pelos quadros do ciclo; quem está parado fica no q
   const andando = { eid: 7, x: 0, y: 0, z: 0, rumo: 0, anim: 'andar', ritmo: 1.4, inclinacao: 0, aparencia: ap(1) } as PessoaVisivel;
   const vistos = new Set<number>();
   for (let t = 0; t < 2; t += 1 / 30) vistos.add(Multidao.quadroLonge(andando, t));
-  assert.ok(vistos.size >= 5, `só ${vistos.size} quadros do andar`);
-  assert.ok(![...vistos].includes(6));
-  assert.equal(Multidao.quadroLonge({ ...andando, anim: 'parado', ritmo: 0 }, 1), 6);
+  assert.ok(vistos.size >= 4, `só ${vistos.size} quadros do andar`);
+  assert.ok(![...vistos].includes(4));
+  assert.equal(Multidao.quadroLonge({ ...andando, anim: "parado", ritmo: 0 }, 1), 4);
 });
 
 test('na beira do raio de perto, ninguém fica trocando de corpo a cada quadro', () => {
@@ -55,4 +55,16 @@ test('na beira do raio de perto, ninguém fica trocando de corpo a cada quadro',
     antes = perto;
   }
   assert.ok(trocas <= 1, `${trocas} trocas de corpo em 2 segundos`);
+});
+
+test('cada malha da multidão cabe no limite de buffers de vértice da placa (8 no WebGPU)', () => {
+  const m = new Multidao(fabricaProcedural(), 2, 50, 20);
+  m.grupo.traverse((o) => {
+    const malha = o as unknown as { isMesh?: boolean; isInstancedMesh?: boolean; geometry: { attributes: Record<string, { data?: object; array: object }> } };
+    if (!malha.isMesh) return;
+    const buffers = new Set<object>();
+    for (const a of Object.values(malha.geometry.attributes)) buffers.add(a.data ?? a.array);
+    const total = buffers.size + (malha.isInstancedMesh ? 2 : 0) + 2; // matriz e cor da instância, folga para pele/ossos
+    assert.ok(total <= 8, `${(o as { name?: string }).name || 'malha'} usa ${total} buffers de vértice`);
+  });
 });

@@ -99,6 +99,21 @@ async function iniciar() {
   const semVideo = params.has('semvideo');
   const renderer = semVideo ? rendererVazio() : new WebGPURenderer({ canvas: tela, antialias: !MOVEL, forceWebGL: params.has('webgl'), powerPreference: 'high-performance' });
   await renderer.init();
+  // erro da placa de vídeo (WebGPU): um erro de validação deixa o quadro inteiro sem imagem.
+  // Mostra na tela uma vez, para dar para mandar a foto e corrigir
+  type DispositivoGPU = { addEventListener(t: string, f: (e: { error?: { message?: string } }) => void): void };
+  const dispositivo = (renderer.backend as unknown as { device?: DispositivoGPU }).device;
+  let erroMostrado = false;
+  dispositivo?.addEventListener('uncapturederror', (ev) => {
+    console.error('Erro da placa de vídeo:', ev.error?.message);
+    if (erroMostrado) return;
+    erroMostrado = true;
+    const el = document.createElement('div');
+    el.className = 'painel';
+    el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:40px;font:11px ui-monospace,monospace;padding:8px;z-index:20;white-space:pre-wrap;max-height:30vh;overflow:auto';
+    el.textContent = `Erro gráfico (mande uma foto desta mensagem): ${ev.error?.message ?? 'sem detalhe'}`.slice(0, 600);
+    document.body.appendChild(el);
+  });
   const backend = semVideo ? 'sem vídeo' : (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL 2';
   renderer.setPixelRatio(Math.min(devicePixelRatio, MOVEL ? 1.25 : 1.75));
   renderer.setSize(innerWidth, innerHeight);
@@ -444,9 +459,12 @@ async function iniciar() {
   };
   const SETAS = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
   atualizarCaderno();
-  $('creditos').innerHTML = (mapa.fonte === 'osm'
-    ? 'Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores do OpenStreetMap</a> (ODbL)'
-    : 'Mapa provisório') + ' · Pessoas: <a href="https://quaternius.com" target="_blank" rel="noopener">Quaternius</a> (CC0) · Luz: Poly Haven (CC0)';
+  // na tela só a marca pequena do mapa; os créditos completos ficam na ajuda (?)
+  const osm = mapa.fonte === 'osm';
+  $('creditos').innerHTML = osm ? '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>' : '';
+  $('creditos-ajuda').innerHTML = '<b>Créditos</b><br>' + (osm
+    ? 'Mapa: dados © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores do OpenStreetMap</a> (ODbL) e mapa do Detetive Cidadão'
+    : 'Mapa provisório') + '<br>Pessoas e animações: <a href="https://quaternius.com" target="_blank" rel="noopener">Quaternius</a> (CC0) · Luz do céu: Poly Haven (CC0)';
   const debug = params.has('debug');
   if (debug) $('debug').style.display = 'block';
 
