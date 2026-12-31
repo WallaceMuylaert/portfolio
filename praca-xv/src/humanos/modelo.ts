@@ -1,10 +1,14 @@
-// Corpo a partir do modelo 3D: manequim da Quaternius (CC0) com esqueleto de 53 ossos e
-// animações de captura de movimento (andar, correr, sentar, cair...). Cada pessoa é um clone
-// com esqueleto próprio; a malha é compartilhada, só a cor (pele, roupa, sapato) é de cada um.
-// O cabelo é gerado aqui, encaixado no formato da cabeça do modelo e preso ao osso da cabeça.
+// Gente de verdade: corpos da Quaternius (Universal Base Characters, CC0) com rosto, olhos,
+// sobrancelhas, cabelos e barba, animados pelas bibliotecas de animação da mesma autora
+// (Universal Animation Library 1 e 2, CC0), que usam o mesmo esqueleto de 65 ossos.
+//
+// Cada pessoa é um clone com esqueleto próprio. A malha e a textura (pele, rosto) são
+// compartilhadas; a roupa é pintada por cima, por vértice: cada vértice guarda uma cor e uma
+// "máscara" (0 = mostra a pele da textura, 1 = mostra a cor da roupa); o atributo "tom" tinge a
+// pele no tom da pessoa. A placa de vídeo mistura as duas (material feito em TSL no main.ts).
 import {
-  AnimationMixer, BufferAttribute, BufferGeometry, Color, Group, LoopOnce, LoopRepeat, MeshStandardMaterial, SkinnedMesh, Vector3,
-  type AnimationAction, type AnimationClip, type Object3D,
+  AnimationMixer, BufferAttribute, Color, Group, LoopOnce, LoopRepeat, MeshStandardMaterial, SkinnedMesh,
+  type AnimationAction, type AnimationClip, type Material, type Object3D, type Texture,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -13,149 +17,184 @@ import { REGIAO } from './corpo.ts';
 import { BAIXOS, PELES, SAPATOS, TOPOS, corCabelo, type Aparencia } from './aparencia.ts';
 import type { Corpo, FabricaCorpos } from './corpos.ts';
 
-/** animação lógica → clipe do modelo, e a velocidade (m/s) em que o clipe não "patina" */
-const CLIPES: Record<string, [string, number?]> = {
-  parado: ['Idle_Loop'], andar: ['Walk_Loop', 1.15], correr: ['Jog_Fwd_Loop', 3.0], disparar: ['Sprint_Loop', 4.8],
-  sentado: ['Sitting_Idle_Loop'], conversar: ['Idle_Talking_Loop'], acenar: ['Interact'], assustado: ['Crouch_Idle_Loop'],
-  caido: ['Death01'], agachado: ['Crouch_Idle_Loop'], ajudar: ['Fixing_Kneeling'], comer: ['Interact'], olhar: ['Idle_Loop'],
-  pular: ['Jump_Loop'], dirigir: ['Driving_Loop'], tropecar: ['Hit_Chest'],
+/** animação lógica → [clipe, passada em m/s do clipe (para acertar o pé com o chão), toca uma vez] */
+const CLIPES: Record<string, [string, number?, boolean?]> = {
+  parado: ['Idle_Loop'], andar: ['Walk_Loop', 1.25], correr: ['Jog_Fwd_Loop', 3.2], disparar: ['Sprint_Loop', 5.2],
+  sentado: ['Sitting_Idle_Loop'], conversar: ['Idle_Talking_Loop'], acenar: ['Yes'], assustado: ['Crouch_Idle_Loop'],
+  caido: ['Hit_Knockback', 0, true], agachado: ['Crouch_Idle_Loop'], ajudar: ['Fixing_Kneeling'], comer: ['Consume'],
+  olhar: ['Idle_FoldArms_Loop'], pular: ['Jump_Loop'], dirigir: ['Driving_Loop'], tropecar: ['Hit_Chest', 0, true],
+  levantar: ['LayToIdle', 0, true], telefone: ['Idle_TalkingPhone_Loop'], negar: ['Idle_No_Loop'], dancar: ['Dance_Loop'],
 };
-const UMA_VEZ = new Set(['Death01', 'Hit_Chest']);
 
+/** região do corpo pelo osso que mais puxa o vértice (esqueleto no padrão da Quaternius) */
 function regiaoDoOsso(nome: string): number {
-  if (/head|neck/.test(nome)) return REGIAO.PELE;
-  if (/hand|f_|thumb/.test(nome)) return REGIAO.MAO;
-  if (/forearm/.test(nome)) return REGIAO.ANTEBRACO;
-  if (/upper_arm|shoulder/.test(nome)) return REGIAO.MANGA;
-  if (/spine/.test(nome)) return REGIAO.TRONCO;
-  if (/thigh/.test(nome)) return REGIAO.COXA;
-  if (/shin/.test(nome)) return REGIAO.CANELA;
-  if (/foot|toe/.test(nome)) return REGIAO.SAPATO;
+  if (/^(Head|neck)/.test(nome)) return REGIAO.PELE;
+  if (/^(hand|index|middle|ring|pinky|thumb)/.test(nome)) return REGIAO.MAO;
+  if (/^lowerarm/.test(nome)) return REGIAO.ANTEBRACO;
+  if (/^upperarm/.test(nome)) return REGIAO.MANGA;
+  if (/^(spine|clavicle)/.test(nome)) return REGIAO.TRONCO;
+  if (/^thigh/.test(nome)) return REGIAO.COXA;
+  if (/^calf/.test(nome)) return REGIAO.CANELA;
+  if (/^(foot|ball)/.test(nome)) return REGIAO.SAPATO;
   return REGIAO.QUADRIL;
 }
 
-interface Base {
+/** tom médio de pele da textura original (medido no rosto): a pele de cada pessoa é a textura vezes (tom / este) */
+const PELE_BASE = new Color('#a47552');
+
+export interface CenaGltf { scene: Group; animations: AnimationClip[] }
+export interface ArquivosHumanos {
+  homem: CenaGltf; mulher: CenaGltf;
+  cabelos: Record<string, CenaGltf>;
+  animacoes: AnimationClip[];
+}
+export interface OpcoesHumanos {
+  /** material do corpo: pele da textura e roupa pelas cores dos vértices (veja o comentário no topo) */
+  materialCorpo?: (mapa: Texture | null) => Material;
+}
+
+const CABELOS_HOMEM = ['Hair_SimpleParted', 'Hair_Buzzed'];
+const CABELOS_MULHER = ['Hair_Long', 'Hair_Buns'];
+
+export async function carregarHumanos(base: string, opcoes: OpcoesHumanos = {}): Promise<FabricaCorpos> {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const ler = (n: string) => loader.loadAsync(`${base}${n}.glb`) as Promise<CenaGltf>;
+  const nomesCabelos = [...CABELOS_HOMEM, ...CABELOS_MULHER, 'Hair_Beard'];
+  const [homem, mulher, a1, a2, ...cabelos] = await Promise.all([ler('homem'), ler('mulher'), ler('UAL1_animacoes'), ler('UAL2_animacoes'), ...nomesCabelos.map(ler)]);
+  return montarFabrica({ homem, mulher, animacoes: [...a1.animations, ...a2.animations], cabelos: Object.fromEntries(nomesCabelos.map((n, i) => [n, cabelos[i]])) }, opcoes);
+}
+
+interface BaseGenero {
   cena: Object3D;
-  clipes: Map<string, AnimationClip>;
-  material: MeshStandardMaterial;
-  /** por malha do modelo: região de cada vértice */
-  regioes: Uint8Array[];
-  cabelo: { curto: BufferGeometry; longo: BufferGeometry };
+  /** a malha do corpo (pele + roupa) e a região de cada vértice */
+  nomeCorpo: string;
+  regiao: Uint8Array;
+  material: Material;
+  /** sobrancelhas: textura vezes a cor do cabelo da pessoa */
+  materialPelos: Map<string, MeshStandardMaterial>;
 }
+type Cabelos = Map<string, { malha: SkinnedMesh; material: MeshStandardMaterial }>;
 
-export async function carregarModeloHumano(url: string): Promise<FabricaCorpos> {
-  return montarFabrica(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url));
-}
-
-/** monta a fábrica a partir do glTF já lido (separado para os testes rodarem sem rede) */
-export function montarFabrica(gltf: { scene: Group; animations: AnimationClip[] }): FabricaCorpos {
-  const cena = gltf.scene;
-  const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0 });
-  const regioes: Uint8Array[] = [];
-  let cabeca: SkinnedMesh | undefined;
-  cena.traverse((o) => {
+function prepararGenero(g: CenaGltf, opcoes: OpcoesHumanos): BaseGenero {
+  let corpo: SkinnedMesh | undefined;
+  const malhas: SkinnedMesh[] = [];
+  g.scene.traverse((o) => {
     const m = o as SkinnedMesh;
     if (!m.isSkinnedMesh) return;
-    const ossos = m.skeleton.bones.map((b) => b.name);
-    const idx = m.geometry.getAttribute('skinIndex'), peso = m.geometry.getAttribute('skinWeight');
-    const r = new Uint8Array(idx.count);
-    for (let i = 0; i < idx.count; i++) {
-      let melhor = 0, maior = -1;
-      for (let k = 0; k < 4; k++) { const w = peso.getComponent(i, k); if (w > maior) { maior = w; melhor = idx.getComponent(i, k); } }
-      r[i] = regiaoDoOsso(ossos[melhor] ?? '');
-    }
-    regioes.push(r);
-    cabeca ??= m;
+    malhas.push(m);
+    // a malha com mais vértices é o corpo; as outras são olhos e sobrancelhas
+    if (!corpo || m.geometry.getAttribute('position').count > corpo.geometry.getAttribute('position').count) corpo = m;
   });
-  const base: Base = { cena, clipes: new Map(gltf.animations.map((c) => [c.name, c])), material, regioes, cabelo: gerarCabelo(cabeca!) };
-  return {
-    criar: () => new HumanoModelo(base),
-    quedaAnimada: true,
-    alturaCabeca: 1.95,
-  };
+  if (!corpo) throw new Error('modelo humano sem malha');
+  const materialPelos = new Map<string, MeshStandardMaterial>();
+  for (const m of malhas) {
+    if (m === corpo) continue;
+    const mat = m.material as MeshStandardMaterial;
+    mat.roughness = 0.5;
+    if (/hair/i.test(mat.name)) materialPelos.set(m.name, new MeshStandardMaterial({ name: mat.name, map: mat.map, vertexColors: true, roughness: 0.7, side: mat.side }));
+  }
+  const ossos = corpo.skeleton.bones.map((b) => b.name);
+  const idx = corpo.geometry.getAttribute('skinIndex'), peso = corpo.geometry.getAttribute('skinWeight');
+  const regiao = new Uint8Array(idx.count);
+  for (let i = 0; i < idx.count; i++) {
+    let melhor = 0, maior = -1;
+    for (let k = 0; k < 4; k++) { const w = peso.getComponent(i, k); if (w > maior) { maior = w; melhor = idx.getComponent(i, k); } }
+    regiao[i] = regiaoDoOsso(ossos[melhor] ?? '');
+  }
+  const mapa = (corpo.material as MeshStandardMaterial).map ?? null;
+  const material = opcoes.materialCorpo?.(mapa) ?? new MeshStandardMaterial({ map: mapa, vertexColors: true, roughness: 0.75 });
+  material.name ||= (corpo.material as Material).name;
+  return { cena: g.scene, nomeCorpo: corpo.name, regiao, material, materialPelos };
 }
 
-/**
- * Cabelo: uma casca de elipsoide ajustada aos vértices da cabeça (na pose de ligação),
- * recortada pela linha do cabelo (alta na testa, baixa na nuca). Preso 100% ao osso da cabeça.
- */
-function gerarCabelo(m: SkinnedMesh): { curto: BufferGeometry; longo: BufferGeometry } {
-  const ossos = m.skeleton.bones;
-  const iCabeca = ossos.findIndex((b) => b.name === 'DEF-head');
-  const iPescoco = ossos.findIndex((b) => b.name === 'DEF-neck');
-  const iPeito = ossos.findIndex((b) => b.name === 'DEF-spine003');
-  const pos = m.geometry.getAttribute('position'), idx = m.geometry.getAttribute('skinIndex'), peso = m.geometry.getAttribute('skinWeight');
-  const min = new Vector3(Infinity, Infinity, Infinity), max = new Vector3(-Infinity, -Infinity, -Infinity), v = new Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    let ok = false;
-    for (let k = 0; k < 4; k++) if (idx.getComponent(i, k) === iCabeca && peso.getComponent(i, k) > 0.9) ok = true;
-    if (!ok) continue;
-    v.fromBufferAttribute(pos, i);
-    min.min(v); max.max(v);
+export function montarFabrica(arq: ArquivosHumanos, opcoes: OpcoesHumanos = {}): FabricaCorpos {
+  const clipes = new Map(arq.animacoes.map((c) => [c.name, c]));
+  const generos = { homem: prepararGenero(arq.homem, opcoes), mulher: prepararGenero(arq.mulher, opcoes) };
+  // cabelo: material que multiplica a textura pela cor do vértice (a cor do cabelo de cada um)
+  const cabelos: Cabelos = new Map();
+  for (const [nome, g] of Object.entries(arq.cabelos)) {
+    g.scene.traverse((o) => {
+      const m = o as SkinnedMesh;
+      if (!m.isSkinnedMesh || cabelos.has(nome)) return;
+      const velho = m.material as MeshStandardMaterial;
+      cabelos.set(nome, { malha: m, material: new MeshStandardMaterial({ name: velho.name, map: velho.map, vertexColors: true, roughness: 0.65, side: velho.side }) });
+    });
   }
-  const c = min.clone().add(max).multiplyScalar(0.5), r = max.clone().sub(min).multiplyScalar(0.5);
-  // a cabeça do manequim começa no queixo: o centro do crânio fica um pouco acima do meio
-  const cy = c.y + r.y * 0.12, ry = r.y * 0.9;
-  const casca = (comprido: boolean) => {
-    const P: number[] = [], I: number[] = [], J: number[] = [], W: number[] = [];
-    const LAT = 12, LON = 18;
-    const ponto = (x: number, y: number, z: number, juntas: [number, number][]) => {
-      P.push(x, y, z);
-      const s = juntas.reduce((a, [, w]) => a + w, 0);
-      for (let k = 0; k < 4; k++) { J.push(juntas[k]?.[0] ?? 0); W.push(juntas[k] ? juntas[k][1] / s : 0); }
-    };
-    for (let i = 0; i <= LAT; i++) {
-      const phi = (i / LAT) * Math.PI * 0.62; // do topo até um pouco abaixo do meio
-      for (let j = 0; j < LON; j++) {
-        const th = (j / LON) * Math.PI * 2;
-        const frente = Math.cos(th); // +z é a frente do modelo
-        let x = Math.sin(phi) * Math.sin(th) * r.x * 1.1, z = c.z + Math.sin(phi) * frente * r.z * 1.1, y = cy + Math.cos(phi) * ry * 1.06;
-        // linha do cabelo: na testa para em cy + 0.2 ry; atrás desce até a nuca (mais ainda se é comprido)
-        const limite = frente > 0 ? cy + ry * (0.25 - 0.1 * (1 - frente)) : cy - ry * (comprido ? 0.55 : 0.4) * -frente + ry * 0.1 * (1 + frente);
-        if (y < limite) { y = limite; x *= 0.97; z = c.z + (z - c.z) * 0.97; }
-        ponto(c.x + x, y, z, [[iCabeca, 1]]);
-      }
-    }
-    for (let i = 0; i < LAT; i++) for (let j = 0; j < LON; j++) {
-      const a = i * LON + j, b = i * LON + ((j + 1) % LON), d = (i + 1) * LON + j, e = (i + 1) * LON + ((j + 1) % LON);
-      I.push(a, d, b, b, d, e);
-    }
-    if (comprido) {
-      // caimento atrás até os ombros
-      const ini = P.length / 3, ANEIS = 6, SEG = 10;
-      for (let k = 0; k <= ANEIS; k++) {
-        const t = k / ANEIS;
-        const y = cy - ry * 0.2 - t * ry * 2.4, z = c.z - r.z * (0.85 + t * 0.15), lx = r.x * (1.05 - t * 0.15), lz = r.z * (0.4 - t * 0.2);
-        const juntas: [number, number][] = t < 0.3 ? [[iCabeca, 1]] : t < 0.7 ? [[iCabeca, 0.5], [iPescoco, 0.5]] : [[iPescoco, 0.5], [iPeito, 0.5]];
-        for (let s = 0; s < SEG; s++) { const a = (s / SEG) * Math.PI * 2; ponto(c.x + Math.sin(a) * lx, y, z + Math.cos(a) * lz, juntas); }
-      }
-      for (let k = 0; k < ANEIS; k++) for (let s = 0; s < SEG; s++) {
-        const a = ini + k * SEG + s, b = ini + k * SEG + ((s + 1) % SEG), d = a + SEG, e = b + SEG;
-        I.push(a, d, b, b, d, e);
-      }
-    }
-    const g = new BufferGeometry();
-    g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3));
-    g.setAttribute('skinIndex', new BufferAttribute(new Uint16Array(J), 4));
-    g.setAttribute('skinWeight', new BufferAttribute(new Float32Array(W), 4));
-    g.setAttribute('color', new BufferAttribute(new Float32Array(P.length), 3));
-    g.setIndex(I);
-    g.computeVertexNormals();
-    return g;
-  };
-  return { curto: casca(false), longo: casca(true) };
+  return { criar: () => new HumanoModelo(generos, cabelos, clipes), quedaAnimada: true, alturaCabeca: 1.9 };
 }
 
 const cor = new Color();
-function corDaRegiao(r: number, ap: Aparencia): Color {
-  const pele = PELES[ap.pele];
+type Rgba = [number, number, number, number];
+function corDaRegiao(r: number, ap: Aparencia): Rgba {
+  const roupa = (hex: string, mascara = 1): Rgba => { cor.set(hex); return [cor.r, cor.g, cor.b, mascara]; };
+  // pele à mostra guarda a cor da peça vizinha (máscara 0): na borda da gola, da manga e da
+  // barra a mistura vai da pele direto para o tecido, sem faixa clara no meio
   switch (r) {
-    case REGIAO.TRONCO: case REGIAO.MANGA: return cor.set(TOPOS[ap.topo]);
-    case REGIAO.ANTEBRACO: return cor.set(ap.mangaLonga ? TOPOS[ap.topo] : pele);
-    case REGIAO.QUADRIL: case REGIAO.COXA: return cor.set(BAIXOS[ap.baixo]);
-    case REGIAO.CANELA: return cor.set(ap.pernaDeFora ? pele : BAIXOS[ap.baixo]);
-    case REGIAO.SAPATO: return cor.set(SAPATOS[ap.sapato]);
-    default: return cor.set(pele);
+    case REGIAO.TRONCO: case REGIAO.MANGA: return roupa(TOPOS[ap.topo]);
+    case REGIAO.ANTEBRACO: return roupa(TOPOS[ap.topo], ap.mangaLonga ? 1 : 0);
+    case REGIAO.QUADRIL: case REGIAO.COXA: return roupa(BAIXOS[ap.baixo]);
+    case REGIAO.CANELA: return roupa(BAIXOS[ap.baixo], ap.pernaDeFora ? 0 : 1);
+    case REGIAO.SAPATO: return roupa(SAPATOS[ap.sapato]);
+    default: return roupa(TOPOS[ap.topo], 0);
+  }
+}
+
+type Generos = { homem: BaseGenero; mulher: BaseGenero };
+
+/** um corpo de um gênero: clone com esqueleto, malhas e mixer próprios */
+class Instancia {
+  readonly cena: Object3D;
+  readonly corpo: SkinnedMesh;
+  readonly mixer: AnimationMixer;
+  readonly cabelos = new Map<string, SkinnedMesh>();
+  readonly pelos: SkinnedMesh[] = [];
+  readonly regiao: Uint8Array;
+  constructor(base: BaseGenero, cabelos: Cabelos) {
+    this.regiao = base.regiao;
+    this.cena = clonarEsqueleto(base.cena);
+    let corpo: SkinnedMesh | undefined;
+    this.cena.traverse((o) => {
+      const m = o as SkinnedMesh;
+      if (!m.isSkinnedMesh) return;
+      m.castShadow = true;
+      m.frustumCulled = false;
+      if (m.name === base.nomeCorpo) corpo = m;
+      const pelo = base.materialPelos.get(m.name);
+      if (pelo) {
+        const g = m.geometry.clone();
+        g.setAttribute('color', new BufferAttribute(new Float32Array(g.getAttribute('position').count * 3).fill(1), 3));
+        m.geometry = g; m.material = pelo;
+        this.pelos.push(m);
+      }
+    });
+    this.corpo = corpo!;
+    // geometria própria só para a cor; posição, normal, UV e pesos são compartilhados
+    const velha = this.corpo.geometry, g = velha.clone();
+    for (const nome of Object.keys(velha.attributes)) g.setAttribute(nome, velha.getAttribute(nome));
+    g.setAttribute('color', new BufferAttribute(new Float32Array(velha.getAttribute('position').count * 4), 4));
+    // tom de pele da pessoa, separado da cor da roupa: na borda da gola os dois não se misturam
+    g.setAttribute('tom', new BufferAttribute(new Float32Array(velha.getAttribute('position').count * 3), 3));
+    this.corpo.geometry = g;
+    this.corpo.material = base.material;
+    // cabelos e barba: presos ao esqueleto deste clone pelos nomes dos ossos
+    const porNome = new Map<string, Object3D>();
+    this.cena.traverse((o) => porNome.set(o.name, o));
+    for (const [nome, { malha, material }] of cabelos) {
+      const ossos = malha.skeleton.bones.map((b) => porNome.get(b.name));
+      if (ossos.some((b) => !b)) continue;
+      const geo = malha.geometry.clone();
+      geo.setAttribute('color', new BufferAttribute(new Float32Array(geo.getAttribute('position').count * 3).fill(1), 3));
+      const c = new SkinnedMesh(geo, material);
+      c.name = nome;
+      const Esqueleto = malha.skeleton.constructor as new (b: unknown[], inv: unknown[]) => SkinnedMesh['skeleton'];
+      c.bind(new Esqueleto(ossos, malha.skeleton.boneInverses), malha.bindMatrix);
+      c.castShadow = true;
+      c.frustumCulled = false;
+      c.visible = false;
+      this.corpo.parent!.add(c);
+      this.cabelos.set(nome, c);
+    }
+    this.mixer = new AnimationMixer(this.cena);
   }
 }
 
@@ -163,100 +202,111 @@ class HumanoModelo implements Corpo {
   readonly raiz = new Group();
   readonly corpo = new Group();
   atual = '';
-  private mixer: AnimationMixer;
+  private generos: Generos;
+  private cabelosBase: Cabelos;
+  private clipes: Map<string, AnimationClip>;
+  private inst: { homem?: Instancia; mulher?: Instancia } = {};
+  private ativa: Instancia | null = null;
   private acoes = new Map<string, AnimationAction>();
-  private corpos: SkinnedMesh[] = [];
-  private cabelo: SkinnedMesh;
-  private base: Base;
   private velocidade = 0;
 
-  constructor(base: Base) {
-    this.base = base;
-    const clone = clonarEsqueleto(base.cena);
-    clone.traverse((o) => {
-      const m = o as SkinnedMesh;
-      if (!m.isSkinnedMesh) return;
-      // geometria própria só para a cor; posições, normais e pesos são compartilhados
-      const g = new BufferGeometry();
-      for (const [nome, attr] of Object.entries(m.geometry.attributes)) if (nome !== 'uv1' && nome !== 'color') g.setAttribute(nome, attr);
-      g.setIndex(m.geometry.getIndex());
-      g.setAttribute('color', new BufferAttribute(new Float32Array(m.geometry.getAttribute('position').count * 3), 3));
-      g.boundingSphere = m.geometry.boundingSphere;
-      m.geometry = g;
-      m.material = base.material;
-      m.castShadow = true;
-      m.frustumCulled = false;
-      this.corpos.push(m);
-    });
-    const ref = this.corpos[0];
-    this.cabelo = new SkinnedMesh(base.cabelo.curto.clone(), base.material);
-    this.cabelo.bind(ref.skeleton, ref.bindMatrix);
-    this.cabelo.castShadow = true;
-    this.cabelo.frustumCulled = false;
-    ref.parent!.add(this.cabelo);
-    this.corpo.add(clone);
+  constructor(generos: Generos, cabelos: Cabelos, clipes: Map<string, AnimationClip>) {
+    this.generos = generos;
+    this.cabelosBase = cabelos;
+    this.clipes = clipes;
     this.raiz.add(this.corpo);
-    this.mixer = new AnimationMixer(clone);
+    this.usar('homem');
   }
 
-  malhas() { return this.corpos.map((malha, i) => ({ malha, regiao: this.base.regioes[i] })); }
+  /** troca o corpo (homem ou mulher), criando o clone na primeira vez */
+  private usar(g: 'homem' | 'mulher') {
+    const nova = this.inst[g] ??= new Instancia(this.generos[g], this.cabelosBase);
+    if (this.ativa === nova) return;
+    if (this.ativa) this.corpo.remove(this.ativa.cena);
+    this.ativa = nova;
+    this.corpo.add(nova.cena);
+    this.acoes.clear();
+    nova.mixer.stopAllAction();
+    const anterior = this.atual;
+    this.atual = '';
+    if (anterior) this.tocar(anterior, 0);
+  }
+
+  private get viva(): Instancia { return this.ativa!; }
+
+  /** ossos do esqueleto ativo, para o corpo mole */
+  ossos() { return this.viva.corpo.skeleton.bones; }
+
+  malhas() { return [{ malha: this.viva.corpo, regiao: this.viva.regiao }]; }
 
   vestir(ap: Aparencia) {
-    this.corpos.forEach((m, i) => {
-      const regiao = this.base.regioes[i];
-      const attr = m.geometry.getAttribute('color') as BufferAttribute;
-      const arr = attr.array as Float32Array;
-      const cache = new Map<number, [number, number, number]>();
-      for (let k = 0; k < regiao.length; k++) {
-        let c = cache.get(regiao[k]);
-        if (!c) { const x = corDaRegiao(regiao[k], ap); c = [x.r, x.g, x.b]; cache.set(regiao[k], c); }
-        arr[k * 3] = c[0]; arr[k * 3 + 1] = c[1]; arr[k * 3 + 2] = c[2];
-      }
-      attr.needsUpdate = true;
-    });
-    // cabelo: comprido ou curto, cor própria; careca esconde
-    const fonte = ap.forma % 2 === 1 ? this.base.cabelo.longo : this.base.cabelo.curto;
-    if (this.cabelo.geometry.getAttribute('position').count !== fonte.getAttribute('position').count) {
-      this.cabelo.geometry.dispose();
-      this.cabelo.geometry = fonte.clone();
-    }
-    const cc = this.cabelo.geometry.getAttribute('color') as BufferAttribute;
-    cor.set(corCabelo(ap.cabelo));
-    for (let k = 0; k < cc.count; k++) cc.setXYZ(k, cor.r, cor.g, cor.b);
-    cc.needsUpdate = true;
-    this.cabelo.visible = !ap.careca;
-    // o manequim tem 1,83 m; mulheres um pouco mais estreitas; porte varia a largura
     const feminino = ap.forma >= 6;
-    const porte = [0.92, 1, 1.1][Math.floor((ap.forma % 6) / 2)];
-    const alt = ap.escala * 0.95;
-    this.raiz.scale.set(alt * porte * (feminino ? 0.92 : 1), alt, alt * porte * (feminino ? 0.95 : 1));
+    this.usar(feminino ? 'mulher' : 'homem');
+    const v = this.viva;
+    const pele = new Color(PELES[ap.pele]);
+    pele.r /= PELE_BASE.r; pele.g /= PELE_BASE.g; pele.b /= PELE_BASE.b;
+    const attr = v.corpo.geometry.getAttribute('color') as BufferAttribute;
+    const arr = attr.array as Float32Array;
+    const cache = new Map<number, Rgba>();
+    for (let k = 0; k < v.regiao.length; k++) {
+      let c = cache.get(v.regiao[k]);
+      if (!c) { c = corDaRegiao(v.regiao[k], ap); cache.set(v.regiao[k], c); }
+      arr.set(c, k * 4);
+    }
+    attr.needsUpdate = true;
+    const tom = v.corpo.geometry.getAttribute('tom') as BufferAttribute;
+    for (let k = 0; k < tom.count; k++) tom.setXYZ(k, pele.r, pele.g, pele.b);
+    tom.needsUpdate = true;
+    // cabelo: estilo e cor pela aparência; barba em parte dos homens adultos
+    const estilos = feminino ? CABELOS_MULHER : CABELOS_HOMEM;
+    const estilo = ap.careca && !feminino ? '' : estilos[(ap.forma + ap.cabelo) % estilos.length];
+    const barba = !feminino && ap.idade > 25 && (ap.cabelo + ap.topo) % 3 === 0;
+    cor.set(corCabelo(ap.cabelo));
+    // a textura do cabelo já é castanha: a cor entra multiplicando, clareada para não escurecer demais
+    const r = Math.min(1.6, cor.r * 2.2 + 0.08), g = Math.min(1.6, cor.g * 2.2 + 0.08), b = Math.min(1.6, cor.b * 2.2 + 0.08);
+    for (const c of v.pelos) {
+      const cc = c.geometry.getAttribute('color') as BufferAttribute;
+      for (let k = 0; k < cc.count; k++) cc.setXYZ(k, r, g, b);
+      cc.needsUpdate = true;
+    }
+    for (const [nome, c] of v.cabelos) {
+      c.visible = nome === estilo || (nome === 'Hair_Beard' && barba);
+      if (!c.visible) continue;
+      const cc = c.geometry.getAttribute('color') as BufferAttribute;
+      for (let k = 0; k < cc.count; k++) cc.setXYZ(k, r, g, b);
+      cc.needsUpdate = true;
+    }
+    // altura e porte: o corpo base tem perto de 1,8 m
+    const porte = [0.94, 1, 1.07][Math.floor((ap.forma % 6) / 2)];
+    const alt = ap.escala * (feminino ? 0.97 : 1);
+    this.raiz.scale.set(alt * porte, alt, alt * porte);
   }
 
   private acao(nome: string): AnimationAction | undefined {
     let a = this.acoes.get(nome);
     if (!a) {
-      const clip = this.base.clipes.get(CLIPES[nome]?.[0] ?? '');
+      const def = CLIPES[nome];
+      const clip = def && this.clipes.get(def[0]);
       if (!clip) return undefined;
-      a = this.mixer.clipAction(clip);
-      if (UMA_VEZ.has(clip.name)) { a.setLoop(LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(LoopRepeat, Infinity);
+      a = this.viva.mixer.clipAction(clip);
+      if (def[2]) { a.setLoop(LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(LoopRepeat, Infinity);
       this.acoes.set(nome, a);
     }
     return a;
   }
 
   tocar(nome: string, fade = 0.3, fase?: number) {
-    // correndo muito rápido usa a animação de disparada
     if (nome === 'correr' && this.velocidade > 4.3) nome = 'disparar';
     if (nome === this.atual) return;
-    const nova = this.acao(nome);
+    const nova = this.acao(nome) ?? this.acao('parado');
     if (!nova) return;
     const velha = this.acoes.get(this.atual);
     nova.reset();
     nova.timeScale = 1;
     if (fase !== undefined && nova.loop !== LoopOnce) nova.time = fase * nova.getClip().duration;
     nova.play();
-    if (velha && fade > 0) velha.crossFadeTo(nova, fade, false);
-    else velha?.stop();
+    if (velha && velha !== nova && fade > 0) velha.crossFadeTo(nova, fade, false);
+    else if (velha !== nova) velha?.stop();
     this.atual = nome;
   }
 
@@ -268,5 +318,5 @@ class HumanoModelo implements Corpo {
     a.timeScale = passada && velocidade > 0 ? Math.max(0.5, Math.min(1.8, velocidade / (passada * this.raiz.scale.y))) : 1;
   }
 
-  atualizar(dt: number) { this.mixer.update(dt); }
+  atualizar(dt: number) { this.viva.mixer.update(dt); }
 }

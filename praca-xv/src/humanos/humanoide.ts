@@ -148,6 +148,7 @@ export class Humanoide implements Corpo {
   tocar(nome: string, fade = 0.3, fase?: number) {
     if (nome === 'ajudar') nome = 'agachado';
     if (nome === 'tropecar') nome = 'assustado';
+    if (nome === 'levantar') nome = 'agachado';
     if (nome === 'pular') nome = 'correr';
     if (nome === 'dirigir') nome = 'sentado';
     if (nome === this.atual) return;

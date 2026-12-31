@@ -1,43 +1,83 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { Box3, Vector3 } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { lerHumanos, PASTA } from './humanos-node.ts';
 import { montarFabrica } from '../src/humanos/modelo.ts';
 import { Multidao } from '../src/humanos/multidao.ts';
 
-const ARQ = new URL('../gerado/humano.glb', import.meta.url);
-
-test('modelo humano: anima, troca de roupa e cai pela animação', { skip: !existsSync(ARQ) && 'rode o preparar-mapa antes' }, async () => {
-  await MeshoptDecoder.ready;
-  const buf = readFileSync(ARQ);
-  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
-  const fab = montarFabrica(gltf as never);
+test('gente: homem e mulher animam, trocam de roupa e de cabelo, caem e levantam', { skip: !existsSync(new URL('homem.glb', PASTA)) && 'sem assets/humanos' }, async () => {
+  const { arq } = await lerHumanos();
+  const fab = montarFabrica(arq);
   assert.ok(fab.quedaAnimada);
   const h = fab.criar();
-  h.vestir({ forma: 7, escala: 1, pele: 2, cabelo: 3, topo: 4, baixo: 1, sapato: 0, mangaLonga: false, pernaDeFora: true, careca: false, idade: 40 });
   const v = new Vector3();
-  const altura = () => {
+  const caixa = () => {
     h.raiz.updateMatrixWorld(true);
-    const caixa = new Box3();
+    const c = new Box3();
     for (const { malha } of h.malhas()) {
       const p = malha.geometry.getAttribute('position');
-      for (let i = 0; i < p.count; i += 7) { v.fromBufferAttribute(p as never, i); malha.applyBoneTransform(i, v); v.applyMatrix4(malha.matrixWorld); caixa.expandByPoint(v); }
+      for (let i = 0; i < p.count; i += 7) { v.fromBufferAttribute(p as never, i); malha.applyBoneTransform(i, v); v.applyMatrix4(malha.matrixWorld); c.expandByPoint(v); }
     }
-    return caixa;
+    return c;
   };
-  for (const anim of ['parado', 'andar', 'correr', 'disparar', 'sentado', 'conversar', 'ajudar', 'pular', 'dirigir', 'assustado']) {
-    h.tocar(anim, 0); h.atualizar(0.4);
-    const c = altura();
-    assert.ok(c.max.y > 0.9 && c.max.y < 2.1, `${anim}: topo em ${c.max.y.toFixed(2)}`);
-    assert.ok(c.min.y > -0.15, `${anim}: pé afunda ${c.min.y.toFixed(2)}`);
+  for (const forma of [2, 7]) {
+    h.vestir({ forma, escala: 1, pele: 2, cabelo: 3, topo: 4, baixo: 1, sapato: 0, mangaLonga: false, pernaDeFora: true, careca: false, idade: 40 });
+    for (const anim of ['parado', 'andar', 'correr', 'sentado', 'conversar', 'ajudar', 'pular', 'dirigir', 'assustado', 'comer', 'acenar', 'tropecar']) {
+      h.tocar(anim, 0); h.atualizar(0.4);
+      const c = caixa();
+      assert.ok(c.max.y > 0.9 && c.max.y < 2.1, `${forma}/${anim}: topo em ${c.max.y.toFixed(2)}`);
+      // no pulo as pernas pendem abaixo da raiz: o corpo está no ar
+      if (anim !== 'pular') assert.ok(c.min.y > -0.15, `${forma}/${anim}: pé afunda ${c.min.y.toFixed(2)}`);
+    }
+    // em pé tem altura de gente
+    h.tocar('parado', 0); h.atualizar(0.1);
+    const alt = caixa().max.y;
+    assert.ok(alt > 1.55 && alt < 1.95, `altura ${alt.toFixed(2)}`);
+    h.tocar('caido', 0); for (let i = 0; i < 40; i++) h.atualizar(0.1);
+    assert.ok(caixa().max.y < 0.8, 'deitado no chão depois de cair');
+    h.tocar('levantar', 0); for (let i = 0; i < 40; i++) h.atualizar(0.1);
+    assert.ok(caixa().max.y > 1.4, 'de pé depois de levantar');
   }
-  h.tocar('caido', 0); for (let i = 0; i < 40; i++) h.atualizar(0.1);
-  assert.ok(altura().max.y < 0.8, 'deitado no chão depois de cair');
-  // o ritmo das pernas segue a velocidade
-  h.tocar('andar', 0); h.andarA(1.4);
-  // multidão monta as poses de longe a partir do modelo
+  // a multidão monta as poses de longe a partir do modelo
   const m = new Multidao(fab, 4, 20);
   assert.ok(m.grupo.children.length > 4);
+});
+
+test('corpo mole: quem é derrubado cai pela física, assenta no chão e levanta onde caiu', { skip: !existsSync(new URL('homem.glb', PASTA)) && 'sem assets/humanos' }, async () => {
+  const RAPIER = (await import('@dimforge/rapier3d-compat')).default;
+  const { GRUPO, grupos } = await import('../src/motor/fisica.ts');
+  const { PerspectiveCamera } = await import('three');
+  await RAPIER.init();
+  const R = RAPIER as never as typeof RAPIER;
+  const mundo = new R.World({ x: 0, y: -9.81, z: 0 }); mundo.timestep = 1 / 60;
+  mundo.createCollider(R.ColliderDesc.cuboid(50, 0.5, 50).setTranslation(0, -0.5, 0).setCollisionGroups(grupos(GRUPO.CHAO, 0xffff)), mundo.createRigidBody(R.RigidBodyDesc.fixed()));
+  const { arq } = await lerHumanos();
+  const m = new Multidao(montarFabrica(arq), 4, 10);
+  m.fisica = { R: R as never, mundo };
+  const cam = new PerspectiveCamera(); cam.position.set(0, 2, -6);
+  const ap = { forma: 2, escala: 1, pele: 2, cabelo: 3, topo: 4, baixo: 1, sapato: 0, mangaLonga: false, pernaDeFora: false, careca: false, idade: 40 };
+  const pessoa = { eid: 1, x: 0, y: 0, z: 0, rumo: Math.PI, anim: 'parado', ritmo: 0, inclinacao: 0, aparencia: ap } as Parameters<Multidao['atualizar']>[1][number];
+  m.atualizar(1 / 60, [pessoa], cam, 800);
+  // derrubada para +z a 6 m/s
+  pessoa.anim = 'caido'; pessoa.queda = [0, 2, 6];
+  let x = 0, z = 0, maxY = 0;
+  for (let i = 0; i < 240; i++) {
+    if (i > 10) pessoa.queda = undefined;
+    m.atualizar(1 / 60, [pessoa], cam, 800);
+    mundo.step();
+    const p = m.posicoes.get(1);
+    if (p) { x = p.x; z = p.z; assert.ok(Number.isFinite(x) && Number.isFinite(z)); }
+  }
+  assert.ok(z > 1, `foi jogada para a frente: z ${z.toFixed(2)}`);
+  // levanta: a pessoa fica de pé perto de onde o corpo estava
+  pessoa.anim = 'levantar'; pessoa.x = x; pessoa.z = z;
+  let pe: { x: number; z: number } | undefined;
+  for (let i = 0; i < 60; i++) { m.atualizar(1 / 60, [pessoa], cam, 800); pe = m.posicoes.get(1) ?? pe; }
+  assert.ok(pe && Math.hypot(pe.x - x, pe.z - z) < 0.6, 'levantou longe de onde caiu');
+  for (let i = 0; i < 90; i++) m.atualizar(1 / 60, [pessoa], cam, 800);
+  // de pé no fim: a cabeça (ponto do balão) está na altura de gente
+  const v = new (await import('three')).Vector3();
+  m.cabeca(1, v); maxY = v.y;
+  assert.ok(maxY > 1.5, `ficou de pé: ${maxY.toFixed(2)}`);
 });

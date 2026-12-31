@@ -4,8 +4,11 @@
 // - longe: a mesma malha "congelada" em 3 poses (passo A, passo B e parado), desenhada com
 //   instâncias (InstancedMesh): centenas de pessoas em poucas chamadas de desenho.
 import {
-  BufferAttribute, BufferGeometry, Color, Group, InstancedMesh, MeshStandardMaterial, Object3D, Vector3, type Camera,
+  BufferAttribute, BufferGeometry, Color, Group, InstancedMesh, Matrix4, MeshStandardMaterial, Object3D, Quaternion, Vector3, type Bone, type Camera,
 } from 'three';
+import type { World } from '@dimforge/rapier3d-compat';
+import type { Rapier } from '../motor/fisica.ts';
+import { Boneco } from './boneco.ts';
 import type { Corpo, FabricaCorpos } from './corpos.ts';
 import { REGIAO } from './corpo.ts';
 import { PELES, TOPOS, BAIXOS, type Aparencia } from './aparencia.ts';
@@ -20,7 +23,13 @@ export interface PessoaVisivel {
   ritmo: number;
   inclinacao: number;
   aparencia: Aparencia;
+  /** velocidade do empurrão de quem acabou de cair (vira corpo mole com ela) */
+  queda?: [number, number, number];
 }
+
+/** quem está no chão como corpo mole, ou se levantando dele */
+interface Caido { boneco: Boneco | null; levantando: number; pose: Matrix4[]; ossos: Bone[] }
+const LEVANTAR = 1.6, MISTURA = 0.45;
 
 const POSES_LONGE = [['andar', 0.12], ['andar', 0.62], ['parado', 0]] as const;
 const GRUPOS_LONGE = [
@@ -42,6 +51,12 @@ export class Multidao {
   readonly contagem = { perto: 0, longe: 0 };
   private tmp = new Object3D();
   private cor = new Color();
+  /** física para o corpo mole (sem ela, quem cai usa só a animação de queda) */
+  fisica: { R: Rapier; mundo: World } | null = null;
+  maxBonecos = 6;
+  private caidos = new Map<number, Caido>();
+  /** onde está cada corpo caído (o quadril) e onde cada um ficou de pé ao levantar: o jogo atualiza a pessoa */
+  readonly posicoes = new Map<number, { x: number; z: number; rumo?: number }>();
 
   constructor(fabrica: FabricaCorpos, tamanhoPool: number, maxLonge: number, raioPerto = 45) {
     this.raioPerto = raioPerto;
@@ -133,9 +148,55 @@ export class Multidao {
       this.pool[s].raiz.visible = true;
     }
     const porEid = new Map(pessoas.map((p) => [p.eid, p]));
+    this.posicoes.clear();
+    // quem saiu do pool ou sumiu larga o corpo mole
+    for (const [eid, c] of this.caidos) if (!this.porEid.has(eid) || !porEid.has(eid)) { c.boneco?.remover(); this.caidos.delete(eid); }
     for (const [eid, s] of this.porEid) {
       const p = porEid.get(eid)!;
       const h = this.pool[s];
+      let caido = this.caidos.get(eid);
+      // acabou de cair perto da câmera: vira corpo mole
+      if (!caido && p.anim === 'caido' && p.queda && this.fisica && h.ossos && this.contarBonecos() < this.maxBonecos) {
+        h.raiz.position.set(p.x, p.y, p.z);
+        h.raiz.rotation.y = p.rumo;
+        h.raiz.updateMatrixWorld(true);
+        const ossos = h.ossos();
+        caido = { boneco: new Boneco(this.fisica.R, this.fisica.mundo, ossos, p.queda[0], p.queda[1], p.queda[2]), levantando: -1, pose: [], ossos };
+        this.caidos.set(eid, caido);
+      }
+      if (caido?.boneco) {
+        if (p.anim === 'caido') {
+          // o esqueleto segue a física; a pessoa (para quem vem socorrer) fica onde o quadril está
+          caido.boneco.atualizar(dt);
+          const q = caido.boneco.quadril();
+          this.posicoes.set(eid, { x: q.x, z: q.z });
+          continue;
+        }
+        // hora de levantar: de barriga para cima, os pés apontam da cabeça para o quadril
+        const q = caido.boneco.quadril(), c = caido.boneco.cabeca();
+        const rumo = Math.atan2(q.x - c.x, q.z - c.z);
+        caido.pose = caido.ossos.map((b) => b.matrixWorld.clone());
+        caido.boneco.remover();
+        caido.boneco = null;
+        caido.levantando = 0;
+        // na animação de levantar o quadril começa 24 cm atrás da raiz
+        const x = q.x + Math.sin(rumo) * 0.24, z = q.z + Math.cos(rumo) * 0.24;
+        this.posicoes.set(eid, { x, z, rumo });
+        h.raiz.position.set(x, p.y, z);
+        h.raiz.rotation.y = rumo;
+        h.tocar('levantar', 0);
+        h.atualizar(0);
+        this.misturar(caido, 0);
+        continue;
+      }
+      if (caido && caido.levantando >= 0) {
+        caido.levantando += dt;
+        h.atualizar(dt);
+        this.misturar(caido, Math.min(1, caido.levantando / MISTURA));
+        const fim = caido.levantando > LEVANTAR;
+        if (!fim) { const r = h.raiz; this.posicoes.set(eid, { x: r.position.x, z: r.position.z, rumo: r.rotation.y }); continue; }
+        this.caidos.delete(eid);
+      }
       h.andarA(p.ritmo);
       h.tocar(p.anim, h.atual ? 0.3 : 0, (eid * 0.37) % 1);
       h.andarA(p.ritmo);
@@ -177,6 +238,23 @@ export class Multidao {
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
     }));
+  }
+
+  private contarBonecos() { let n = 0; for (const c of this.caidos.values()) if (c.boneco) n++; return n; }
+
+  /** do corpo mole para a animação: cada osso sai da pose em que o corpo parou (k = 0) até a animação (k = 1) */
+  private misturar(c: Caido, k: number) {
+    if (k >= 1) return;
+    const inv = new Matrix4(), local = new Matrix4(), pos = new Vector3(), rot = new Quaternion(), esc = new Vector3();
+    c.ossos.forEach((b, i) => {
+      const pai = b.parent!;
+      pai.updateWorldMatrix(true, false);
+      local.copy(inv.copy(pai.matrixWorld).invert()).multiply(c.pose[i]);
+      local.decompose(pos, rot, esc);
+      b.quaternion.slerpQuaternions(rot, b.quaternion.clone(), k);
+      b.position.lerpVectors(pos, b.position.clone(), k);
+      b.updateMatrixWorld(true);
+    });
   }
 
   /** humanos do pool que estão perto (para colocar balões de fala na cabeça) */

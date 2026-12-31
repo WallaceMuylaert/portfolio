@@ -128,6 +128,19 @@ export class Populacao {
   /** está caída no chão (atropelada, derrubada) */
   caida(eid: number) { return hasComponent(this.mundo, eid, Queda); }
 
+  /** velocidade do empurrão de quem acabou de cair (só nos primeiros instantes da queda) */
+  impulsoQueda(eid: number): [number, number, number] | undefined {
+    if (!hasComponent(this.mundo, eid, Queda) || Queda.t[eid] > 0.25) return undefined;
+    return [Queda.vx[eid], Queda.vy[eid], Queda.vz[eid]];
+  }
+
+  /** o corpo mole diz onde a pessoa caída está (e para onde olha ao levantar) */
+  posicionar(eid: number, x: number, z: number, rumo?: number) {
+    Posicao.x[eid] = x; Posicao.z[eid] = z;
+    if (rumo !== undefined) Posicao.rumo[eid] = rumo;
+    if (hasComponent(this.mundo, eid, Queda)) { Queda.vx[eid] = 0; Queda.vz[eid] = 0; }
+  }
+
   /**
    * O jogador trombou nesta pessoa a `vel` m/s, indo na direção (dx, dz):
    * andando ela só abre caminho; correndo ela tropeça; em disparada ela cai no chão.
@@ -448,14 +461,14 @@ export class Populacao {
     else { Queda.vx[eid] *= -0.3; Queda.vz[eid] *= -0.3; }
     let anim = 'caido', inclinacao = Math.min(1, t / 0.45);
     const levantar = Vida.ajudado[eid] ? Math.min(Queda.duracao[eid], 1.5) : Vida.saude[eid] < 0.2 ? 28 : Queda.duracao[eid];
-    if (t > levantar + 1.2) {
+    if (t > levantar + 1.6) {
       removeComponent(this.mundo, eid, Queda);
       Necess.medo[eid] = 0.9; Mente.timer[eid] = 0.2; Mente.acao[eid] = Acao.Fugir;
       Mente.alvoX[eid] = Posicao.x[eid] - Queda.vx[eid]; Mente.alvoZ[eid] = Posicao.z[eid] - Queda.vz[eid];
       if (Vida.saude[eid] < 0.2) { this.remover(eid); return; } // levado para ser atendido
       inclinacao = 0; anim = 'parado';
       this.falar(eid, ['Ai, minhas costas...', 'Tô bem, tô bem.', 'Que susto!'][Math.floor(this.r() * 3)]);
-    } else if (t > levantar) { anim = 'agachado'; inclinacao = 1 - (t - levantar) / 1.2; }
+    } else if (t > levantar) { anim = 'levantar'; inclinacao = 1 - (t - levantar) / 1.6; }
     Visual.anim[eid] = anim; Visual.ritmo[eid] = 0;
     Visual.inclinacao[eid] = inclinacao; Visual.y[eid] = Queda.y[eid];
     Movimento.vx[eid] = Movimento.vz[eid] = 0;

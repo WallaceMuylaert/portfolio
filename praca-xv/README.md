@@ -33,7 +33,9 @@ main.ts ── laço: física a 60 Hz fixo · simulação a 30 Hz · desenho na 
 | Decisões | IA de utilidade (`npc/mente.ts`): nota de 0 a 1 por ação, vence a maior | Comportamento emerge das necessidades (energia, fome, vontade de conversar, medo, curiosidade) e da personalidade |
 | Caminhos | Campos de fluxo na grade (`mundo/grade.ts`) | Um Dijkstra por destino serve a todo mundo: cada pessoa só lê a célula vizinha |
 | Reações | Eventos com raio (`motor/eventos.ts`) | Batida, atropelamento e buzina assustam ou atraem quem está perto, cada um com seu atraso |
-| Corpo | Manequim da Quaternius (CC0, 53 ossos) com 22 animações de captura de movimento (`humanos/modelo.ts`); corpo gerado por código como reserva (`?procedural`) | Movimento de gente de verdade; uma malha só para todos, roupa, pele e cabelo por pessoa; o ritmo das pernas segue a velocidade real |
+| Gente | Corpos com rosto, olhos e cabelo da Quaternius (CC0, 65 ossos) e 28 animações de captura (`humanos/modelo.ts`); corpo gerado por código como reserva (`?procedural`) | Movimento de gente de verdade; a roupa é pintada por vértice e misturada com a pele na placa de vídeo (TSL), então cada pessoa se veste diferente com a mesma malha |
+| Queda | Corpo mole de 11 peças com juntas no Rapier (`humanos/boneco.ts`), que assenta e levanta com a animação de levantar do chão | Quem é derrubado cai, rola e bate no chão e nos degraus pela física; esbarrão andando abre caminho, correndo faz tropeçar, em disparada derruba |
+| Colisão | Malha de triângulos tirada de cada bloco 3D (`mundo/colisao.ts`) + cápsulas para as pessoas perto do jogador (`npc/corposFisicos.ts`) | O que se vê é o que bate: troncos, escadas, meio-fios, grades, bancos; testes no mapa inteiro garantem que nada é atravessado |
 | A pé | Controlador de personagem do Rapier para paredes + raio para o chão (`jogador/jogador.ts`) | Acelera e freia com peso, gira para onde você aponta, sobe meio-fio e não afunda parado |
 | Direção | Volante que endurece com a velocidade, controle de estabilidade e pressão aerodinâmica (`veiculos/fisicaCarro.ts`) | Estável em alta, derrapa de propósito no freio de mão; a carroceria inclina nas curvas e afunda na freada |
 | Visual | Tons de cinema (ACES), céu em degradê feito na placa de vídeo (TSL) e luz ambiente de uma foto 360° (HDRI) | Cores naturais e reflexos de cidade com um arquivo de 180 KB |
@@ -53,15 +55,15 @@ tempo acaba, vai embora ou pega a barca. A quantidade de gente segue a hora do d
   [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). `scripts/preparar-mapa.mjs` recorta a área jogável
   (`gerado/mapa-jogo.json`) e comprime os blocos dela no build. Os 279 blocos originais ficam em `mapa/cenario`.
 - Materiais e texturas dos blocos são desenhados por código (`mundo/materiais.ts`), sem fotos.
-- Modelo humano e animações: *Universal Animation Library* (versão gratuita) da [Quaternius](https://quaternius.com),
-  **CC0** (domínio público), em `assets/ual/`. O build guarda 22 animações comprimidas em `gerado/humano.glb` (1,9 MB).
+- Gente: *Universal Base Characters* e *Universal Animation Library* 1 e 2 (versões gratuitas) da
+  [Quaternius](https://quaternius.com), **CC0** (domínio público), prontos em `assets/humanos/` (1,3 MB ao todo).
 - Luz ambiente: HDRI *city* da [Poly Haven](https://polyhaven.com/hdris) (CC0), pelo pacote `@pmndrs/assets`.
 - Carros, cabelo, roupas e sons são feitos por código neste projeto: nenhum modelo, som ou código de outros jogos.
 
 ## Próximos passos
 
 1. Semáforos funcionando (os dados já estão no mapa) e faixa de pedestre com prioridade.
-2. Personagens com rosto e roupa modelados (a Quaternius também tem personagens CC0 que usam este mesmo esqueleto).
+2. Roupas modeladas (camisa solta, saia, calça larga) por cima do corpo, e mais rostos e penteados.
 3. Rapier com o `.wasm` separado (hoje vem embutido no JS e pesa ~1,6 MB com gzip).
 4. Simulação das pessoas num Web Worker, para o celular sobrar mais tempo para desenhar.
 5. Missões educativas sobre a história de cada lugar.

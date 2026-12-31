@@ -5,9 +5,9 @@
 // independente da tela) e desenha na taxa que o aparelho conseguir.
 import {
   ACESFilmicToneMapping, BackSide, Color, DirectionalLight, EquirectangularReflectionMapping, Fog, HemisphereLight, Mesh, MeshBasicNodeMaterial,
-  PCFSoftShadowMap, Scene, SphereGeometry, Vector3, WebGPURenderer,
+  MeshStandardNodeMaterial, PCFSoftShadowMap, Scene, SphereGeometry, Vector3, WebGPURenderer, type Texture,
 } from 'three/webgpu';
-import { mix, positionLocal, smoothstep, uniform } from 'three/tsl';
+import { attribute, float, mix, positionLocal, smoothstep, texture, uniform } from 'three/tsl';
 import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
 import { carregarRapier, GRUPO, grupos } from './motor/fisica.ts';
 import { Entrada } from './motor/entrada.ts';
@@ -22,7 +22,7 @@ import { CorposFisicos, type PessoaFisica } from './npc/corposFisicos.ts';
 import { malhaDeColisao } from './mundo/colisao.ts';
 import type { Collider } from '@dimforge/rapier3d-compat';
 import { fabricaProcedural } from './humanos/humanoide.ts';
-import { carregarModeloHumano } from './humanos/modelo.ts';
+import { carregarHumanos } from './humanos/modelo.ts';
 import type { FabricaCorpos } from './humanos/corpos.ts';
 import { Multidao, type PessoaVisivel } from './humanos/multidao.ts';
 import { Populacao, Posicao, Visual, type CarroVisto, type Contexto } from './npc/populacao.ts';
@@ -54,10 +54,19 @@ async function iniciar() {
   if (MOVEL) document.body.classList.add('toque');
   etapa('Preparando a física…', 0.05);
   const BASE = import.meta.env.BASE_URL;
-  // humano: manequim CC0 com animações de captura; se não carregar, o corpo gerado por código
+  // gente: corpos CC0 com rosto, cabelo e animações de captura; se não carregar, o corpo gerado por código
+  const materialCorpo = (mapa: Texture | null) => {
+    // pele = textura (rosto, mãos) vezes o tom da pessoa; roupa = cor do vértice; a máscara escolhe
+    const m = new MeshStandardNodeMaterial({ roughness: 0.75 });
+    const roupa = attribute('color', 'vec4'), tom = attribute('tom', 'vec3');
+    const pele = mapa ? texture(mapa).rgb.mul(tom) : tom;
+    m.colorNode = mix(pele, roupa.rgb, roupa.a);
+    m.roughnessNode = mix(float(0.62), float(0.88), roupa.a);
+    return m;
+  };
   const carregarHumano = (): Promise<FabricaCorpos> => params.has('procedural')
     ? Promise.resolve(fabricaProcedural())
-    : carregarModeloHumano(`${BASE}humano.glb`).catch((e) => { console.warn('modelo humano', e); return fabricaProcedural(); });
+    : carregarHumanos(`${BASE}humanos/`, { materialCorpo }).catch((e) => { console.warn('modelo humano', e); return fabricaProcedural(); });
   const [{ R, simd }, mapa, fabrica] = await Promise.all([carregarRapier(params.has('semsimd')), carregarMapa(), carregarHumano()]);
 
   etapa('Ligando a placa de vídeo…', 0.15);
@@ -137,6 +146,8 @@ async function iniciar() {
   const populacao = new Populacao(mundo.grade, mundo.destinos, eventos, MOVEL ? 90 : 170);
   const multidao = new Multidao(fabrica, MOVEL ? 12 : 28, 400, MOVEL ? 30 : 46);
   cena.add(multidao.grupo);
+  multidao.fisica = { R, mundo: fisica };
+  multidao.maxBonecos = MOVEL ? 4 : 8;
   const trafegoGrupo = mundo.grupo;
   const trafego = new Trafego(R, fisica, mundo.rede, trafegoGrupo, eventos, MOVEL ? 7 : 12);
 
@@ -429,9 +440,10 @@ async function iniciar() {
     // pessoas visíveis
     pessoas.length = 0;
     for (const eid of populacao.vivos) {
-      pessoas.push({ eid, x: Posicao.x[eid], z: Posicao.z[eid], y: (Math.abs(Posicao.x[eid] - jogador.x) < 60 && Math.abs(Posicao.z[eid] - jogador.z) < 60 ? alturaChao(Posicao.x[eid], Posicao.z[eid]) : 0) + Visual.y[eid], rumo: Posicao.rumo[eid], anim: Visual.anim[eid], ritmo: Visual.ritmo[eid], inclinacao: Visual.inclinacao[eid], aparencia: populacao.aparencias[eid] });
+      pessoas.push({ eid, queda: populacao.impulsoQueda(eid), x: Posicao.x[eid], z: Posicao.z[eid], y: (Math.abs(Posicao.x[eid] - jogador.x) < 60 && Math.abs(Posicao.z[eid] - jogador.z) < 60 ? alturaChao(Posicao.x[eid], Posicao.z[eid]) : 0) + Visual.y[eid], rumo: Posicao.rumo[eid], anim: Visual.anim[eid], ritmo: Visual.ritmo[eid], inclinacao: Visual.inclinacao[eid], aparencia: populacao.aparencias[eid] });
     }
     multidao.atualizar(dtReal, pessoas, camera.camera, innerWidth);
+    for (const [eid, p] of multidao.posicoes) populacao.posicionar(eid, p.x, p.z, p.rumo);
 
     // câmera e sol (a sombra acompanha o jogador)
     const vCarro = jogador.carro ? jogador.carro.fisica.velocidade() : 0;
