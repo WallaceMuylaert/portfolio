@@ -40,7 +40,7 @@ export interface Area {
   pontos: Ponto[];
 }
 
-export type TipoLugar = 'historico' | 'banco' | 'comida' | 'barca' | 'saida' | 'arvore' | 'poste' | 'passeio' | 'mirante' | 'orelhao' | 'banca' | 'parada' | 'barraca';
+export type TipoLugar = 'historico' | 'banco' | 'comida' | 'barca' | 'saida' | 'arvore' | 'poste' | 'passeio' | 'mirante' | 'orelhao' | 'banca' | 'parada' | 'barraca' | 'lixo';
 
 export interface Lugar {
   id: string;

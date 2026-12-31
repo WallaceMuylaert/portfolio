@@ -36,6 +36,8 @@ export class Vlt {
   /** quanto tempo falta parado no ponto */
   private espera = 0;
   private corpos: RigidBody[] = [];
+  /** colisores dos carros do bonde (para saber quando bateram nele) */
+  readonly colisores: number[] = [];
   private carros: Group[] = [];
   readonly trilho: Ponto[];
   readonly total: number;
@@ -67,8 +69,8 @@ export class Vlt {
       this.carros.push(g);
       this.raiz.add(g);
       const corpo = mundo.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -50, 0));
-      mundo.createCollider(R.ColliderDesc.cuboid(L / 2, A / 2, m).setTranslation(0, A / 2 + 0.1, 0)
-        .setCollisionGroups(grupos(GRUPO.CARRO, GRUPO.PESSOA | GRUPO.CARRO | GRUPO.BONECO)), corpo);
+      this.colisores.push(mundo.createCollider(R.ColliderDesc.cuboid(L / 2, A / 2, m).setTranslation(0, A / 2 + 0.1, 0)
+        .setCollisionGroups(grupos(GRUPO.CARRO, GRUPO.PESSOA | GRUPO.CARRO | GRUPO.BONECO)), corpo).handle);
       this.corpos.push(corpo);
     }
     this.raiz.visible = false;

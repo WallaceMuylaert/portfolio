@@ -54,6 +54,15 @@
     #creditos a { color: inherit; }
     body.toque #creditos { bottom: auto; top: 74px; }
     #debug { position: fixed; left: 10px; top: 80px; font: 11px ui-monospace, monospace; white-space: pre; padding: 6px 8px; display: none; z-index: 5; }
+    #justica { position: fixed; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); display: none; gap: 8px; align-items: center; padding: 6px 8px 6px 12px; z-index: 7; font-weight: 700; color: #ffd75a; }
+    #justica button { border: 0; border-radius: 8px; padding: 6px 10px; font-weight: 700; background: rgba(255,255,255,.15); color: var(--texto); }
+    #dividas, #servico { position: fixed; left: 10px; top: 128px; padding: 6px 10px; font-size: 13px; font-weight: 700; display: none; z-index: 5; cursor: pointer; }
+    #servico { top: 164px; cursor: default; }
+    #processo { position: fixed; inset: 0; display: none; place-items: center; z-index: 16; background: rgba(8, 12, 18, .6); }
+    #processo .painel { width: min(460px, 92vw); padding: 20px 22px; }
+    #processo h2 { margin: 0 0 8px; font-size: 21px; color: var(--destaque); }
+    #processo p { margin: 0 0 16px; font-size: 15px; line-height: 1.55; }
+    #processo .opcoes { display: grid; gap: 8px; }
     #erro { position: fixed; inset: 0; display: none; place-items: center; text-align: center; padding: 24px; z-index: 30; background: #0f1720; }
   </style>
 </head>
@@ -90,6 +99,10 @@
     <button data-acao="pular">Pular</button>
     <button data-acao="desvirar" style="visibility:hidden">Desvirar</button>
   </div>
+  <div id="justica" class="painel"><span id="estrelas"></span><button id="entregar">Me entregar</button></div>
+  <div id="dividas" class="painel"></div>
+  <div id="servico" class="painel"></div>
+  <div id="processo"><div class="painel"><h2></h2><p></p><div class="opcoes"></div></div></div>
   <div id="creditos"></div>
   <div id="debug" class="painel"></div>
   <div id="erro"><div><h2>Não deu para abrir o jogo</h2><p id="erro-texto"></p></div></div>

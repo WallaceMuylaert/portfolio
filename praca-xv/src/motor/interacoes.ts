@@ -64,6 +64,10 @@ export const TIPOS: Partial<Record<TipoLugar, TipoInteracao>> = {
     falas: ['Alô, mãe? Tô na Praça XV, já já chego.', 'Oi! Me espera na estação das barcas?', 'Alô? Caiu... de novo.'],
     vagas: emVolta(0.45),
   },
+  lixo: {
+    verbo: 'Recolher o lixo', raio: 1.3, anim: 'agachado', duracao: 1.5, capacidade: 1,
+    vagas: (l) => [{ x: l.x, z: l.z - 0.5, rumo: 0 }],
+  },
   parada: {
     verbo: 'Ver o horário do bonde', raio: 2.4, anim: 'parado', duracao: 4, capacidade: 6,
     // a frente do ponto; o cartão com o próximo bonde vem da agenda (o jogo preenche)

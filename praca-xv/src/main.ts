@@ -4,7 +4,7 @@
 // O laço do jogo usa passo fixo para a física e a simulação (60 por segundo, sempre igual,
 // independente da tela) e desenha na taxa que o aparelho conseguir.
 import {
-  ACESFilmicToneMapping, BackSide, Color, DirectionalLight, EquirectangularReflectionMapping, Fog, Group, HemisphereLight, Mesh, MeshBasicNodeMaterial,
+  ACESFilmicToneMapping, BackSide, BoxGeometry, Color, DirectionalLight, EquirectangularReflectionMapping, Fog, Group, HemisphereLight, Mesh, MeshBasicNodeMaterial,
   MeshStandardNodeMaterial, PCFSoftShadowMap, Scene, SphereGeometry, Vector3, WebGPURenderer, type Texture,
 } from 'three/webgpu';
 import { attribute, float, mix, positionLocal, smoothstep, texture, uniform } from 'three/tsl';
@@ -25,6 +25,10 @@ import { objetosDaArte } from './mundo/objetosDaArte.ts';
 import { Agenda, Relogio, DIAS } from './motor/agenda.ts';
 import { Vlt, linhaComPontoFinal } from './veiculos/vlt.ts';
 import { desenharBarraca } from './mundo/feira.ts';
+import { JogoJustica } from './justica/jogoJustica.ts';
+import type { Dono } from './justica/justica.ts';
+import { modeloPorNome } from './veiculos/fisicaCarro.ts';
+import { pontoNaLinha } from './mundo/geo.ts';
 import { Medidor, Governador, DEGRAUS, memoriaJsMB } from './motor/desempenho.ts';
 import { malhaDeColisao } from './mundo/colisao.ts';
 import type { Collider } from '@dimforge/rapier3d-compat';
@@ -267,6 +271,56 @@ async function iniciar() {
   estacionarVitrine(mundo.rede.faixas, jx, jz, (x, z, ang, m) => trafego.estacionar(x, z, ang, m));
   for (let i = 0; i < (MOVEL ? 5 : 9); i++) trafego.nascerIa({ x: jx, z: jz }, true);
 
+  // ---------- crime e consequência ----------
+  // a viatura da polícia (do Estado) fica parada perto do Palácio Tiradentes; os guardas saem dela
+  const viatura = (() => {
+    const alvo = mapa.lugares.find((l) => /tiradentes/i.test(l.nome ?? '')) ?? { x: jx + 40, z: jz };
+    let melhor: { x: number; z: number; a: number } | null = null, dMin = Infinity;
+    for (const f of mundo.rede.faixas) for (let s = 2; s < f.comprimento - 2; s += 3) {
+      const p = pontoNaLinha(f.pontos, s), d = Math.hypot(p.x - alvo.x, p.z - alvo.z);
+      if (d < dMin) { dMin = d; melhor = { x: p.x + p.dz * 1.2, z: p.z - p.dx * 1.2, a: Math.atan2(p.dx, p.dz) }; }
+    }
+    if (!melhor) return null;
+    const base = modeloPorNome('Guanabara')!;
+    const c = trafego.estacionar(melhor.x, melhor.z, melhor.a, { ...base, nome: 'Patrulha', tipo: 'viatura da polícia', trafego: 0 }, '#f2f2f2');
+    // faixa azul e giroflex: desenho próprio, sem brasão de nenhuma polícia de verdade
+    const azul = new MeshStandardNodeMaterial({ color: '#1f3f8f', roughness: 0.5 });
+    const luz = new MeshStandardNodeMaterial({ color: '#c02020', emissive: '#ff2a2a', emissiveIntensity: 1.5 });
+    const [mx, my, mz] = base.meio;
+    const faixa = new Mesh(new BoxGeometry(mx * 2 + 0.02, 0.16, mz * 1.6), azul); faixa.position.set(0, my * 0.1, 0); c.visual.carroceria.add(faixa);
+    const giroflex = new Mesh(new BoxGeometry(1.1, 0.12, 0.25), luz); giroflex.position.set(0, my * 0.6 + my * 0.95 + 0.1, -mz * 0.08); c.visual.carroceria.add(giroflex);
+    return c;
+  })();
+  const justica = new JogoJustica({
+    populacao, grade: mundo.grade, interacoes, cena,
+    jogador: () => ({ x: jogador.x, z: jogador.z, noCarro: !!jogador.carro, velocidade: jogador.carro ? Math.abs(jogador.carro.fisica.velocidade()) : jogador.velocidadeAPe }),
+    baseDaPolicia: () => { const p = viatura?.fisica.corpo.translation(); return p && Math.hypot(p.x - jogador.x, p.z - jogador.z) < 150 ? { x: p.x, z: p.z } : { x: jogador.x + 50, z: jogador.z + 50 }; },
+    praca: (() => { const c = mapa.lugares.find((l) => /chafariz/i.test(l.nome ?? '')); return { x: (c?.x ?? jx) + 25, z: c?.z ?? jz }; })(),
+    aviso: (t, seg) => mostrarAviso(t, seg),
+    cartao: (t, txt, r) => mostrarTexto(t, txt, r),
+    cumprirPrisao: (dias) => {
+      if (jogador.carro) jogador.sair();
+      for (let d = 0; d < dias; d++) { relogio.andar(24 * 60); justica.virarDia(); }
+      jogador.teleportar(jx, jz);
+    },
+  });
+  /** de quem é o que levou a batida do carro do jogador */
+  const donoDoQueBateu = (x: number, z: number, outro: Carro | null, bonde: boolean): { dono: Dono; oque: string; valor: number } | null => {
+    if (bonde) return { dono: 'particular', oque: 'bonde (da empresa que opera)', valor: 15000 };
+    if (outro) return outro === viatura ? { dono: 'estado', oque: 'viatura da polícia', valor: 9000 } : { dono: 'particular', oque: `carro (${outro.fisica.modelo.nome})`, valor: 6000 };
+    const it = interacoes.itens.find((i) => Math.hypot(i.lugar.x - x, i.lugar.z - z) < 3.5);
+    if (!it) return null;
+    const tabela: Partial<Record<string, { dono: Dono; oque: string; valor: number }>> = {
+      banco: { dono: 'municipio', oque: 'banco da praça', valor: 2500 },
+      parada: { dono: 'municipio', oque: 'ponto do bonde', valor: 7000 },
+      orelhao: { dono: 'particular', oque: 'orelhão (da empresa de telefonia)', valor: 1800 },
+      banca: { dono: 'particular', oque: 'banca de jornal', valor: 4000 },
+      barraca: { dono: 'particular', oque: 'barraca da feira', valor: 800 },
+      comida: { dono: 'particular', oque: 'quiosque', valor: 5000 },
+    };
+    return tabela[it.lugar.tipo] ?? null;
+  };
+
   const camera = new CameraSeguir(R, fisica, innerWidth / innerHeight);
   camera.yaw = Math.atan2(jx - (inicio?.x ?? 0), jz - (inicio?.z ?? 0));
   const entrada = new Entrada(tela);
@@ -303,8 +357,8 @@ async function iniciar() {
   // ---------- interface ----------
   const toque = entrada.toque;
   $('lista-ajuda').innerHTML = toque
-    ? '<li>Arraste do lado esquerdo para andar: de leve anda, até o fim corre</li><li>Arraste do lado direito para olhar</li><li><b>Correr</b> dispara, <b>Pular</b> pula</li><li>Perto de um carro parado aparece <b>Entrar</b></li><li>No carro: o joystick acelera, freia e vira; <b>Freio</b> puxa o freio de mão</li><li>Chegue perto dos lugares históricos para completar o caderno</li>'
-    : '<li><kbd>W A S D</kbd> ou setas: andar</li><li>Mouse: olhar (clique na tela para travar o cursor)</li><li><kbd>Shift</kbd> correr, <kbd>Espaço</kbd> pular</li><li><kbd>E</kbd> perto de um carro parado: entrar e sair</li><li>No carro: <kbd>W S</kbd> acelera e freia, <kbd>A D</kbd> vira, <kbd>Espaço</kbd> freio de mão, <kbd>H</kbd> buzina, <kbd>R</kbd> desvira</li><li>Chegue perto dos lugares históricos para completar o caderno</li>';
+    ? '<li>Arraste do lado esquerdo para andar: de leve anda, até o fim corre</li><li>Arraste do lado direito para olhar</li><li><b>Correr</b> dispara, <b>Pular</b> pula</li><li>Perto de um carro parado aparece <b>Entrar</b></li><li>No carro: o joystick acelera, freia e vira; <b>Freio</b> puxa o freio de mão</li><li>Chegue perto dos lugares históricos para completar o caderno</li><li>Tomar o carro de alguém, atropelar e fugir são crimes: a polícia vem e o caso vai até o juiz</li>'
+    : '<li><kbd>W A S D</kbd> ou setas: andar</li><li>Mouse: olhar (clique na tela para travar o cursor)</li><li><kbd>Shift</kbd> correr, <kbd>Espaço</kbd> pular</li><li><kbd>E</kbd> perto de um carro parado: entrar e sair</li><li>No carro: <kbd>W S</kbd> acelera e freia, <kbd>A D</kbd> vira, <kbd>Espaço</kbd> freio de mão, <kbd>H</kbd> buzina, <kbd>R</kbd> desvira</li><li>Chegue perto dos lugares históricos para completar o caderno</li><li>Tomar o carro de alguém, atropelar e fugir são crimes: a polícia vem e o caso vai até o juiz</li>';
   const mostrarAjuda = (v: boolean) => ($('ajuda').style.display = v ? 'grid' : 'none');
   $('jogar').onclick = () => { audio.iniciar(); mostrarAjuda(false); };
   $('b-ajuda').onclick = () => mostrarAjuda(true);
@@ -385,6 +439,13 @@ async function iniciar() {
         // batida leve assusta só quem está perto; forte, a praça toda
         eventos.emitir('batida', p.x, p.z, bat.forca, 12 + 33 * bat.forca, -1);
         if (c.ia && bat.forca > 0.3) c.ia.parado = Math.max(c.ia.parado, 0);
+        // o carro do jogador bateu forte: prejuízo para o dono do que ele acertou
+        if (c === jogador.carro && bat.forca > 0.25) {
+          const o1 = ev.collider1(), o2 = ev.collider2(), outroCol = carroPorColisor.get(o1) === c ? o2 : o1;
+          const outro = carroPorColisor.get(outroCol) ?? null;
+          const alvo = donoDoQueBateu(p.x, p.z, outro, !!vlt?.colisores.includes(outroCol));
+          if (alvo) justica.dano(alvo.dono, alvo.oque, alvo.valor * Math.min(1, bat.forca * 1.5));
+        }
       }
     });
     // atropelamentos: cada carro rápido olha quem está no seu retângulo
@@ -402,6 +463,7 @@ async function iniciar() {
         const frente = rx * fx + rz * fz, lado = rx * fz - rz * fx;
         if (Math.abs(frente) < mz + 0.35 && Math.abs(lado) < mx + 0.3) {
           populacao.atropelar(eid, v.x, v.z);
+          if (c === jogador.carro && vel > 3) justica.atropelou(eid, Posicao.x[eid], Posicao.z[eid]);
           eventos.emitir('atropelamento', Posicao.x[eid], Posicao.z[eid], Math.min(1, vel / 9), 40, eid);
           // o impacto freia um pouco o carro
           c.fisica.corpo.applyImpulse({ x: -v.x * 35, y: 0, z: -v.z * 35 }, true);
@@ -468,12 +530,23 @@ async function iniciar() {
       } else {
         const perto = trafego.carros
           .map((c) => ({ c, d: distanciaAoVeiculo(c) }))
-          .filter(({ c, d }) => d < 1.8 && !c.ia)
+          .filter(({ c, d }) => d < 1.8 && (!c.ia || Math.abs(c.fisica.velocidade()) < 1.5))
           .sort((a, b) => a.d - b.d)[0];
         if (perto) {
-          jogador.entrar(perto.c);
-          const m = perto.c.fisica.modelo;
-          mostrarAviso(`${m.nome} · ${m.tipo}`, 2.5);
+          const c = perto.c, p = c.fisica.corpo.translation();
+          if (c.ia) {
+            // tomar o carro de quem dirige é roubo: o motorista sai correndo e grita
+            c.ia = null; c.estacionado = true;
+            const m = populacao.nascer(p.x + Math.cos(c.fisica.rumo()) * 1.6, p.z - Math.sin(c.fisica.rumo()) * 1.6);
+            populacao.atropelar(m, Math.cos(c.fisica.rumo()) * 2, -Math.sin(c.fisica.rumo()) * 2);
+            eventos.emitir('grito', p.x, p.z, 1, 30, m);
+            jogador.entrar(c);
+            justica.crime('roubo_veiculo', p.x, p.z, m);
+          } else {
+            jogador.entrar(c);
+            if (c === viatura) justica.crime('furto_veiculo', p.x, p.z);
+            else { const m = c.fisica.modelo; mostrarAviso(`${m.nome} · ${m.tipo}`, 2.5); }
+          }
         }
       }
     }
@@ -482,11 +555,13 @@ async function iniciar() {
 
     acumulado += dtReal;
     let passos = 0;
+    if (justica.pausado) acumulado = 0;
     while (acumulado >= PASSO && passos < 4) {
       atualizarCorposPessoas();
       if (jogador.carro) jogador.dirigir(PASSO, e);
       else if (jogador.interacao) {
-        if (jogador.passoInteracao(PASSO, e, sairDaInteracao) !== null) interacoes.liberar(JOGADOR);
+        const terminou = jogador.passoInteracao(PASSO, e, sairDaInteracao);
+        if (terminou !== null) { interacoes.liberar(JOGADOR); justica.usou(terminou); }
         sairDaInteracao = false;
       } else {
         jogador.andar(PASSO, e, camera.frente());
@@ -515,7 +590,10 @@ async function iniciar() {
     if (tempoSim >= 1 / 30) {
       const dt = Math.min(0.1, tempoSim);
       tempoSim = 0;
+      const diaAntes = relogio.dia;
       relogio.andar(dt); hora = relogio.hora; // 1 minuto do jogo por segundo
+      if (relogio.dia !== diaAntes) justica.virarDia();
+      justica.passo(dt);
       agenda.passo(relogio.tempo);
       // bonde: anda no trilho e para para quem estiver no caminho (menos quem espera no ponto)
       if (vlt) {

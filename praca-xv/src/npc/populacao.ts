@@ -353,6 +353,7 @@ export class Populacao {
 
     for (const eid of this.vivos.slice()) {
       if (hasComponent(this.mundo, eid, Queda)) { this.passoQueda(eid, dt); continue; }
+      if (this.controlados.has(eid)) continue; // quem é guiado de fora (guarda) não decide sozinho
       Vida.restante[eid] -= dt;
       const andando = Math.hypot(Movimento.vx[eid], Movimento.vz[eid]) > 0.2;
       const n = this.necessidades(eid);
@@ -567,6 +568,39 @@ export class Populacao {
       const eid = this.vivos[Math.floor(this.r() * this.vivos.length)];
       if (Vida.restante[eid] > 0) Vida.restante[eid] = 0;
     }
+  }
+
+  /** pessoas guiadas de fora (os guardas): a IA não mexe nelas, quem guia chama `guiar` */
+  readonly controlados = new Set<number>();
+
+  /** põe alguém que obedece de fora (sem vida própria: não vai embora sozinho) */
+  nascerControlado(x: number, z: number, aparencia?: Partial<Aparencia>) {
+    const eid = this.nascer(x, z, { restante: 1e9 });
+    if (aparencia) this.aparencias[eid] = { ...this.aparencias[eid], ...aparencia };
+    this.controlados.add(eid);
+    return eid;
+  }
+
+  /** anda com quem é guiado de fora: só entra em célula andável (escorrega na parede) */
+  guiar(eid: number, dx: number, dz: number, vel: number, dt: number, anim: string) {
+    const x = Posicao.x[eid], z = Posicao.z[eid];
+    const nx = x + dx * vel * dt, nz = z + dz * vel * dt;
+    if (this.grade.andavel(nx, nz)) { Posicao.x[eid] = nx; Posicao.z[eid] = nz; }
+    else if (this.grade.andavel(nx, z)) Posicao.x[eid] = nx;
+    else if (this.grade.andavel(x, nz)) Posicao.z[eid] = nz;
+    if (dx || dz) Posicao.rumo[eid] = suavizarAngulo(Posicao.rumo[eid], Math.atan2(dx, dz), dt * 10);
+    Movimento.vx[eid] = dx * vel; Movimento.vz[eid] = dz * vel;
+    Visual.anim[eid] = anim; Visual.ritmo[eid] = vel; Visual.inclinacao[eid] = 0; Visual.y[eid] = 0;
+  }
+
+  /** tira alguém do mundo na hora (guarda que volta para a viatura) */
+  tirar(eid: number) { this.controlados.delete(eid); this.remover(eid); }
+
+  /** quantas pessoas viram o que aconteceu ali (testemunhas) */
+  testemunhas(x: number, z: number, raio = 25, menos = -1) {
+    let n = 0;
+    this.hash.vizinhos(x, z, raio, (e) => { if (e !== menos && !this.controlados.has(e)) n++; });
+    return n;
   }
 
   /** a agenda da praça manda na barca, no bonde e na feira (sem ela, a barca chega sozinha de tempos em tempos) */

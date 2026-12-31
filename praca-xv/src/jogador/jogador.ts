@@ -184,6 +184,16 @@ export class Jogador {
     return null;
   }
 
+  /** põe o jogador em pé num lugar (depois da prisão, por exemplo) */
+  teleportar(x: number, z: number) {
+    this.interacao = null;
+    this.colisor.setEnabled(true);
+    const t = this.corpo.translation();
+    this.corpo.setTranslation({ x, y: t.y + 0.5, z }, true);
+    this.corpo.setNextKinematicTranslation({ x, y: t.y + 0.5, z });
+    this.x = x; this.z = z; this.vx = this.vz = this.vy = 0; this.velChao = 0; this.noChao = false;
+  }
+
   /** velocidade a pé (m/s), para a câmera e o som */
   get velocidadeAPe() { return this.velChao; }
 
