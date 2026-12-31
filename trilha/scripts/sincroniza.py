@@ -126,9 +126,8 @@ def main():
             indice['extras'].append({'id': cid, 's': s, 't': t, 'h': secoes})
             novos.append({'id': cid, 's': s, 't': t})
 
-    print(f'{len(arquivos)} arquivos no Drive, {len(novos)} assuntos novos')
-    for x in novos:
-        print(f"  {x['id']}: {x['t']}")
+    resumo = f'{len(arquivos)} arquivos no Drive, {len(novos)} assuntos novos' + (': ' + ', '.join(f"{x['id']} {x['t']}" for x in novos) if novos else '')
+    print(f'::notice title=Material do Drive::{resumo}' if os.environ.get('GITHUB_ACTIONS') else resumo)
     if novos and not args.simular:
         dia = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=3)).date().isoformat()
         indice['novidades'] = ([{'d': dia, 't': 'Assuntos novos do Drive.', 'itens': novos}] + indice.get('novidades', []))[:10]
