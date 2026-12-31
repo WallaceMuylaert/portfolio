@@ -77,3 +77,14 @@ test('bater de frente na parede a 40 km/h conta como batida, com força alta', a
   }
   assert.ok(maior > 0.5, `força da batida ${maior.toFixed(2)}`);
 });
+
+test('raspão de manobra (carro a 5 km/h encostando na parede) não conta como batida', async () => {
+  const { w, carros, novo } = await cena();
+  const c = novo('Guanabara', 0, 29.5 - 3.2);
+  rodar(w, carros, 30);
+  c.fisica.corpo.setLinvel({ x: 0, y: 0, z: 1.4 }, true);
+  const det = new DetectorBatidas(), fila = new R.EventQueue(true);
+  let n = 0;
+  for (let i = 0; i < 120; i++) { det.marcar(carros); c.fisica.passo(DT); w.step(fila); fila.drainContactForceEvents(() => { if (det.avaliar(c)) n++; }); }
+  assert.equal(n, 0);
+});

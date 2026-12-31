@@ -34,7 +34,13 @@ interface Motorista {
   re: number;
   buzinou: number;
   esperandoNo: number;
+  /** quanto andou na faixa da última vez que avançou, e há quanto tempo não avança querendo andar */
+  marca?: number;
+  semAvancar?: number;
 }
+
+/** segundos querendo andar sem avançar 1 m na faixa até desistir (some longe do jogador ou dá ré) */
+export const TEMPO_PRESO = 6;
 
 const LARGURA_CORREDOR = 1.6;
 
@@ -128,7 +134,7 @@ export class Trafego {
         // chegou na ponta do mapa: some se o jogador não estiver vendo de perto
         if (Math.hypot(p.x - jogador.x, p.z - jogador.z) > 30 || m.s > m.faixa.comprimento + 6) return 'sair';
       } else if (m.s > m.faixa.comprimento + 2 || distLinha(m.proxima.pontos[0], p.x, p.z) < 4) {
-        m.faixa = m.proxima; m.proxima = undefined; m.s = projetar(m.faixa.pontos, p.x, p.z, 0);
+        m.faixa = m.proxima; m.proxima = undefined; m.s = projetar(m.faixa.pontos, p.x, p.z, 0); m.marca = undefined;
       }
     }
     if (f.capotado() || m.parado > 25) return Math.hypot(p.x - jogador.x, p.z - jogador.z) > 25 ? 'sair' : 'ok';
@@ -184,6 +190,16 @@ export class Trafego {
     }
     if (Math.abs(v) < 0.4 && vAlvo > 2) { m.parado += dt; if (m.parado > 4 && m.parado < 4.1) m.re = 1.6; }
     else if (Math.abs(v) > 1) m.parado = 0;
+    // preso de verdade: quer andar mas não avança na faixa (bate, quica e bate de novo numa
+    // quina do mapa). A velocidade sozinha não pega isso, porque o carro nunca fica parado.
+    if (m.marca === undefined || m.s > m.marca + 1 || m.s < m.marca - 3) { m.marca = m.s; m.semAvancar = 0; }
+    else if (vAlvo > 2) {
+      m.semAvancar = (m.semAvancar ?? 0) + dt;
+      if (m.semAvancar > TEMPO_PRESO) {
+        if (Math.hypot(p.x - jogador.x, p.z - jogador.z) > 40) return 'sair';
+        m.re = 1.6; m.semAvancar = 0;
+      }
+    }
 
     // buzina para quem fica na frente
     m.buzinou -= dt;
