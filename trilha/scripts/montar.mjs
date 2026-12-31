@@ -3,6 +3,7 @@
 // Junta as aulas e questões de trilha/conteudo em dados.js e empacota o login (src/conta.js).
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
@@ -14,6 +15,7 @@ const exigir = (ok, msg) => { if (!ok) { console.error('Trilha: ' + msg); proces
 
 const base = JSON.parse(ler('base.json'));
 const ids = new Set(base.capitulos.map((c) => c.id));
+const SUBS = new Set(base.materias.map((m) => m.id));
 
 // linhas "capitulo|C ou E|frase|explicação"
 const linhas = (arq) => ler(arq).split('\n').filter(Boolean).map((l) => {
@@ -66,15 +68,40 @@ const sims = ['Primeiro ensaio', 'Meio do caminho', 'Reta final'].map((t, i) => 
   return { id, t: t + ', 40 itens', k: 'ce', n: 40 };
 });
 
+// material completo do Drive (pasta Concurso PGE): aula inteira e banco de questões de cada capítulo,
+// cadernos extras e simulados das bancas. Fica em arquivos separados, baixados só quando a pessoa abre.
+// As 6 questões de cada capítulo continuam nas posições 0 a 5, e o banco vem depois: o progresso salvo não muda.
+const drive = path.join(conteudo, 'drive');
+const indice = JSON.parse(ler('drive', 'indice.json'));
+const gz = (n) => { const f = path.join(drive, n + '.gz'); return fs.existsSync(f) ? JSON.parse(zlib.gunzipSync(fs.readFileSync(f))) : null; };
+const tem = (n) => fs.existsSync(path.join(drive, n + '.gz'));
+const arquivos = {};
+const bancas = (lista) => Object.entries(lista.reduce((a, x) => (x.b && (a[x.b] = (a[x.b] || 0) + 1), a), {})).sort((a, b) => b[1] - a[1]);
+const doDrive = (id, h, mais) => {
+  const qb = gz('q-' + id) || [];
+  if (qb.length) arquivos['q-' + id] = qb;
+  for (const l of [id, mais?.id].filter(Boolean)) if (tem('l-' + l)) arquivos['l-' + l] = gz('l-' + l);
+  for (const x of qb) exigir(x.s && Array.isArray(x.o) && x.a >= 0 && x.a < x.o.length, `questão inválida em q-${id}`);
+  return { h: h || [], qb: qb.length, b: bancas(qb), l: tem('l-' + id) ? 1 : 0, ...(mais && tem('l-' + mais.id) ? { mais } : {}) };
+};
+const extras = indice.extras.map((x) => { exigir(SUBS.has(x.s), `matéria ${x.s} do extra ${x.id}`); const d = doDrive(x.id, x.h); return { id: x.id, s: x.s, t: x.t, x: 1, ...d, q: d.qb }; });
+const simsDrive = indice.simulados.map((x) => {
+  const qs = gz('q-' + x.id); exigir(qs?.length, `simulado ${x.id} sem questões`);
+  for (const y of qs) exigir(SUBS.has(y.m), `matéria ${y.m} no simulado ${x.id}`);
+  arquivos['q-' + x.id] = qs; return { id: x.id, t: x.t, k: x.k, n: qs.length, qb: qs.length, ext: 1 };
+});
+
 const meta = {
   subj: base.materias,
-  top: base.capitulos.map((c) => ({ ...c, h: [], q: q[c.id].length })),
+  top: [...base.capitulos.map((c) => { const i = indice.capitulos[c.id] || {}, d = doDrive(c.id, i.h, i.mais); return { ...c, ...d, q: q[c.id].length + d.qb }; }), ...extras],
   trail: base.etapas.map((t, i) => ({ t, sim: { 4: 's1', 8: 's2', 12: 's3' }[i] || null })),
-  did: base.resumos, video: base.videos, vid: base.videosPorMateria, sims, curta, q,
+  did: base.resumos, video: base.videos, vid: base.videosPorMateria, sims: [...sims, ...simsDrive], curta, q,
 };
 
 fs.rmSync(destino, { recursive: true, force: true });
 fs.cpSync(path.join(raiz, 'app'), destino, { recursive: true });
+fs.mkdirSync(path.join(destino, 'banco'));
+for (const [n, v] of Object.entries(arquivos)) fs.writeFileSync(path.join(destino, 'banco', n + '.json'), JSON.stringify(v));
 fs.writeFileSync(path.join(destino, 'dados.js'), 'window.TRILHA=' + JSON.stringify(meta) + ';\n');
 await build({ entryPoints: [path.join(raiz, 'src', 'conta.js')], outfile: path.join(destino, 'conta.js'), bundle: true, format: 'esm', target: 'es2021', minify: true, legalComments: 'none', logLevel: 'error' });
-console.log(`Trilha montada: ${meta.top.length} capítulos, ${meta.top.reduce((a, t) => a + t.q, 0)} questões, ${sims.length} simulados`);
+console.log(`Trilha montada: ${base.capitulos.length} capítulos e ${extras.length} cadernos extras, ${meta.top.reduce((a, t) => a + t.q, 0)} questões, ${meta.sims.length} simulados, ${Object.keys(arquivos).filter((n) => n[0] === 'l').length} aulas completas`);
