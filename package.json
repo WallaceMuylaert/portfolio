@@ -19,6 +19,7 @@
     "@netlify/blobs": "^10.7.4",
     "@netlify/functions": "^5.2.0",
     "@netlify/identity": "^2.0.1",
+    "@pmndrs/assets": "^1.7.0",
     "bitecs": "^0.4.0",
     "framer-motion": "^11.0.0",
     "lucide-react": "^1.11.0",

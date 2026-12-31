@@ -6,7 +6,7 @@
 import {
   BufferAttribute, BufferGeometry, Color, Group, InstancedMesh, MeshStandardMaterial, Object3D, Vector3, type Camera,
 } from 'three';
-import { Humanoide, type BaseHumana } from './humanoide.ts';
+import type { Corpo, FabricaCorpos } from './corpos.ts';
 import { REGIAO } from './corpo.ts';
 import { PELES, TOPOS, BAIXOS, type Aparencia } from './aparencia.ts';
 
@@ -31,7 +31,8 @@ const GRUPOS_LONGE = [
 
 export class Multidao {
   readonly grupo = new Group();
-  private pool: Humanoide[] = [];
+  private pool: Corpo[] = [];
+  private fabrica: FabricaCorpos;
   private dono: number[] = [];
   private porEid = new Map<number, number>();
   private longe: InstancedMesh[][] = [];
@@ -42,43 +43,53 @@ export class Multidao {
   private tmp = new Object3D();
   private cor = new Color();
 
-  constructor(base: BaseHumana, tamanhoPool: number, maxLonge: number, raioPerto = 45) {
+  constructor(fabrica: FabricaCorpos, tamanhoPool: number, maxLonge: number, raioPerto = 45) {
     this.raioPerto = raioPerto;
+    this.fabrica = fabrica;
     for (let i = 0; i < tamanhoPool; i++) {
-      const h = new Humanoide(base);
+      const h = fabrica.criar();
       h.raiz.visible = false;
       this.pool.push(h);
       this.dono.push(-1);
       this.grupo.add(h.raiz);
     }
-    this.longe = this.assarPoses(base, maxLonge);
+    this.longe = this.assarPoses(maxLonge);
   }
 
   /** cria as malhas das poses de longe, calculando a pele no processador (uma vez só) */
-  private assarPoses(base: BaseHumana, max: number): InstancedMesh[][] {
-    const h = new Humanoide(base);
+  private assarPoses(max: number): InstancedMesh[][] {
+    const h = this.fabrica.criar();
     h.vestir({ forma: 2, escala: 1, pele: 3, cabelo: 0, topo: 0, baixo: 0, sapato: 0, mangaLonga: false, pernaDeFora: false, careca: false, idade: 30 });
-    const pos = h.malha.geometry.getAttribute('position') as BufferAttribute;
-    const indice = base.indice.array as Uint16Array;
     const v = new Vector3();
     const resultado: InstancedMesh[][] = [];
     for (const [anim, fase] of POSES_LONGE) {
       h.tocar(anim, 0, fase);
       h.atualizar(0);
       h.raiz.updateMatrixWorld(true);
-      const assada = new Float32Array(pos.count * 3);
-      for (let i = 0; i < pos.count; i++) {
-        v.fromBufferAttribute(pos, i);
-        h.malha.applyBoneTransform(i, v);
-        assada.set([v.x, v.y, v.z], i * 3);
+      // junta todas as malhas do corpo numa só, já na pose
+      const pos: number[] = [], reg: number[] = [], tri: number[][] = GRUPOS_LONGE.map(() => []);
+      for (const { malha, regiao } of h.malhas()) {
+        const p = malha.geometry.getAttribute('position') as BufferAttribute;
+        const ini = pos.length / 3;
+        for (let i = 0; i < p.count; i++) {
+          v.fromBufferAttribute(p, i);
+          malha.applyBoneTransform(i, v);
+          v.applyMatrix4(malha.matrixWorld);
+          pos.push(v.x, v.y, v.z);
+          reg.push(regiao[i]);
+        }
+        const idx = malha.geometry.getIndex()!;
+        for (let t = 0; t < idx.count; t += 3) {
+          const a = idx.getX(t) + ini, b = idx.getX(t + 1) + ini, c = idx.getX(t + 2) + ini;
+          const g = GRUPOS_LONGE.findIndex((gr) => (gr.regioes as readonly number[]).includes(reg[a]));
+          tri[g < 0 ? 2 : g].push(a, b, c);
+        }
       }
-      const malhas = GRUPOS_LONGE.map((g) => {
-        // só os triângulos daquela parte do corpo
-        const tri: number[] = [];
-        for (let t = 0; t < indice.length; t += 3) if (g.regioes.includes(base.regiao[indice[t]] as never)) tri.push(indice[t], indice[t + 1], indice[t + 2]);
+      const assada = new Float32Array(pos);
+      const malhas = GRUPOS_LONGE.map((_, g) => {
         const geo = new BufferGeometry();
         geo.setAttribute('position', new BufferAttribute(assada, 3));
-        geo.setIndex(tri);
+        geo.setIndex(tri[g]);
         geo.computeVertexNormals();
         const m = new InstancedMesh(geo, new MeshStandardMaterial({ roughness: 0.8 }), max);
         m.setColorAt(0, new Color(1, 1, 1));
@@ -125,13 +136,15 @@ export class Multidao {
     for (const [eid, s] of this.porEid) {
       const p = porEid.get(eid)!;
       const h = this.pool[s];
-      if (h.atual !== p.anim) h.tocar(p.anim, h.atual ? 0.3 : 0, (eid * 0.37) % 1);
-      h.ritmo(p.ritmo);
+      h.andarA(p.ritmo);
+      h.tocar(p.anim, h.atual ? 0.3 : 0, (eid * 0.37) % 1);
+      h.andarA(p.ritmo);
       h.raiz.position.set(p.x, p.y, p.z);
       h.raiz.rotation.y = p.rumo;
-      // deitado: gira para trás em volta dos pés e sobe um pouco (espessura do corpo)
-      h.corpo.rotation.x = -p.inclinacao * Math.PI / 2;
-      h.corpo.position.y = p.inclinacao * 0.12;
+      // deitado: o corpo gerado por código gira para trás em volta dos pés; o modelo 3D cai na própria animação
+      const giro = this.fabrica.quedaAnimada ? 0 : p.inclinacao;
+      h.corpo.rotation.x = -giro * Math.PI / 2;
+      h.corpo.position.y = giro * 0.12;
       h.atualizar(dt);
     }
     void larguraTela;
@@ -151,7 +164,7 @@ export class Multidao {
       if (k >= malhas[0].instanceMatrix.count) continue;
       this.tmp.position.set(p.x, p.y + p.inclinacao * 0.12, p.z);
       this.tmp.rotation.set(-p.inclinacao * Math.PI / 2, p.rumo, 0, 'YXZ');
-      this.tmp.scale.setScalar(p.aparencia.escala);
+      this.tmp.scale.setScalar(p.aparencia.escala * (this.fabrica.quedaAnimada ? 0.95 : 1));
       this.tmp.updateMatrix();
       const ap = p.aparencia;
       for (let g = 0; g < 3; g++) {
@@ -171,7 +184,7 @@ export class Multidao {
     const s = this.porEid.get(eid);
     if (s === undefined) return false;
     const h = this.pool[s];
-    saida.set(0, 1.95, 0).applyMatrix4(h.raiz.matrixWorld);
+    saida.set(0, this.fabrica.alturaCabeca, 0).applyMatrix4(h.raiz.matrixWorld);
     return true;
   }
 }

@@ -4,18 +4,19 @@
 import type { World, KinematicCharacterController, Collider, RigidBody } from '@dimforge/rapier3d-compat';
 import type { Rapier } from '../motor/fisica.ts';
 import { GRUPO, grupos } from '../motor/fisica.ts';
-import { Humanoide, type BaseHumana } from '../humanos/humanoide.ts';
+import type { Corpo, FabricaCorpos } from '../humanos/corpos.ts';
 import type { Aparencia } from '../humanos/aparencia.ts';
 import type { Carro } from '../veiculos/trafego.ts';
 import type { EstadoEntrada } from '../motor/entrada.ts';
 import { suavizarAngulo } from '../npc/populacao.ts';
+import { difAngulo } from '../veiculos/trafego.ts';
 
-const RAIO = 0.3, MEIA = 0.6;
+const RAIO = 0.3, MEIA = 0.6, FOLGA = 0.04;
 
 export const APARENCIA_JOGADOR: Aparencia = { forma: 3, escala: 1, pele: 4, cabelo: 0, topo: 2, baixo: 1, sapato: 1, mangaLonga: false, pernaDeFora: false, careca: false, idade: 30 };
 
 export class Jogador {
-  readonly humano: Humanoide;
+  readonly humano: Corpo;
   readonly corpo: RigidBody;
   readonly colisor: Collider;
   private kcc: KinematicCharacterController;
@@ -25,8 +26,16 @@ export class Jogador {
   carro: Carro | null = null;
   noChao = true;
 
-  constructor(R: Rapier, fisica: World, base: BaseHumana, x: number, z: number) {
-    this.humano = new Humanoide(base);
+  /** velocidade no chão, na direção para onde o corpo aponta */
+  private velChao = 0;
+  private noAr = 0;
+  private mundo: World;
+  private raio: InstanceType<Rapier['Ray']>;
+
+  constructor(R: Rapier, fisica: World, fabrica: FabricaCorpos, x: number, z: number) {
+    this.mundo = fisica;
+    this.raio = new R.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+    this.humano = fabrica.criar();
     this.humano.vestir(APARENCIA_JOGADOR);
     this.humano.tocar('parado', 0);
     this.x = x; this.z = z;
@@ -39,39 +48,87 @@ export class Jogador {
     this.kcc.setApplyImpulsesToDynamicBodies(true);
   }
 
-  /** movimento a pé, relativo à câmera (frente = para onde a câmera olha) */
+  /**
+   * Movimento a pé, relativo à câmera, no estilo dos jogos de mundo aberto:
+   * - o joystick inclinado de leve anda, inclinado todo corre; o botão Correr dispara;
+   * - o corpo gira até a direção pedida e anda para onde está virado (faz curva, não "desliza");
+   * - acelera e freia com valores fixos (m/s²), o que dá peso sem atrasar o controle;
+   * - no ar, controle reduzido; pulo com gravidade mais forte que a real, para não flutuar.
+   */
   andar(dt: number, e: EstadoEntrada, frente: [number, number]) {
     const [fx, fz] = frente;
     const rx = -fz, rz = fx; // direita da câmera
     let dx = fx * e.my + rx * e.mx, dz = fz * e.my + rz * e.mx;
-    const l = Math.hypot(dx, dz);
-    if (l > 1) { dx /= l; dz /= l; }
-    const vel = e.correr ? 5.2 : 1.75;
-    const acel = Math.min(1, dt * 10);
-    this.vx += (dx * vel - this.vx) * acel;
-    this.vz += (dz * vel - this.vz) * acel;
-    if (this.noChao && e.pular && this.vy <= 0) this.vy = 4.6;
-    this.vy -= 9.81 * dt;
-    this.kcc.computeColliderMovement(this.colisor, { x: this.vx * dt, y: this.vy * dt, z: this.vz * dt });
-    const mv = this.kcc.computedMovement();
-    this.noChao = this.kcc.computedGrounded();
-    if (this.noChao && this.vy < 0) this.vy = 0;
+    const forca = Math.min(1, Math.hypot(dx, dz));
+    const comp = Math.hypot(dx, dz);
+    if (comp > 0.01) { dx /= comp; dz /= comp; }
+    const alvo = forca < 0.05 ? 0 : e.correr ? 6.2 : forca < 0.65 ? 0.9 + forca * 1.4 : 3.3;
+    // gira para a direção pedida; parado ou devagar gira mais rápido (dá meia-volta no lugar)
+    if (forca > 0.05) {
+      const quer = Math.atan2(dx, dz);
+      const giro = this.velChao < 2 ? 14 : this.velChao < 4 ? 9 : 6;
+      this.rumo = suavizarAngulo(this.rumo, quer, dt * giro);
+    }
+    const controle = this.noChao ? 1 : 0.3;
+    const acel = alvo > this.velChao ? 12 : 18;
+    this.velChao += Math.sign(alvo - this.velChao) * Math.min(Math.abs(alvo - this.velChao), acel * dt * controle);
+    // só anda para a frente do corpo; numa virada brusca reduz antes de girar
+    const alinhado = forca > 0.05 ? Math.max(0, Math.cos(difAngulo(Math.atan2(dx, dz), this.rumo))) : 1;
+    const vel = this.velChao * (0.35 + 0.65 * alinhado);
+    this.vx = Math.sin(this.rumo) * vel;
+    this.vz = Math.cos(this.rumo) * vel;
+    if (this.noChao && e.pular) { this.vy = 4.9; this.noChao = false; }
+    // O controlador do Rapier cuida das paredes e degraus. A altura do pé vem de um raio
+    // para baixo: parado no chão, o controlador sozinho deixava a cápsula afundar devagar.
     const t = this.corpo.translation();
-    const nx = t.x + mv.x, ny = t.y + mv.y, nz = t.z + mv.z;
+    // no chão, um empurrão mínimo para baixo: o controlador precisa dele para subir degraus
+    let dy = -0.02;
+    if (!this.noChao) { this.vy -= 18 * dt; dy = this.vy * dt; }
+    this.kcc.computeColliderMovement(this.colisor, { x: this.vx * dt, y: dy, z: this.vz * dt });
+    const mv = this.kcc.computedMovement();
+    let nx = t.x + mv.x, ny = t.y + mv.y, nz = t.z + mv.z;
+    const pe = ny - MEIA - RAIO - FOLGA;
+    const chao = this.chaoEm(nx, pe + 0.45, nz);
+    if (chao !== null && this.vy <= 0 && pe - chao < (this.noChao ? 0.45 : 0.05)) {
+      // no chão: a cápsula flutua uma folga acima do chão (o controlador precisa disso para
+      // deslizar sem travar) e o corpo desenhado pisa exatamente no chão
+      ny = chao + MEIA + RAIO + FOLGA;
+      this.noChao = true; this.vy = 0;
+    } else {
+      this.noChao = false;
+      if (this.kcc.computedGrounded() && this.vy < 0) this.vy = 0;
+    }
+    this.noAr = this.noChao ? 0 : this.noAr + dt;
+    let real = Math.hypot(mv.x, mv.z) / dt;
+    // travou na frente: se for um degrau ou meio-fio baixo, sobe nele (até 45 cm)
+    if (this.noChao && vel > 0.3 && real < vel * 0.5) {
+      const ax = nx + Math.sin(this.rumo) * (RAIO + 0.12), az = nz + Math.cos(this.rumo) * (RAIO + 0.12);
+      const degrau = this.chaoEm(ax, pe + 0.5, az);
+      if (degrau !== null && degrau - pe > 0.03 && degrau - pe <= 0.46) { ny = degrau + MEIA + RAIO + FOLGA; real = vel; }
+    }
     this.corpo.setNextKinematicTranslation({ x: nx, y: ny, z: nz });
-    // velocidade real (depois de bater em parede)
-    this.vx = mv.x / dt; this.vz = mv.z / dt;
-    this.x = nx; this.y = ny - MEIA - RAIO; this.z = nz;
-    const v = Math.hypot(this.vx, this.vz);
-    if (v > 0.2) this.rumo = suavizarAngulo(this.rumo, Math.atan2(this.vx, this.vz), dt * 10);
+    // bateu de frente na parede: perde a velocidade
+    if (real < vel * 0.5) this.velChao = Math.max(real, this.velChao * 0.5);
+    this.x = nx; this.y = ny - MEIA - RAIO - FOLGA; this.z = nz;
     const h = this.humano;
-    const anim = !this.noChao && this.y > 0.3 ? 'correr' : v > 3 ? 'correr' : v > 0.25 ? 'andar' : 'parado';
-    h.tocar(anim, 0.2);
-    h.ritmo(anim === 'andar' ? v / 1.42 : anim === 'correr' ? Math.max(0.8, v / 4.1) : 1);
-    h.raiz.position.set(this.x, Math.max(0, this.y), this.z);
+    const anim = this.noAr > 0.15 ? 'pular' : real > 2.6 ? 'correr' : real > 0.2 ? 'andar' : 'parado';
+    h.andarA(real);
+    h.tocar(anim, anim === 'pular' ? 0.15 : 0.22);
+    h.andarA(real);
+    h.raiz.position.set(this.x, this.y, this.z);
     h.raiz.rotation.y = this.rumo;
     h.atualizar(dt);
   }
+
+  /** altura do chão sob (x, z), olhando de `de` para baixo até 1,1 m; null se não houver */
+  private chaoEm(x: number, de: number, z: number): number | null {
+    this.raio.origin = { x, y: de, z };
+    const hit = this.mundo.castRay(this.raio, 1.1, true, undefined, grupos(GRUPO.PESSOA, GRUPO.CHAO | GRUPO.PREDIO | GRUPO.CARRO), this.colisor, this.corpo);
+    return hit ? de - hit.timeOfImpact : null;
+  }
+
+  /** velocidade a pé (m/s), para a câmera e o som */
+  get velocidadeAPe() { return this.velChao; }
 
   entrar(c: Carro) {
     this.carro = c;
@@ -96,6 +153,7 @@ export class Jogador {
     this.humano.raiz.visible = true;
     this.rumo = rumo;
     this.vx = this.vz = this.vy = 0;
+    this.velChao = 0;
     c.estacionado = true;
     this.carro = null;
     return true;

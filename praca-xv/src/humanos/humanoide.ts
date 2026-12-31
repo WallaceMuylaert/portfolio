@@ -9,6 +9,8 @@ import { FORMAS, gerarCorpo, REGIAO } from './corpo.ts';
 import { OSSOS, PAI, posicaoLocal } from './esqueleto.ts';
 import { criarClipes } from './animacoes.ts';
 import { BAIXOS, PELES, SAPATOS, TOPOS, corCabelo, type Aparencia } from './aparencia.ts';
+import type { Corpo, FabricaCorpos } from './corpos.ts';
+import { PASSADA } from './animacoes.ts';
 
 export interface BaseHumana {
   clipes: AnimationClip[];
@@ -73,7 +75,7 @@ function corRegiao(r: number, ap: Aparencia, saida: Color) {
 
 export const ANIMACOES_UMA_VEZ = new Set<string>();
 
-export class Humanoide {
+export class Humanoide implements Corpo {
   readonly raiz = new Group();
   /** gira o corpo inteiro quando a pessoa cai (o resto do tempo fica reto) */
   readonly corpo = new Group();
@@ -134,8 +136,19 @@ export class Humanoide {
     this.raiz.scale.setScalar(ap.escala);
   }
 
+  malhas() { return [{ malha: this.malha, regiao: this.base.regiao }]; }
+
+  /** ritmo pela velocidade real: pernas no mesmo passo do chão */
+  andarA(velocidade: number) {
+    const p = this.atual === 'andar' ? PASSADA.andar : this.atual === 'correr' ? PASSADA.correr : 0;
+    this.ritmo(p && velocidade > 0 ? Math.max(0.5, velocidade / (p * this.raiz.scale.y)) : 1);
+  }
+
   /** troca de animação com mistura suave; `fase` (0 a 1) começa o ciclo num ponto */
   tocar(nome: string, fade = 0.3, fase?: number) {
+    if (nome === 'ajudar') nome = 'agachado';
+    if (nome === 'pular') nome = 'correr';
+    if (nome === 'dirigir') nome = 'sentado';
     if (nome === this.atual) return;
     const nova = this.acoes.get(nome);
     if (!nova) return;
@@ -160,4 +173,10 @@ export class Humanoide {
   }
 
   atualizar(dt: number) { this.mixer.update(dt); }
+}
+
+/** fábrica do corpo gerado por código (reserva, quando o modelo 3D não carrega) */
+export function fabricaProcedural(): FabricaCorpos {
+  const base = criarBaseHumana();
+  return { criar: () => new Humanoide(base), quedaAnimada: false, alturaCabeca: 1.95 };
 }

@@ -18,7 +18,7 @@ Endereços úteis: `?debug` (fps, chamadas de desenho, posição), `?webgl` (for
 main.ts ── laço: física a 60 Hz fixo · simulação a 30 Hz · desenho na taxa da tela
  ├─ mundo/    mapa → física (paredes), grade de navegação, rede de ruas, blocos 3D por perto
  ├─ npc/      população em ECS (bitECS) + mente com IA de utilidade
- ├─ humanos/  corpo gerado por código, esqueleto, animações e multidão com LOD
+ ├─ humanos/  modelo humano CC0 com animações de captura (corpo por código como reserva) e multidão com LOD
  ├─ veiculos/ física do carro (Rapier) e motoristas de IA
  ├─ jogador/  controlador de personagem e entrar/sair do carro
  └─ motor/    física, entrada (teclado, toque, controle), câmera, eventos, som
@@ -33,7 +33,10 @@ main.ts ── laço: física a 60 Hz fixo · simulação a 30 Hz · desenho na 
 | Decisões | IA de utilidade (`npc/mente.ts`): nota de 0 a 1 por ação, vence a maior | Comportamento emerge das necessidades (energia, fome, vontade de conversar, medo, curiosidade) e da personalidade |
 | Caminhos | Campos de fluxo na grade (`mundo/grade.ts`) | Um Dijkstra por destino serve a todo mundo: cada pessoa só lê a célula vizinha |
 | Reações | Eventos com raio (`motor/eventos.ts`) | Batida, atropelamento e buzina assustam ou atraem quem está perto, cada um com seu atraso |
-| Corpo | Malha gerada por código com pesos de pele (`humanos/corpo.ts`) | Proporções de um adulto real; 12 tipos de corpo com a mesma topologia, roupa e pele por cor |
+| Corpo | Manequim da Quaternius (CC0, 53 ossos) com 22 animações de captura de movimento (`humanos/modelo.ts`); corpo gerado por código como reserva (`?procedural`) | Movimento de gente de verdade; uma malha só para todos, roupa, pele e cabelo por pessoa; o ritmo das pernas segue a velocidade real |
+| A pé | Controlador de personagem do Rapier para paredes + raio para o chão (`jogador/jogador.ts`) | Acelera e freia com peso, gira para onde você aponta, sobe meio-fio e não afunda parado |
+| Direção | Volante que endurece com a velocidade, controle de estabilidade e pressão aerodinâmica (`veiculos/fisicaCarro.ts`) | Estável em alta, derrapa de propósito no freio de mão; a carroceria inclina nas curvas e afunda na freada |
+| Visual | Tons de cinema (ACES), céu em degradê feito na placa de vídeo (TSL) e luz ambiente de uma foto 360° (HDRI) | Cores naturais e reflexos de cidade com um arquivo de 180 KB |
 | Multidão | LOD: pool de humanos animados perto, poses "assadas" com instâncias longe | Perto, animação completa; longe, centenas de pessoas em 9 chamadas de desenho |
 | Mundo | Blocos de 200 × 200 m carregados por perto (`mundo/blocos.ts`) e comprimidos com meshoptimizer | Só o que está em volta fica na memória; os blocos ficam ~3x menores |
 
@@ -50,12 +53,15 @@ tempo acaba, vai embora ou pega a barca. A quantidade de gente segue a hora do d
   [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). `scripts/preparar-mapa.mjs` recorta a área jogável
   (`gerado/mapa-jogo.json`) e comprime os blocos dela no build. Os 279 blocos originais ficam em `mapa/cenario`.
 - Materiais e texturas dos blocos são desenhados por código (`mundo/materiais.ts`), sem fotos.
-- Pessoas, carros, animações e sons são feitos por código neste projeto: nenhum modelo, som ou código de outros jogos.
+- Modelo humano e animações: *Universal Animation Library* (versão gratuita) da [Quaternius](https://quaternius.com),
+  **CC0** (domínio público), em `assets/ual/`. O build guarda 22 animações comprimidas em `gerado/humano.glb` (1,9 MB).
+- Luz ambiente: HDRI *city* da [Poly Haven](https://polyhaven.com/hdris) (CC0), pelo pacote `@pmndrs/assets`.
+- Carros, cabelo, roupas e sons são feitos por código neste projeto: nenhum modelo, som ou código de outros jogos.
 
 ## Próximos passos
 
 1. Semáforos funcionando (os dados já estão no mapa) e faixa de pedestre com prioridade.
-2. Animações com captura de movimento licenciada (CC0) ou um modelo humano CC0 com mais detalhe no rosto.
+2. Personagens com rosto e roupa modelados (a Quaternius também tem personagens CC0 que usam este mesmo esqueleto).
 3. Rapier com o `.wasm` separado (hoje vem embutido no JS e pesa ~1,6 MB com gzip).
 4. Simulação das pessoas num Web Worker, para o celular sobrar mais tempo para desenhar.
 5. Missões educativas sobre a história de cada lugar.

@@ -309,7 +309,7 @@ export class Populacao {
       const f = Mente.parceiro[eid];
       if (f < 0 || !hasComponent(this.mundo, f, Queda)) { Mente.timer[eid] = 0; Mente.parceiro[eid] = -1; parar = true; anim = 'parado'; }
       else if (irPara(Posicao.x[f], Posicao.z[f], 1.1)) {
-        parar = true; anim = 'agachado'; this.virarPara(eid, Posicao.x[f], Posicao.z[f], dt);
+        parar = true; anim = 'ajudar'; this.virarPara(eid, Posicao.x[f], Posicao.z[f], dt);
         if (!Mente.chegou[eid]) { Mente.chegou[eid] = 1; Mente.tempo[eid] = 0; }
         if (Mente.tempo[eid] > 4) { Vida.ajudado[f] = 1; Mente.timer[eid] = 0; Mente.acao[eid] = Acao.Passear; Mente.chegou[eid] = 1; }
       } else vel = 2.6;
@@ -320,8 +320,10 @@ export class Populacao {
         if (acao === Acao.IrEmbora || acao === Acao.PegarBarca) { this.remover(eid); return; }
         if (acao === Acao.Sentar) {
           anim = 'sentado';
-          Posicao.x[eid] += (destino.x - x) * Math.min(1, dt * 4); Posicao.z[eid] += (destino.z - z) * Math.min(1, dt * 4);
+          // senta de costas para o encosto: o corpo fica um pouco à frente do centro do banco
           const ang = Math.atan2(-destino.x, -destino.z);
+          const sx = destino.x + Math.sin(ang) * 0.3, sz = destino.z + Math.cos(ang) * 0.3;
+          Posicao.x[eid] += (sx - x) * Math.min(1, dt * 4); Posicao.z[eid] += (sz - z) * Math.min(1, dt * 4);
           Posicao.rumo[eid] = suavizarAngulo(Posicao.rumo[eid], ang, dt * 5);
         } else if (acao === Acao.Comer) { anim = 'comer'; Necess.fome[eid] = Math.max(0, Necess.fome[eid] - dt * 0.03); }
         else { anim = destino.tipo === 'historico' ? 'olhar' : 'parado'; if (Mente.timer[eid] > 6) Mente.timer[eid] = 3 + this.r() * 5; }
@@ -386,8 +388,9 @@ export class Populacao {
     if (v > 0.15 && anim !== 'sentado') Posicao.rumo[eid] = suavizarAngulo(Posicao.rumo[eid], Math.atan2(vx, vz), dt * 8);
     if (!parar && v < 0.1 && anim === 'andar') anim = 'parado';
     Visual.anim[eid] = anim;
-    Visual.ritmo[eid] = anim === 'andar' ? v / 1.42 : anim === 'correr' ? v / 4.1 : 1;
-    Visual.inclinacao[eid] = 0; Visual.y[eid] = 0;
+    // ritmo guarda a velocidade (m/s): quem desenha acerta o passo das pernas com ela
+    Visual.ritmo[eid] = anim === 'andar' || anim === 'correr' ? v : 0;
+    Visual.inclinacao[eid] = 0; Visual.y[eid] = anim === 'sentado' ? 0.05 : 0;
   }
 
   private virarPara(eid: number, tx: number, tz: number, dt: number) {
@@ -416,7 +419,7 @@ export class Populacao {
       inclinacao = 0; anim = 'parado';
       this.falar(eid, ['Ai, minhas costas...', 'Tô bem, tô bem.', 'Que susto!'][Math.floor(this.r() * 3)]);
     } else if (t > levantar) { anim = 'agachado'; inclinacao = 1 - (t - levantar) / 1.2; }
-    Visual.anim[eid] = anim; Visual.ritmo[eid] = 1;
+    Visual.anim[eid] = anim; Visual.ritmo[eid] = 0;
     Visual.inclinacao[eid] = inclinacao; Visual.y[eid] = Queda.y[eid];
     Movimento.vx[eid] = Movimento.vz[eid] = 0;
   }

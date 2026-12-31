@@ -52,7 +52,7 @@ export class FisicaCarro {
       R.ColliderDesc.cuboid(mx, my, mz)
         .setMass(modelo.massa)
         // centro de massa baixo: o carro não capota à toa nas curvas
-        .setMassProperties(modelo.massa, { x: 0, y: -my * 0.6, z: 0 }, { x: modelo.massa * 0.9, y: modelo.massa * 1.1, z: modelo.massa * 0.35 }, { x: 0, y: 0, z: 0, w: 1 })
+        .setMassProperties(modelo.massa, { x: 0, y: -my * 0.6, z: 0 }, { x: modelo.massa * 0.55, y: modelo.massa * 1.1, z: modelo.massa * 0.3 }, { x: 0, y: 0, z: 0, w: 1 })
         .setFriction(0.4)
         .setRestitution(0.15)
         .setCollisionGroups(grupos(GRUPO.CARRO, GRUPO.CHAO | GRUPO.PREDIO | GRUPO.CARRO))
@@ -67,10 +67,10 @@ export class FisicaCarro {
     const rodas: [number, number, number][] = [[lx, ly, e], [-lx, ly, e], [lx, ly, -e], [-lx, ly, -e]];
     rodas.forEach(([rx, ry, rz], i) => {
       this.veiculo.addWheel({ x: rx, y: ry, z: rz }, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, SUSPENSAO, modelo.rodaRaio);
-      this.veiculo.setWheelSuspensionStiffness(i, 28);
-      this.veiculo.setWheelSuspensionCompression(i, 2.2);
-      this.veiculo.setWheelSuspensionRelaxation(i, 2.8);
-      this.veiculo.setWheelMaxSuspensionTravel(i, 0.25);
+      this.veiculo.setWheelSuspensionStiffness(i, 17);
+      this.veiculo.setWheelSuspensionCompression(i, 1.9);
+      this.veiculo.setWheelSuspensionRelaxation(i, 2.4);
+      this.veiculo.setWheelMaxSuspensionTravel(i, 0.3);
       this.veiculo.setWheelMaxSuspensionForce(i, modelo.massa * 40);
       this.veiculo.setWheelFrictionSlip(i, i < 2 ? 2.4 : 2.2);
       this.veiculo.setWheelSideFrictionStiffness(i, 1.0);
@@ -85,7 +85,9 @@ export class FisicaCarro {
     const v = this.veiculo.currentVehicleSpeed();
     // volante mais duro em alta velocidade, como num carro de verdade
     const alvo = direcao * ESTERCO_MAX * (1 / (1 + Math.abs(v) * 0.045));
-    this.esterco += (alvo - this.esterco) * Math.min(1, dt * 6);
+    // gira o volante rápido e volta ao centro mais rápido ainda (o carro "endireita" sozinho)
+    this.esterco += (alvo - this.esterco) * Math.min(1, dt * (Math.abs(alvo) < Math.abs(this.esterco) ? 10 : 7));
+    this.freioDeMao = freioDeMao;
     const quebrado = this.dano > 0.95;
     const limite = Math.abs(v) < this.modelo.velocidadeMax * (1 - this.dano * 0.5);
     const forca = quebrado ? 0 : acelerador * this.modelo.forcaMotor * (limite || Math.sign(acelerador) !== Math.sign(v) ? 1 : 0);
@@ -96,13 +98,29 @@ export class FisicaCarro {
       const f = freio * 55 + (freioDeMao && i >= 2 ? 90 : 0) + (acelerador === 0 && freio === 0 ? 3 : 0);
       this.veiculo.setWheelBrake(i, f);
       // freio de mão solta a traseira: dá para derrapar
-      this.veiculo.setWheelFrictionSlip(i, freioDeMao && i >= 2 ? 0.9 : i < 2 ? 2.4 : 2.2);
+      this.veiculo.setWheelFrictionSlip(i, freioDeMao && i >= 2 ? 1.1 : i < 2 ? 2.4 : 2.2);
     }
     if (this.corpo.isSleeping() && (acelerador || direcao)) this.corpo.wakeUp();
   }
 
+  private freioDeMao = false;
+
   passo(dt: number) {
     this.veiculo.updateVehicle(dt, undefined, grupos(GRUPO.CARRO, GRUPO.CHAO | GRUPO.PREDIO | GRUPO.CARRO));
+    if (this.capotado()) return;
+    const v = this.veiculo.currentVehicleSpeed();
+    const m = this.modelo.massa;
+    // pressão aerodinâmica: cola no chão em alta velocidade
+    this.corpo.applyImpulse({ x: 0, y: -m * 0.0035 * v * v * dt, z: 0 }, true);
+    // controle de estabilidade: se o carro gira mais do que o volante pede, segura a traseira.
+    // Com freio de mão puxado fica desligado, para dar para derrapar de propósito.
+    if (!this.freioDeMao && Math.abs(v) > 3) {
+      const pedido = (v * Math.tan(this.esterco)) / (this.modelo.entreEixos * 2);
+      const giro = this.corpo.angvel().y;
+      // só corta o excesso (traseira escapando); quando o pneu não dá conta, não força a curva
+      const sobra = giro * pedido >= 0 ? (Math.abs(giro) > Math.abs(pedido) ? giro - pedido : 0) : giro;
+      if (Math.abs(sobra) > 0.1) this.corpo.applyTorqueImpulse({ x: 0, y: -sobra * m * 0.55 * dt * 6, z: 0 }, true);
+    }
   }
 
   velocidade(): number { return this.veiculo.currentVehicleSpeed(); }

@@ -4,8 +4,11 @@
 // O laço do jogo usa passo fixo para a física e a simulação (60 por segundo, sempre igual,
 // independente da tela) e desenha na taxa que o aparelho conseguir.
 import {
-  Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshStandardMaterial, PCFSoftShadowMap, Scene, Vector3, WebGPURenderer,
+  ACESFilmicToneMapping, BackSide, Color, DirectionalLight, EquirectangularReflectionMapping, Fog, HemisphereLight, Mesh, MeshBasicNodeMaterial,
+  PCFSoftShadowMap, Scene, SphereGeometry, Vector3, WebGPURenderer,
 } from 'three/webgpu';
+import { mix, positionLocal, smoothstep, uniform } from 'three/tsl';
+import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
 import { carregarRapier } from './motor/fisica.ts';
 import { Entrada } from './motor/entrada.ts';
 import { CameraSeguir } from './motor/camera.ts';
@@ -15,7 +18,9 @@ import { construirMundo } from './mundo/construir.ts';
 import { ESBOCO } from './mundo/esboco.ts';
 import type { Mapa } from './mundo/tipos.ts';
 import { Blocos } from './mundo/blocos.ts';
-import { criarBaseHumana } from './humanos/humanoide.ts';
+import { fabricaProcedural } from './humanos/humanoide.ts';
+import { carregarModeloHumano } from './humanos/modelo.ts';
+import type { FabricaCorpos } from './humanos/corpos.ts';
 import { Multidao, type PessoaVisivel } from './humanos/multidao.ts';
 import { Populacao, Posicao, Visual, type CarroVisto, type Contexto } from './npc/populacao.ts';
 import { Trafego, type Carro } from './veiculos/trafego.ts';
@@ -45,7 +50,12 @@ async function carregarMapa(): Promise<Mapa> {
 async function iniciar() {
   if (MOVEL) document.body.classList.add('toque');
   etapa('Preparando a física…', 0.05);
-  const [{ R, simd }, mapa] = await Promise.all([carregarRapier(params.has('semsimd')), carregarMapa()]);
+  const BASE = import.meta.env.BASE_URL;
+  // humano: manequim CC0 com animações de captura; se não carregar, o corpo gerado por código
+  const carregarHumano = (): Promise<FabricaCorpos> => params.has('procedural')
+    ? Promise.resolve(fabricaProcedural())
+    : carregarModeloHumano(`${BASE}humano.glb`).catch((e) => { console.warn('modelo humano', e); return fabricaProcedural(); });
+  const [{ R, simd }, mapa, fabrica] = await Promise.all([carregarRapier(params.has('semsimd')), carregarMapa(), carregarHumano()]);
 
   etapa('Ligando a placa de vídeo…', 0.15);
   const tela = $<HTMLCanvasElement>('tela');
@@ -59,13 +69,29 @@ async function iniciar() {
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;
+  // tons de cinema (ACES): luz forte não "estoura" para branco e as cores ficam mais naturais
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
 
   const cena = new Scene();
   const ceu = new Color('#a9cbe3');
   cena.background = ceu;
-  cena.fog = new Fog(ceu, 120, MOVEL ? 330 : 520);
-  const hemi = new HemisphereLight('#dfeefa', '#6b6156', 1.4);
-  const sol = new DirectionalLight('#fff3df', 2.6);
+  cena.fog = new Fog(ceu, 140, MOVEL ? 360 : 560);
+  // céu em degradê (horizonte claro, zênite mais azul) desenhado na placa de vídeo com TSL
+  const corZenite = uniform(new Color('#5b8fc7')), corHorizonte = uniform(new Color('#cfe2ef'));
+  const matCeu = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false, fog: false });
+  matCeu.colorNode = mix(corHorizonte, corZenite, smoothstep(0.0, 0.45, positionLocal.normalize().y));
+  const domo = new Mesh(new SphereGeometry(1000, 24, 12), matCeu);
+  domo.renderOrder = -1;
+  domo.frustumCulled = false;
+  cena.add(domo);
+  // luz de ambiente de uma foto 360° de cidade (HDRI CC0 da Poly Haven): reflexos e sombras suaves realistas
+  import('@pmndrs/assets/hdri/city.exr').then(({ default: url }) => new EXRLoader().loadAsync(url)).then((t) => {
+    t.mapping = EquirectangularReflectionMapping;
+    cena.environment = t;
+  }).catch(() => { /* sem HDRI: fica só a luz do sol e do céu */ });
+  const hemi = new HemisphereLight('#dfeefa', '#6b6156', 0.7);
+  const sol = new DirectionalLight('#fff1da', 3.2);
   sol.castShadow = true;
   const tamSombra = MOVEL ? 1024 : 2048;
   sol.shadow.mapSize.set(tamSombra, tamSombra);
@@ -85,11 +111,10 @@ async function iniciar() {
   if (blocos) { blocos.sombras = !MOVEL; cena.add(blocos.grupo); }
 
   etapa('Criando as pessoas…', 0.35);
-  const base = criarBaseHumana();
   const eventos = new Eventos();
   const audio = new Audio();
   const populacao = new Populacao(mundo.grade, mundo.destinos, eventos, MOVEL ? 90 : 170);
-  const multidao = new Multidao(base, MOVEL ? 14 : 32, 400, MOVEL ? 32 : 48);
+  const multidao = new Multidao(fabrica, MOVEL ? 12 : 28, 400, MOVEL ? 30 : 46);
   cena.add(multidao.grupo);
   const trafegoGrupo = mundo.grupo;
   const trafego = new Trafego(R, fisica, mundo.rede, trafegoGrupo, eventos, MOVEL ? 7 : 12);
@@ -98,7 +123,7 @@ async function iniciar() {
   const inicio = mapa.lugares.find((l) => l.nome === 'Chafariz do Mestre Valentim') ?? mapa.lugares.find((l) => l.tipo === 'historico');
   const c0 = mundo.grade.maisProximaAndavel((inicio?.x ?? 0) - 12, (inicio?.z ?? 0) + 6, 60);
   const [jx, jz] = mundo.grade.centro(c0);
-  const jogador = new Jogador(R, fisica, base, jx, jz);
+  const jogador = new Jogador(R, fisica, fabrica, jx, jz);
   cena.add(jogador.humano.raiz);
 
   // três carros estacionados perto do começo, para o jogador usar
@@ -148,8 +173,8 @@ async function iniciar() {
   // ---------- interface ----------
   const toque = entrada.toque;
   $('lista-ajuda').innerHTML = toque
-    ? '<li>Arraste do lado esquerdo para andar ou dirigir</li><li>Arraste do lado direito para olhar</li><li><b>Entrar</b> perto de um carro livre para dirigir</li><li><b>Correr</b> e <b>Pular</b> (no carro, <b>Pular</b> é o freio de mão)</li><li>Chegue perto dos lugares históricos para completar o caderno</li>'
-    : '<li><kbd>W A S D</kbd> ou setas: andar e dirigir</li><li>Mouse: olhar (clique na tela para travar o cursor)</li><li><kbd>Shift</kbd> correr, <kbd>Espaço</kbd> pular ou freio de mão</li><li><kbd>E</kbd> entrar e sair do carro, <kbd>H</kbd> buzina, <kbd>R</kbd> desvirar o carro</li><li>Chegue perto dos lugares históricos para completar o caderno</li>';
+    ? '<li>Arraste do lado esquerdo para andar: de leve anda, até o fim corre</li><li>Arraste do lado direito para olhar</li><li><b>Correr</b> dispara, <b>Pular</b> pula</li><li>Perto de um carro parado aparece <b>Entrar</b></li><li>No carro: o joystick acelera, freia e vira; <b>Freio</b> puxa o freio de mão</li><li>Chegue perto dos lugares históricos para completar o caderno</li>'
+    : '<li><kbd>W A S D</kbd> ou setas: andar</li><li>Mouse: olhar (clique na tela para travar o cursor)</li><li><kbd>Shift</kbd> correr, <kbd>Espaço</kbd> pular</li><li><kbd>E</kbd> perto de um carro parado: entrar e sair</li><li>No carro: <kbd>W S</kbd> acelera e freia, <kbd>A D</kbd> vira, <kbd>Espaço</kbd> freio de mão, <kbd>H</kbd> buzina, <kbd>R</kbd> desvira</li><li>Chegue perto dos lugares históricos para completar o caderno</li>';
   const mostrarAjuda = (v: boolean) => ($('ajuda').style.display = v ? 'grid' : 'none');
   $('jogar').onclick = () => { audio.iniciar(); mostrarAjuda(false); };
   $('b-ajuda').onclick = () => mostrarAjuda(true);
@@ -158,9 +183,9 @@ async function iniciar() {
   const totalCaderno = historicos.filter((l) => HISTORIA[l.nome ?? '']).length;
   const atualizarCaderno = () => ($('b-caderno').textContent = `${[...caderno()].filter((n) => historicos.some((h) => h.nome === n)).length}/${totalCaderno}`);
   atualizarCaderno();
-  $('creditos').innerHTML = mapa.fonte === 'osm'
+  $('creditos').innerHTML = (mapa.fonte === 'osm'
     ? 'Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores do OpenStreetMap</a> (ODbL)'
-    : 'Mapa provisório';
+    : 'Mapa provisório') + ' · Pessoas: <a href="https://quaternius.com" target="_blank" rel="noopener">Quaternius</a> (CC0) · Luz: Poly Haven (CC0)';
   const debug = params.has('debug');
   if (debug) $('debug').style.display = 'block';
 
@@ -264,7 +289,8 @@ async function iniciar() {
   const pessoas: PessoaVisivel[] = [];
   const cabeca = new Vector3();
   const carrosVistos: CarroVisto[] = [];
-  let aviso = '';
+  let aviso = '', modoBotoes = '';
+  const velAnterior = new Map<number, [number, number]>();
 
   const quadro = () => {
     const agora = performance.now();
@@ -328,11 +354,17 @@ async function iniciar() {
       c.visual.raiz.position.set(p.x, p.y, p.z);
       c.visual.raiz.quaternion.set(q.x, q.y, q.z, q.w);
       const veic = c.fisica.veiculo, raio = c.fisica.modelo.rodaRaio;
+      // aceleração no referencial do carro, para a carroceria balançar
+      const lv = c.fisica.corpo.linvel(), rumo = c.fisica.rumo();
+      const ant = velAnterior.get(c.id) ?? [lv.x, lv.z];
+      const ax = (lv.x - ant[0]) / Math.max(dtReal, 1e-3), az = (lv.z - ant[1]) / Math.max(dtReal, 1e-3);
+      velAnterior.set(c.id, [lv.x, lv.z]);
+      const aFrente = ax * Math.sin(rumo) + az * Math.cos(rumo), aLado = ax * Math.cos(rumo) - az * Math.sin(rumo);
       c.visual.atualizar(dtReal, c.fisica.velocidade(), c.fisica.esterco, raio, (i) => {
         const con = veic.wheelChassisConnectionPointCs(i)!;
         const susp = veic.wheelSuspensionLength(i) ?? 0.2;
         return [con.x, con.y - susp, con.z];
-      }, c.freando);
+      }, c.freando, aLado, aFrente);
     }
 
     // pessoas visíveis
@@ -344,7 +376,8 @@ async function iniciar() {
 
     // câmera e sol (a sombra acompanha o jogador)
     const vCarro = jogador.carro ? jogador.carro.fisica.velocidade() : 0;
-    camera.atualizar(dtReal, jogador.x, jogador.carro ? jogador.y - 0.4 : jogador.y, jogador.z, jogador.rumo, e.olharX, e.olharY, !!jogador.carro, vCarro);
+    camera.atualizar(dtReal, jogador.x, jogador.carro ? jogador.y - 0.4 : jogador.y, jogador.z, jogador.rumo, e.olharX, e.olharY, !!jogador.carro, jogador.carro ? vCarro : jogador.velocidadeAPe);
+    domo.position.copy(camera.camera.position);
     entrada.consumirOlhar();
     atualizarCeu(hora);
     sol.target.position.set(jogador.x, 0, jogador.z);
@@ -358,12 +391,24 @@ async function iniciar() {
     audio.motorCarro(!!jogador.carro, vCarro, e.my > 0.1);
     // aviso de ação
     let novoAviso = '';
-    if (jogador.carro) novoAviso = jogador.carro.fisica.capotado() ? (toque ? 'Carro virado' : 'R para desvirar') : '';
-    else if (trafego.carros.some((c) => !c.ia && Math.hypot(c.fisica.corpo.translation().x - jogador.x, c.fisica.corpo.translation().z - jogador.z) < 3.6)) novoAviso = toque ? 'Toque em Entrar para dirigir' : 'E para dirigir';
+    const pertoDeCarro = !jogador.carro && trafego.carros.some((c) => !c.ia && Math.hypot(c.fisica.corpo.translation().x - jogador.x, c.fisica.corpo.translation().z - jogador.z) < 3.6);
+    if (jogador.carro) novoAviso = jogador.carro.fisica.capotado() ? (toque ? 'Carro virado: toque em Desvirar' : 'Carro virado: R para desvirar') : '';
+    else if (pertoDeCarro) novoAviso = toque ? 'Toque em Entrar para entrar no carro' : 'E para entrar no carro';
     if (novoAviso !== aviso) { aviso = novoAviso; $('aviso').textContent = aviso; $('aviso').style.display = aviso ? 'block' : 'none'; }
-    const botaoUsar = document.querySelector<HTMLButtonElement>('#botoes [data-acao="usar"]')!;
-    botaoUsar.textContent = jogador.carro ? 'Sair' : 'Entrar';
-    document.querySelector<HTMLButtonElement>('#botoes [data-acao="pular"]')!.textContent = jogador.carro ? 'Freio' : 'Pular';
+    // botões de toque mudam com a situação: a pé, perto de um carro, dirigindo
+    const modo = jogador.carro ? (jogador.carro.fisica.capotado() ? 'virado' : 'carro') : pertoDeCarro ? 'perto' : 'pe';
+    if (modo !== modoBotoes) {
+      modoBotoes = modo;
+      const mostra: Record<string, string> = modo === 'pe' ? { correr: 'Correr', pular: 'Pular' }
+        : modo === 'perto' ? { usar: 'Entrar', correr: 'Correr', pular: 'Pular' }
+        : modo === 'virado' ? { usar: 'Sair', desvirar: 'Desvirar', buzina: 'Buzina' }
+        : { usar: 'Sair', pular: 'Freio', buzina: 'Buzina' };
+      document.querySelectorAll<HTMLButtonElement>('#botoes button').forEach((b) => {
+        const t = mostra[b.dataset.acao!];
+        b.style.display = t ? '' : 'none';
+        if (t) b.textContent = t;
+      });
+    }
     // lugar histórico perto
     let lugar = '';
     for (const l of historicos) if (Math.hypot(l.x - jogador.x, l.z - jogador.z) < 14) { lugar = l.nome ?? ''; break; }
@@ -389,17 +434,20 @@ async function iniciar() {
   };
 
   // dia e noite: sol gira, céu e luzes mudam, postes acendem
-  const corDia = new Color('#a9cbe3'), corTarde = new Color('#f0b98a'), corNoite = new Color('#0d1626');
+  const corDia = new Color('#b9d4e8'), corTarde = new Color('#f0b98a'), corNoite = new Color('#0d1626'), corZeniteDia = new Color('#4f86c4');
   const atualizarCeu = (h: number) => {
     const ang = ((h - 6) / 12) * Math.PI; // 6h nasce, 18h se põe
     const alto = Math.sin(ang);
     sol.position.set(jogador.x + Math.cos(ang) * 120, Math.max(8, alto * 160), jogador.z + 60);
     const dia = Math.max(0, Math.min(1, alto * 3 + 0.2));
-    sol.intensity = 2.8 * dia;
-    hemi.intensity = 0.35 + 1.1 * dia;
+    sol.intensity = 3.2 * dia;
+    hemi.intensity = 0.2 + 0.6 * dia;
     const tarde = Math.max(0, 1 - Math.abs(alto) * 4) * (alto > -0.15 ? 1 : 0);
     ceu.copy(corNoite).lerp(corDia, dia).lerp(corTarde, tarde * 0.5);
     (cena.fog as Fog).color.copy(ceu);
+    corHorizonte.value.copy(ceu).lerp(corTarde, tarde * 0.4);
+    corZenite.value.copy(corNoite).lerp(corZeniteDia, dia);
+    cena.environmentIntensity = 0.15 + 0.85 * dia;
     const noite = dia < 0.35;
     const intensidade = noite ? 2.2 : 0;
     mundo.luzPostes.emissiveIntensity = intensidade;
@@ -418,7 +466,6 @@ async function iniciar() {
   renderer.setAnimationLoop(quadro);
   // deixa o objeto do jogo acessível para depurar no console (?debug)
   if (debug) Object.assign(window, { jogo: { cena, fisica, populacao, trafego, jogador, renderer } });
-  void Mesh; void MeshStandardMaterial;
 }
 
 /** renderizador de mentira para ?semvideo: mesma interface que o jogo usa, sem desenhar nada */

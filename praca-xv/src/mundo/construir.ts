@@ -76,7 +76,8 @@ export function construirMundo(mapa: Mapa, R: Rapier, fisica: World, arte = fals
     chao.receiveShadow = true;
     grupo.add(chao);
   }
-  fisica.createCollider(R.ColliderDesc.cuboid(largura, 1, profundidade).setTranslation((x0 + x1) / 2, -1, (z0 + z1) / 2)
+  // o topo do chão fica 4 cm acima do zero, na altura das calçadas e do asfalto dos blocos 3D
+  fisica.createCollider(R.ColliderDesc.cuboid(largura, 1, profundidade).setTranslation((x0 + x1) / 2, arte ? -0.96 : -1, (z0 + z1) / 2)
     .setCollisionGroups(grupos(GRUPO.CHAO, 0xffff)).setFriction(1), estatico);
   // muros invisíveis na borda do mapa
   const meio = [(x0 + x1) / 2, (z0 + z1) / 2];
