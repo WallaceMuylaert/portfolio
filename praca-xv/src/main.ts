@@ -7,7 +7,7 @@ import {
   ACESFilmicToneMapping, BackSide, BoxGeometry, Color, DirectionalLight, EquirectangularReflectionMapping, Fog, Group, HemisphereLight, Mesh, MeshBasicNodeMaterial,
   MeshStandardNodeMaterial, PCFSoftShadowMap, Scene, SphereGeometry, Vector3, WebGPURenderer, type Texture,
 } from 'three/webgpu';
-import { attribute, float, mix, positionLocal, smoothstep, texture, uniform } from 'three/tsl';
+import { attribute, float, mix, positionLocal, smoothstep, step, texture, uniform } from 'three/tsl';
 import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
 import { carregarRapier, GRUPO, grupos } from './motor/fisica.ts';
 import { Entrada } from './motor/entrada.ts';
@@ -31,6 +31,8 @@ import { Bando, pontosDosBandos } from './mundo/pombos.ts';
 import { VisualPombos } from './mundo/visualPombos.ts';
 import { Clima } from './mundo/clima.ts';
 import { Interpolador, type Pose } from './motor/interpolacao.ts';
+import { Semaforos } from './veiculos/semaforos.ts';
+import { VisualSemaforos } from './veiculos/visualSemaforos.ts';
 import { VisualChuva } from './mundo/visualChuva.ts';
 import { Ambulantes } from './npc/ambulantes.ts';
 import { Movimento } from './npc/populacao.ts';
@@ -222,7 +224,16 @@ async function iniciar() {
     if (c.id === 'feira') { montarFeira(false); populacao.fatorAgenda = 1; }
     else if (c.id.startsWith('pico')) populacao.fatorAgenda = 1;
   };
-  const multidao = new Multidao(fabrica, MOVEL ? 12 : 28, 400, MOVEL ? 30 : 46);
+  // gente de longe: a placa de vídeo escolhe o quadro do andar de cada um (atributo por instância)
+  const materialLonge = (quadros: number) => {
+    const m = new MeshStandardNodeMaterial({ roughness: 0.8 });
+    const q = attribute('quadro', 'float');
+    let pos = positionLocal;
+    for (let k = 1; k < quadros; k++) pos = mix(pos, attribute(`q${k}`, 'vec3'), step(float(k - 0.5), q));
+    m.positionNode = pos;
+    return m;
+  };
+  const multidao = new Multidao(fabrica, MOVEL ? 12 : 28, 400, MOVEL ? 30 : 46, materialLonge);
   cena.add(multidao.grupo);
   multidao.fisica = { R, mundo: fisica };
   multidao.maxBonecos = MOVEL ? 4 : 8;
@@ -240,7 +251,12 @@ async function iniciar() {
   const medir = new URLSearchParams(location.search).has('medir');
   (globalThis as Record<string, unknown>).desempenho = () => medidor.relatorio(memoriaJsMB());
   const trafegoGrupo = mundo.grupo;
-  const trafego = new Trafego(R, fisica, mundo.rede, trafegoGrupo, eventos, MOVEL ? 7 : 12);
+  const trafego = new Trafego(R, fisica, mundo.rede, trafegoGrupo, eventos, MOVEL ? 9 : 14);
+  // semáforos nos cruzamentos: os carros param no vermelho, as pessoas atravessam no verde
+  const semaforos = new Semaforos(mundo.rede);
+  trafego.semaforos = semaforos;
+  const visualSemaforos = new VisualSemaforos(semaforos, () => 0);
+  cena.add(visualSemaforos.postes, visualSemaforos.caixas, visualSemaforos.lampadas);
 
   // ponto de partida: no meio da praça (ou do mapa)
   const inicio = mapa.lugares.find((l) => l.nome === 'Chafariz do Mestre Valentim') ?? mapa.lugares.find((l) => l.tipo === 'historico');
@@ -375,7 +391,7 @@ async function iniciar() {
   const pedido = (params.get('dia') ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const diaPedido = /^\d$/.test(pedido) ? +pedido : DIAS.findIndex((d) => d.normalize('NFD').replace(/[\u0300-\u036f]/g, '').startsWith(pedido || '#'));
   const relogio = new Relogio(diaPedido >= 0 ? diaPedido : new Date().getDay(), hora0);
-  const ctx: Contexto = { hora, jogador: { x: jx, z: jz, vx: 0, vz: 0, aPe: true }, carros: [] };
+  const ctx: Contexto = { hora, jogador: { x: jx, z: jz, vx: 0, vz: 0, aPe: true }, carros: [], podeAtravessar: (x, z, dx, dz) => semaforos.pedestrePode(x, z, dx, dz) };
   populacao.povoar(MOVEL ? 55 : 110, ctx);
   etapa('Pronto!', 1);
 
@@ -739,6 +755,7 @@ async function iniciar() {
     }
     if (!justica.pausado) for (const b of bandos) b.passo(Math.min(dtReal, 0.05), perigosPombos);
     visualPombos.atualizar(dtReal, bandos);
+    visualSemaforos.atualizar(semaforos);
     visualChuva.atualizar(justica.pausado ? 0 : dtReal, clima.chuva, camera.camera.position.x, camera.camera.position.y, camera.camera.position.z, jogador.y);
     blocos?.materiais.molhar(clima.chuva);
     audio.chuva(clima.chuva);

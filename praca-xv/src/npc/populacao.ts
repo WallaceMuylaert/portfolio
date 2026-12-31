@@ -41,6 +41,8 @@ export interface Contexto {
   hora: number;
   jogador: { x: number; z: number; vx: number; vz: number; aPe: boolean };
   carros: CarroVisto[];
+  /** semáforo: pode atravessar a rua aqui, andando nesta direção? (sem semáforo, sempre pode) */
+  podeAtravessar?: (x: number, z: number, dx: number, dz: number) => boolean;
 }
 
 
@@ -615,7 +617,9 @@ export class Populacao {
     if (!parar && (dx || dz)) {
       const naRua = this.grade.custo[this.grade.celula(x, z)] >= 9;
       const frenteRua = this.grade.custo[this.grade.celula(x + dx * 1.8, z + dz * 1.8)] >= 9;
-      if (naRua || frenteRua) {
+      // na calçada, de frente para a rua com o sinal fechado para quem anda nesta direção: espera
+      if (!naRua && frenteRua && ctx.podeAtravessar && !ctx.podeAtravessar(x, z, dx, dz)) { parar = true; anim = 'parado'; }
+      else if (naRua || frenteRua) {
         for (const c of ctx.carros) {
           const rx = x - c.x, rz = z - c.z, dist = Math.hypot(rx, rz);
           const vc = Math.hypot(c.vx, c.vz);

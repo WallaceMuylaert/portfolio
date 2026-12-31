@@ -112,3 +112,45 @@ test('cada veículo parado: rodas desenhadas encostam no chão e aparecem embaix
     }
   }
 });
+
+test('trânsito perto do jogador e semáforo: carro nasce nas ruas em volta, para no vermelho e segue no verde (mapa real)', { skip: !existsSync(new URL('../gerado/mapa-jogo.json', import.meta.url)) && 'sem o mapa', timeout: 120000 }, async () => {
+  const { Semaforos, CICLO } = await import('../src/veiculos/semaforos.ts');
+  const mapa: Mapa = JSON.parse(readFileSync(new URL('../gerado/mapa-jogo.json', import.meta.url), 'utf8'));
+  const rede = montarRede(mapa);
+  const { w } = await mundo();
+  const t = new Trafego(R, w, rede, new Group(), new Eventos(), 0);
+  const sem = new Semaforos(rede);
+  t.semaforos = sem;
+  // nasce perto de quem joga (entre 70 e 190 m), não só nas pontas do mapa
+  const inicio = mapa.lugares.find((l) => l.nome === 'Chafariz do Mestre Valentim')!;
+  for (let i = 0; i < 6; i++) t.nascerPerto(inicio);
+  assert.ok(t.carros.length >= 5);
+  for (const c of t.carros) { const p = c.fisica.corpo.translation(); const d = Math.hypot(p.x - inicio.x, p.z - inicio.z); assert.ok(d > 60 && d < 200, `nasceu a ${d.toFixed(0)} m`); }
+  for (const c of [...t.carros]) t.remover(c);
+  // um carro numa faixa comprida que chega num cruzamento com sinal
+  const faixa = rede.faixas.filter((f) => sem.cruzamentos.has(f.para) && f.comprimento > 70).sort((a, b) => b.comprimento - a.comprimento)[0];
+  assert.ok(faixa, 'faixa que chega num sinal');
+  const cruz = sem.cruzamentos.get(faixa.para)!;
+  const { pontoNaLinha } = await import('../src/mundo/geo.ts');
+  const ini = pontoNaLinha(faixa.pontos, faixa.comprimento - 60), fim = pontoNaLinha(faixa.pontos, faixa.comprimento);
+  const grupo = sem.grupoDe(cruz, fim.dx, fim.dz);
+  // vermelho para o grupo do carro, com tempo de sobra
+  const meio = CICLO / 2;
+  sem.t = ((grupo === 0 ? meio : 0) - cruz.fase + CICLO * 10) % CICLO;
+  assert.equal(sem.luzGrupo(cruz, grupo).luz, 'vermelho');
+  const c = t.criar(ini.x, ini.z, Math.atan2(ini.dx, ini.dz), { faixa, proxima: undefined, s: faixa.comprimento - 60, parado: 0, re: 0, buzinou: 0, esperandoNo: -1 });
+  const longe = { x: ini.x + 5000, z: ini.z };
+  t.raioVida = 1e9;
+  const congelar = () => { sem.t -= 1 / 60; }; // segura a luz
+  for (let i = 0; i < 60 * 14; i++) { t.passo(1 / 60, () => false, longe, null); congelar(); for (const k of t.carros) k.fisica.passo(1 / 60); w.step(); }
+  const p = c.fisica.corpo.translation();
+  const dNo = Math.hypot(p.x - cruz.x, p.z - cruz.z);
+  assert.ok(t.carros.includes(c));
+  assert.ok(Math.abs(c.fisica.velocidade()) < 0.6, `não parou: ${c.fisica.velocidade().toFixed(1)} m/s`);
+  assert.ok(dNo > cruz.raio, `avançou o sinal: a ${dNo.toFixed(1)} m do centro (raio ${cruz.raio.toFixed(1)})`);
+  // abre: segue em frente
+  sem.t = (grupo === 0 ? 0 : meio) - cruz.fase + CICLO * 10;
+  let vMax = 0;
+  for (let i = 0; i < 60 * 8 && t.carros.includes(c); i++) { t.passo(1 / 60, () => false, longe, null); for (const k of t.carros) k.fisica.passo(1 / 60); w.step(); if (t.carros.includes(c)) vMax = Math.max(vMax, c.fisica.velocidade()); }
+  assert.ok(vMax > 2, `não saiu no verde: ${vMax.toFixed(1)} m/s`);
+});

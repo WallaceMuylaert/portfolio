@@ -15,6 +15,7 @@ import { deslocar, pontoNaLinha } from '../mundo/geo.ts';
 import { aleatorio } from '../npc/mente.ts';
 import type { Eventos } from '../motor/eventos.ts';
 import type { Group } from 'three';
+import { Semaforos, type Luz } from './semaforos.ts';
 
 export interface Carro {
   id: number;
@@ -37,6 +38,8 @@ interface Motorista {
   /** quanto andou na faixa da última vez que avançou, e há quanto tempo não avança querendo andar */
   marca?: number;
   semAvancar?: number;
+  /** a luz do semáforo à frente, da última vez que olhou */
+  luz?: Luz;
 }
 
 /** segundos querendo andar sem avançar 1 m na faixa até desistir (some longe do jogador ou dá ré) */
@@ -94,6 +97,30 @@ export class Trafego {
     }
   }
 
+  /** semáforos dos cruzamentos (opcional: sem eles, só a regra de quem chegou primeiro) */
+  semaforos: Semaforos | null = null;
+  /** carros de IA mais longe que isso do jogador somem (e nascem de novo perto) */
+  raioVida = 260;
+
+  /** cria um carro de IA numa faixa entre `min` e `max` metros do jogador */
+  nascerPerto(jogador: { x: number; z: number }, min = 70, max = 190): boolean {
+    const candidatas: { f: Faixa; s: number }[] = [];
+    for (const f of this.rede.faixas) {
+      for (let s = 4; s < f.comprimento - 4; s += 12) {
+        const p = pontoNaLinha(f.pontos, s), d = Math.hypot(p.x - jogador.x, p.z - jogador.z);
+        if (d > min && d < max) { candidatas.push({ f, s }); break; }
+      }
+    }
+    for (let t = 0; t < 10 && candidatas.length; t++) {
+      const { f, s } = candidatas[Math.floor(this.r() * candidatas.length)];
+      const p = pontoNaLinha(f.pontos, s);
+      if (this.carros.some((c) => { const q = c.fisica.corpo.translation(); return Math.hypot(q.x - p.x, q.z - p.z) < 10; })) continue;
+      this.criar(p.x, p.z, Math.atan2(p.dx, p.dz), { faixa: f, proxima: undefined, s, parado: 0, re: 0, buzinou: 0, esperandoNo: -1 });
+      return true;
+    }
+    return false;
+  }
+
   remover(c: Carro) {
     c.fisica.remover(this.fisica);
     this.cena.remove(c.visual.raiz);
@@ -106,7 +133,10 @@ export class Trafego {
    */
   passo(dt: number, pedestreNoCaminho: (x: number, z: number, raio: number) => boolean, jogador: { x: number; z: number }, carroDoJogador: Carro | null) {
     const iaAtivos = this.carros.filter((c) => c.ia).length;
-    if (iaAtivos < this.quantidadeIa && this.r() < dt * 0.8) this.nascerIa(jogador);
+    // o trânsito acontece perto de quem joga: nasce nas ruas em volta (fora da vista imediata)
+    // e some quando fica longe (antes só nascia nas pontas do mapa, a 300 m da praça)
+    if (iaAtivos < this.quantidadeIa && this.r() < dt * 1.5) { if (!this.nascerPerto(jogador)) this.nascerIa(jogador); }
+    this.semaforos?.passo(dt);
     for (const [no, o] of this.ocupacaoNo) if ((o.t -= dt) <= 0) this.ocupacaoNo.delete(no);
 
     for (const c of this.carros.slice()) {
@@ -138,6 +168,7 @@ export class Trafego {
       }
     }
     if (f.capotado() || m.parado > 25) return Math.hypot(p.x - jogador.x, p.z - jogador.z) > 25 ? 'sair' : 'ok';
+    if (Math.hypot(p.x - jogador.x, p.z - jogador.z) > this.raioVida) return 'sair';
 
     // ponto de mira à frente (pure pursuit), continuando na próxima faixa se precisar
     const olhar = 4 + Math.abs(v) * 0.7;
@@ -157,9 +188,17 @@ export class Trafego {
       const curva = Math.abs(difAngulo(Math.atan2(ini.dx, ini.dz), Math.atan2(fim.dx, fim.dz)));
       if (curva > 0.4) vAlvo = Math.min(vAlvo, 3.5 + 6 * (1 - curva / Math.PI) + restante * 0.2);
     }
-    // cruzamento: espera se outro carro já está atravessando
+    // cruzamento: semáforo, se tiver; senão espera se outro carro já está atravessando
     const noFim = this.rede.nos[m.faixa.para];
-    if (noFim.grau >= 3) {
+    const sinal = this.semaforos?.cruzamentos.get(noFim.id);
+    if (sinal) {
+      const fim = pontoNaLinha(m.faixa.pontos, m.faixa.comprimento);
+      const luz = this.semaforos!.luz(noFim.id, fim.dx, fim.dz);
+      // faixa de retenção: onde a faixa termina, um pouco antes do cruzamento
+      const distLinha = restante - 1.5;
+      if (restante < 60 && Semaforos.deveParar(luz, distLinha, Math.abs(v))) { vAlvo = Math.min(vAlvo, Math.max(0, distLinha) * 0.55); c.freando = true; }
+      m.luz = luz;
+    } else if (noFim.grau >= 3) {
       const dNo = Math.hypot(noFim.x - p.x, noFim.z - p.z);
       if (dNo < noFim.raio + 9) {
         const o = this.ocupacaoNo.get(noFim.id);

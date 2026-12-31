@@ -4,7 +4,7 @@
 // - longe: a mesma malha "congelada" em 3 poses (passo A, passo B e parado), desenhada com
 //   instâncias (InstancedMesh): centenas de pessoas em poucas chamadas de desenho.
 import {
-  BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, InstancedMesh, Matrix4, MeshStandardMaterial, Object3D, Quaternion, Vector3, type Bone, type Camera,
+  BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, InstancedBufferAttribute, InstancedMesh, Matrix4, type Material, MeshStandardMaterial, Object3D, Quaternion, Vector3, type Bone, type Camera,
 } from 'three';
 import type { World } from '@dimforge/rapier3d-compat';
 import type { Rapier } from '../motor/fisica.ts';
@@ -47,7 +47,19 @@ function fazerGuardaChuva(i: number): Group {
 interface Caido { boneco: Boneco | null; levantando: number; pose: Matrix4[]; ossos: Bone[]; aparencia: Aparencia }
 const LEVANTAR = 1.6, MISTURA = 0.45;
 
-const POSES_LONGE = [['andar', 0.12], ['andar', 0.62], ['parado', 0]] as const;
+/** quadros assados para quem está longe: 6 do ciclo de andar e 1 parado (o último) */
+const QUADROS_ANDAR = 6;
+const POSES_LONGE: [string, number][] = [...Array.from({ length: QUADROS_ANDAR }, (_, i) => ['andar', i / QUADROS_ANDAR] as [string, number]), ['parado', 0]];
+/** metros por ciclo de passada (um passo com cada pé) */
+const PASSADA = 1.5;
+
+/**
+ * Material das pessoas de longe. Recebe quantos quadros a malha tem: a geometria traz o quadro
+ * 0 em `position`, os outros em `q1`, `q2`... e cada instância diz o seu em `quadro`. O jogo
+ * passa um material de nós (TSL) que escolhe o quadro na placa de vídeo; sem ele (testes),
+ * fica no quadro 0, parado mas com a cor certa.
+ */
+export type CriarMaterialLonge = (quadros: number) => Material;
 const GRUPOS_LONGE = [
   { nome: 'topo', regioes: [REGIAO.TRONCO, REGIAO.MANGA] },
   { nome: 'baixo', regioes: [REGIAO.QUADRIL, REGIAO.COXA, REGIAO.CANELA] },
@@ -60,7 +72,11 @@ export class Multidao {
   private fabrica: FabricaCorpos;
   private dono: number[] = [];
   private porEid = new Map<number, number>();
-  private longe: InstancedMesh[][] = [];
+  private longe: InstancedMesh[] = [];
+  /** vaga fixa de cada pessoa nas instâncias de longe (a cor fica com a pessoa, não com a vaga) */
+  private vagaLonge = new Map<number, number>();
+  private eidDaVaga: number[] = [];
+  private quadro!: InstancedBufferAttribute;
   private guardaChuvas: (Group | undefined)[] = [];
   raioPerto: number;
   raioLonge = 240;
@@ -68,6 +84,7 @@ export class Multidao {
   readonly contagem = { perto: 0, longe: 0 };
   private tmp = new Object3D();
   private cor = new Color();
+  private mat = new Matrix4();
   /** física para o corpo mole (sem ela, quem cai usa só a animação de queda) */
   fisica: { R: Rapier; mundo: World } | null = null;
   maxBonecos = 6;
@@ -75,7 +92,10 @@ export class Multidao {
   /** onde está cada corpo caído (o quadril) e onde cada um ficou de pé ao levantar: o jogo atualiza a pessoa */
   readonly posicoes = new Map<number, { x: number; z: number; rumo?: number }>();
 
-  constructor(fabrica: FabricaCorpos, tamanhoPool: number, maxLonge: number, raioPerto = 45) {
+  private criarMaterialLonge?: CriarMaterialLonge;
+
+  constructor(fabrica: FabricaCorpos, tamanhoPool: number, maxLonge: number, raioPerto = 45, criarMaterialLonge?: CriarMaterialLonge) {
+    this.criarMaterialLonge = criarMaterialLonge;
     this.raioPerto = raioPerto;
     this.fabrica = fabrica;
     for (let i = 0; i < tamanhoPool; i++) {
@@ -88,18 +108,23 @@ export class Multidao {
     this.longe = this.assarPoses(maxLonge);
   }
 
-  /** cria as malhas das poses de longe, calculando a pele no processador (uma vez só) */
-  private assarPoses(max: number): InstancedMesh[][] {
+  /**
+   * Assa as poses de longe uma vez: o corpo em cada quadro do andar (e parado), calculando a
+   * pele no processador. Uma malha por grupo de cor (roupa de cima, de baixo, pele) com todos
+   * os quadros nela: três chamadas de desenho para toda a multidão de longe.
+   */
+  private assarPoses(max: number): InstancedMesh[] {
     const h = this.fabrica.criar();
     h.vestir({ forma: 2, escala: 1, pele: 3, cabelo: 0, topo: 0, baixo: 0, sapato: 0, mangaLonga: false, pernaDeFora: false, careca: false, idade: 30 });
     const v = new Vector3();
-    const resultado: InstancedMesh[][] = [];
+    const quadros: Float32Array[] = [];
+    let tri: number[][] = [];
     for (const [anim, fase] of POSES_LONGE) {
       h.tocar(anim, 0, fase);
       h.atualizar(0);
       h.raiz.updateMatrixWorld(true);
-      // junta todas as malhas do corpo numa só, já na pose
-      const pos: number[] = [], reg: number[] = [], tri: number[][] = GRUPOS_LONGE.map(() => []);
+      const pos: number[] = [], reg: number[] = [];
+      const t: number[][] = GRUPOS_LONGE.map(() => []);
       for (const { malha, regiao } of h.malhas()) {
         const p = malha.geometry.getAttribute('position') as BufferAttribute;
         const ini = pos.length / 3;
@@ -110,30 +135,34 @@ export class Multidao {
           pos.push(v.x, v.y, v.z);
           reg.push(regiao[i]);
         }
+        if (quadros.length) continue; // os triângulos são os mesmos em todos os quadros
         const idx = malha.geometry.getIndex()!;
-        for (let t = 0; t < idx.count; t += 3) {
-          const a = idx.getX(t) + ini, b = idx.getX(t + 1) + ini, c = idx.getX(t + 2) + ini;
+        for (let k = 0; k < idx.count; k += 3) {
+          const a = idx.getX(k) + ini, b = idx.getX(k + 1) + ini, c = idx.getX(k + 2) + ini;
           const g = GRUPOS_LONGE.findIndex((gr) => (gr.regioes as readonly number[]).includes(reg[a]));
-          tri[g < 0 ? 2 : g].push(a, b, c);
+          t[g < 0 ? 2 : g].push(a, b, c);
         }
       }
-      const assada = new Float32Array(pos);
-      const malhas = GRUPOS_LONGE.map((_, g) => {
-        const geo = new BufferGeometry();
-        geo.setAttribute('position', new BufferAttribute(assada, 3));
-        geo.setIndex(tri[g]);
-        geo.computeVertexNormals();
-        const m = new InstancedMesh(geo, new MeshStandardMaterial({ roughness: 0.8 }), max);
-        m.setColorAt(0, new Color(1, 1, 1));
-        m.count = 0;
-        m.frustumCulled = false;
-        m.instanceMatrix.setUsage(35048); // DynamicDrawUsage
-        this.grupo.add(m);
-        return m;
-      });
-      resultado.push(malhas);
+      if (!quadros.length) tri = t;
+      quadros.push(new Float32Array(pos));
     }
-    return resultado;
+    this.quadro = new InstancedBufferAttribute(new Float32Array(max), 1);
+    this.quadro.setUsage(35048);
+    return GRUPOS_LONGE.map((_, g) => {
+      const geo = new BufferGeometry();
+      geo.setAttribute('position', new BufferAttribute(quadros[0], 3));
+      for (let k = 1; k < quadros.length; k++) geo.setAttribute(`q${k}`, new BufferAttribute(quadros[k], 3));
+      geo.setIndex(tri[g]);
+      geo.computeVertexNormals();
+      geo.setAttribute('quadro', this.quadro);
+      const m = new InstancedMesh(geo, this.criarMaterialLonge?.(quadros.length) ?? new MeshStandardMaterial({ roughness: 0.8 }), max);
+      m.setColorAt(0, new Color(1, 1, 1));
+      m.count = 0;
+      m.frustumCulled = false;
+      m.instanceMatrix.setUsage(35048); // DynamicDrawUsage
+      this.grupo.add(m);
+      return m;
+    });
   }
 
   /** a cada quadro: distribui o pool para os mais perto e coloca o resto nas instâncias */
@@ -146,7 +175,9 @@ export class Multidao {
       if (d < this.raioPerto) perto.push({ p, d });
       else if (d < this.raioLonge) longe.push(p);
     }
-    perto.sort((a, b) => a.d - b.d);
+    // quem já tem corpo de perto fica com ele até ficar 4 m mais longe que quem quer entrar
+    // (sem isso, na beira do raio as pessoas trocavam de corpo a cada quadro)
+    perto.sort((a, b) => (a.d - (this.porEid.has(a.p.eid) ? 4 : 0)) - (b.d - (this.porEid.has(b.p.eid) ? 4 : 0)));
     const ficam = new Set<number>();
     for (let i = 0; i < perto.length && i < this.pool.length; i++) ficam.add(perto[i].p.eid);
     for (let i = perto.length - 1; i >= this.pool.length; i--) longe.push(perto[i].p);
@@ -241,30 +272,72 @@ export class Multidao {
     this.desenharLonge(longe);
   }
 
+  /** quadro do ciclo de andar (ou o parado) para quem está longe */
+  static quadroLonge(p: PessoaVisivel, t: number): number {
+    const andando = (p.anim === 'andar' || p.anim === 'correr') && p.ritmo > 0.15;
+    if (!andando) return QUADROS_ANDAR;
+    const fase = (t * p.ritmo) / PASSADA + p.eid * 0.37;
+    return Math.floor((fase - Math.floor(fase)) * QUADROS_ANDAR);
+  }
+
   private desenharLonge(longe: PessoaVisivel[]) {
-    const contagem = [0, 0, 0];
+    const malhas = this.longe, max = malhas[0].instanceMatrix.count;
     const t = performance.now() / 1000;
+    // solta a vaga de quem não está mais longe (a última vaga vem para o buraco)
+    const agora = new Set<number>();
+    for (const p of longe) agora.add(p.eid);
+    let mudouCor = false;
+    const sairam = [...this.vagaLonge.keys()].filter((e) => !agora.has(e));
+    for (const eid of sairam) {
+      const vaga = this.vagaLonge.get(eid)!; // a vaga pode ter mudado com uma saída anterior
+      const ultima = this.vagaLonge.size - 1;
+      const eidUltima = this.eidDaVaga[ultima];
+      this.vagaLonge.delete(eid);
+      if (vaga !== ultima) {
+        for (const m of malhas) {
+          m.getMatrixAt(ultima, this.mat); m.setMatrixAt(vaga, this.mat);
+          m.getColorAt(ultima, this.cor); m.setColorAt(vaga, this.cor);
+        }
+        this.quadro.setX(vaga, this.quadro.getX(ultima));
+        this.vagaLonge.set(eidUltima, vaga); this.eidDaVaga[vaga] = eidUltima;
+        mudouCor = true;
+      }
+    }
     for (const p of longe) {
-      const andando = p.anim === 'andar' || p.anim === 'correr';
-      const pose = andando ? (Math.floor(t * 2 * p.ritmo + p.eid * 0.5) % 2) : 2;
-      const k = contagem[pose]++;
-      const malhas = this.longe[pose];
-      if (k >= malhas[0].instanceMatrix.count) continue;
+      let vaga = this.vagaLonge.get(p.eid);
+      if (vaga === undefined) {
+        if (this.vagaLonge.size >= max) continue;
+        vaga = this.vagaLonge.size;
+        this.vagaLonge.set(p.eid, vaga); this.eidDaVaga[vaga] = p.eid;
+        // a cor é da pessoa: só escrita quando ela ganha a vaga
+        const ap = p.aparencia;
+        malhas[0].setColorAt(vaga, this.cor.set(TOPOS[ap.topo]));
+        malhas[1].setColorAt(vaga, this.cor.set(BAIXOS[ap.baixo]));
+        malhas[2].setColorAt(vaga, this.cor.set(PELES[ap.pele]));
+        mudouCor = true;
+      }
       this.tmp.position.set(p.x, p.y + p.inclinacao * 0.12, p.z);
       this.tmp.rotation.set(-p.inclinacao * Math.PI / 2, p.rumo, 0, 'YXZ');
       this.tmp.scale.setScalar(p.aparencia.escala * (this.fabrica.quedaAnimada ? 0.95 : 1));
       this.tmp.updateMatrix();
-      const ap = p.aparencia;
-      for (let g = 0; g < 3; g++) {
-        malhas[g].setMatrixAt(k, this.tmp.matrix);
-        malhas[g].setColorAt(k, this.cor.set(g === 0 ? TOPOS[ap.topo] : g === 1 ? BAIXOS[ap.baixo] : PELES[ap.pele]));
-      }
+      for (const m of malhas) m.setMatrixAt(vaga, this.tmp.matrix);
+      this.quadro.setX(vaga, Multidao.quadroLonge(p, t));
     }
-    this.longe.forEach((malhas, pose) => malhas.forEach((m) => {
-      m.count = Math.min(contagem[pose], m.instanceMatrix.count);
+    const n = this.vagaLonge.size;
+    for (const m of malhas) {
+      m.count = n;
       m.instanceMatrix.needsUpdate = true;
-      if (m.instanceColor) m.instanceColor.needsUpdate = true;
-    }));
+      if (mudouCor && m.instanceColor) m.instanceColor.needsUpdate = true;
+    }
+    this.quadro.needsUpdate = true;
+  }
+
+  /** cor desenhada de longe para a pessoa (para conferir nos testes) */
+  corLonge(eid: number, grupo: 0 | 1 | 2, saida: Color): boolean {
+    const v = this.vagaLonge.get(eid);
+    if (v === undefined) return false;
+    this.longe[grupo].getColorAt(v, saida);
+    return true;
   }
 
   private contarBonecos() { let n = 0; for (const c of this.caidos.values()) if (c.boneco) n++; return n; }
