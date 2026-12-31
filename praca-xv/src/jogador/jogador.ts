@@ -12,6 +12,7 @@ import type { Carro } from '../veiculos/trafego.ts';
 import type { EstadoEntrada } from '../motor/entrada.ts';
 import { suavizarAngulo } from '../npc/populacao.ts';
 import { difAngulo } from '../veiculos/trafego.ts';
+import type { TipoInteracao, Vaga } from '../motor/interacoes.ts';
 
 const RAIO = 0.3, MEIA = 0.6, FOLGA = 0.04, DEGRAU = 0.36;
 /** o jogador bate em chão, prédios e objetos, carros e nas outras pessoas */
@@ -137,6 +138,50 @@ export class Jogador {
     this.raio.origin = { x, y: de, z };
     const hit = this.mundo.castRay(this.raio, 1.1, true, QUERY_SEM_SENSORES, grupos(GRUPO.PESSOA, GRUPO.CHAO | GRUPO.PREDIO | GRUPO.CARRO), this.colisor, this.corpo);
     return hit ? de - hit.timeOfImpact : null;
+  }
+
+  /** interagindo com algo do mundo (sentado no banco, comendo no quiosque) */
+  interacao: { id: string; tipo: TipoInteracao; vaga: Vaga; fase: 'entrando' | 'dentro' | 'saindo'; t: number } | null = null;
+
+  /** começa a interagir: vai para a vaga e toca a animação de entrar (o corpo físico sai do caminho) */
+  interagir(id: string, tipo: TipoInteracao, vaga: Vaga) {
+    this.interacao = { id, tipo, vaga, fase: tipo.entrar ? 'entrando' : 'dentro', t: 0 };
+    this.colisor.setEnabled(false);
+    this.velChao = 0; this.vx = this.vz = this.vy = 0;
+    this.x = vaga.x; this.z = vaga.z; this.rumo = vaga.rumo;
+    this.humano.tocar(tipo.entrar ?? tipo.anim, 0.25);
+  }
+
+  /**
+   * Um passo enquanto interage. Mexer o joystick ou apertar o botão de novo termina;
+   * com duração, termina sozinho. Devolve o id do que terminou, ou null.
+   */
+  passoInteracao(dt: number, e: EstadoEntrada, querSair: boolean): string | null {
+    const it = this.interacao!;
+    it.t += dt;
+    const h = this.humano;
+    const mexeu = Math.hypot(e.mx, e.my) > 0.35;
+    if (it.fase === 'entrando' && it.t > 1.2) { it.fase = 'dentro'; it.t = 0; h.tocar(it.tipo.anim, 0.3); }
+    else if (it.fase === 'dentro' && (mexeu || querSair || (it.tipo.duracao !== undefined && it.t > it.tipo.duracao))) {
+      it.fase = 'saindo'; it.t = 0;
+      h.tocar(it.tipo.sair ?? 'parado', 0.25);
+    } else if (it.fase === 'saindo' && it.t > (it.tipo.sair ? 0.9 : 0.1)) {
+      // de pé na frente da vaga, de volta ao corpo físico
+      const fx = Math.sin(it.vaga.rumo), fz = Math.cos(it.vaga.rumo);
+      this.x = it.vaga.x + fx * 0.45; this.z = it.vaga.z + fz * 0.45;
+      const t = this.corpo.translation();
+      this.corpo.setTranslation({ x: this.x, y: t.y, z: this.z }, true);
+      this.corpo.setNextKinematicTranslation({ x: this.x, y: t.y, z: this.z });
+      this.colisor.setEnabled(true);
+      const id = it.id;
+      this.interacao = null;
+      h.tocar('parado', 0.3);
+      return id;
+    }
+    h.raiz.position.set(it.vaga.x, this.y + (it.tipo.anim === 'sentado' ? 0.05 : 0), it.vaga.z);
+    h.raiz.rotation.y = it.vaga.rumo;
+    h.atualizar(dt);
+    return null;
   }
 
   /** velocidade a pé (m/s), para a câmera e o som */

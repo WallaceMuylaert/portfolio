@@ -19,6 +19,7 @@ import { ESBOCO } from './mundo/esboco.ts';
 import type { Mapa } from './mundo/tipos.ts';
 import { Blocos } from './mundo/blocos.ts';
 import { CorposFisicos, type PessoaFisica } from './npc/corposFisicos.ts';
+import { Interacoes, JOGADOR } from './motor/interacoes.ts';
 import { malhaDeColisao } from './mundo/colisao.ts';
 import type { Collider } from '@dimforge/rapier3d-compat';
 import { fabricaProcedural } from './humanos/humanoide.ts';
@@ -143,6 +144,9 @@ async function iniciar() {
   const eventos = new Eventos();
   const audio = new Audio();
   const populacao = new Populacao(mundo.grade, mundo.destinos, eventos, MOVEL ? 90 : 170);
+  // o que dá para fazer no mundo (sentar, comprar lanche...), igual para o jogador e para as pessoas
+  const interacoes = new Interacoes(mapa.lugares);
+  populacao.interacoes = interacoes;
   const multidao = new Multidao(fabrica, MOVEL ? 12 : 28, 400, MOVEL ? 30 : 46);
   cena.add(multidao.grupo);
   multidao.fisica = { R, mundo: fisica };
@@ -337,6 +341,8 @@ async function iniciar() {
   const cabeca = new Vector3();
   const carrosVistos: CarroVisto[] = [];
   let aviso = '', modoBotoes = '', avisoFixo = '', avisoFixoAte = 0;
+  let interagivelPerto: ReturnType<Interacoes['perto']> = null;
+  const pertoDeVeiculo = () => trafego.carros.some((c) => !c.ia && distanciaAoVeiculo(c) < 1.8);
   const mostrarAviso = (texto: string, segundos: number) => { avisoFixo = texto; avisoFixoAte = performance.now() + segundos * 1000; };
   /** distância do jogador até a lateral do veículo (não até o centro: o ônibus tem 11 m) */
   const distanciaAoVeiculo = (c: Carro) => {
@@ -357,9 +363,19 @@ async function iniciar() {
     const e = entrada.ler();
     const t0 = performance.now();
     // ações de um toque
+    let sairDaInteracao = false;
     if (e.usar) {
       if (jogador.carro) { if (Math.abs(jogador.carro.fisica.velocidade()) < 4) jogador.sair(); }
-      else {
+      else if (jogador.interacao) sairDaInteracao = true;
+      else if (!pertoDeVeiculo() && interagivelPerto) {
+        // sentar no banco, comprar um lanche...: o mesmo cadastro que as pessoas da rua usam
+        const { item, vaga } = interagivelPerto;
+        const v = interacoes.ocupar(item.lugar.id, JOGADOR, vaga);
+        if (v) {
+          jogador.interagir(item.lugar.id, item.tipo, v);
+          if (item.tipo.falas) mostrarAviso(`“${item.tipo.falas[Math.floor(Math.random() * item.tipo.falas.length)]}”`, 3);
+        }
+      } else {
         const perto = trafego.carros
           .map((c) => ({ c, d: distanciaAoVeiculo(c) }))
           .filter(({ c, d }) => d < 1.8 && !c.ia)
@@ -379,7 +395,10 @@ async function iniciar() {
     while (acumulado >= PASSO && passos < 4) {
       atualizarCorposPessoas();
       if (jogador.carro) jogador.dirigir(PASSO, e);
-      else {
+      else if (jogador.interacao) {
+        if (jogador.passoInteracao(PASSO, e, sairDaInteracao) !== null) interacoes.liberar(JOGADOR);
+        sairDaInteracao = false;
+      } else {
         jogador.andar(PASSO, e, camera.frente());
         // esbarrou em alguém: andando a pessoa abre caminho, correndo tropeça, em disparada cai
         for (const t of jogador.esbarroes) {
@@ -475,16 +494,21 @@ async function iniciar() {
     audio.motorCarro(!!jogador.carro, vCarro, e.my > 0.1);
     // aviso de ação
     let novoAviso = '';
-    const pertoDeCarro = !jogador.carro && trafego.carros.some((c) => !c.ia && distanciaAoVeiculo(c) < 1.8);
+    const pertoDeCarro = !jogador.carro && !jogador.interacao && pertoDeVeiculo();
+    interagivelPerto = !jogador.carro && !jogador.interacao && !pertoDeCarro ? interacoes.perto(jogador.x, jogador.z) : null;
+    if (interagivelPerto) novoAviso = toque ? `Toque em ${interagivelPerto.item.tipo.verbo}` : `E: ${interagivelPerto.item.tipo.verbo.toLowerCase()}`;
+    else if (jogador.interacao?.fase === 'dentro' && !jogador.interacao.tipo.duracao) novoAviso = toque ? 'Mexa o joystick para levantar' : 'Mexa-se ou aperte E para levantar';
     if (jogador.carro) novoAviso = jogador.carro.fisica.capotado() ? (toque ? 'Carro virado: toque em Desvirar' : 'Carro virado: R para desvirar') : '';
     else if (pertoDeCarro) novoAviso = toque ? 'Toque em Entrar para entrar no carro' : 'E para entrar no carro';
     if (performance.now() < avisoFixoAte) novoAviso = avisoFixo;
     if (novoAviso !== aviso) { aviso = novoAviso; $('aviso').textContent = aviso; $('aviso').style.display = aviso ? 'block' : 'none'; }
     // botões de toque mudam com a situação: a pé, perto de um carro, dirigindo
-    const modo = jogador.carro ? (jogador.carro.fisica.capotado() ? 'virado' : 'carro') : pertoDeCarro ? 'perto' : 'pe';
+    const modo = jogador.carro ? (jogador.carro.fisica.capotado() ? 'virado' : 'carro') : pertoDeCarro ? 'perto' : jogador.interacao ? 'interagindo' : interagivelPerto ? `objeto:${interagivelPerto.item.tipo.verbo}` : 'pe';
     if (modo !== modoBotoes) {
       modoBotoes = modo;
       const mostra: Record<string, string> = modo === 'pe' ? { correr: 'Correr', pular: 'Pular' }
+        : modo === 'interagindo' ? { usar: 'Levantar' }
+        : modo.startsWith('objeto:') ? { usar: modo.slice(7), correr: 'Correr', pular: 'Pular' }
         : modo === 'perto' ? { usar: 'Entrar', correr: 'Correr', pular: 'Pular' }
         : modo === 'virado' ? { usar: 'Sair', desvirar: 'Desvirar', buzina: 'Buzina' }
         : { usar: 'Sair', pular: 'Freio', buzina: 'Buzina' };

@@ -149,6 +149,8 @@ export class Humanoide implements Corpo {
     if (nome === 'ajudar') nome = 'agachado';
     if (nome === 'tropecar') nome = 'assustado';
     if (nome === 'levantar') nome = 'agachado';
+    if (nome === 'sentar') nome = 'sentado';
+    if (nome === 'levantar_banco') nome = 'parado';
     if (nome === 'pular') nome = 'correr';
     if (nome === 'dirigir') nome = 'sentado';
     if (nome === this.atual) return;

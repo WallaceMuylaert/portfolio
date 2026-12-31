@@ -9,6 +9,7 @@ import type { Grade } from '../mundo/grade.ts';
 import type { Lugar } from '../mundo/tipos.ts';
 import { HashEspacial } from '../motor/espacial.ts';
 import type { Eventos, EventoMundo } from '../motor/eventos.ts';
+import type { Interacoes } from '../motor/interacoes.ts';
 
 export const MAX = 1024;
 const F = () => new Float32Array(MAX);
@@ -55,6 +56,13 @@ export class Populacao {
   private r = aleatorio(20261231);
   private notas = new Float32Array(TOTAL_ACOES);
   private bancoOcupado = new Map<number, number>();
+  /** cadastro de interações compartilhado com o jogador: banco ocupado por ele não serve para ninguém */
+  interacoes: Interacoes | null = null;
+  private bancoLivre(d: number) {
+    if (this.bancoOcupado.has(d)) return false;
+    const id = this.destinos[d]?.id;
+    return !this.interacoes || !id || !this.interacoes.item(id) || this.interacoes.livre(id);
+  }
   private dir: [number, number] = [0, 0];
   private grade: Grade;
   private destinos: Lugar[];
@@ -210,6 +218,7 @@ export class Populacao {
   private liberarBanco(eid: number) {
     const d = Mente.destino[eid];
     if (d >= 0 && this.bancoOcupado.get(d) === eid) this.bancoOcupado.delete(d);
+    this.interacoes?.liberar(eid);
   }
 
   private maisPerto(tipo: string, x: number, z: number, livre?: (i: number) => boolean): number {
@@ -245,7 +254,7 @@ export class Populacao {
     const p: Percepcao = {
       hora: ctx.hora,
       restante: Vida.restante[eid],
-      bancoLivre: this.maisPerto('banco', x, z, (i) => !this.bancoOcupado.has(i)) >= 0,
+      bancoLivre: this.maisPerto('banco', x, z, (i) => this.bancoLivre(i)) >= 0,
       comidaPerto: true,
       parceiroPerto: parceiro >= 0,
       feridoPerto: ferido >= 0,
@@ -272,8 +281,8 @@ export class Populacao {
       case Acao.Passear: d = this.sortearDe(['passeio', 'historico', 'banco']); break;
       case Acao.IrAoDestino: d = this.sortearDe(['historico', 'comida', 'passeio']); break;
       case Acao.Sentar:
-        d = this.maisPerto('banco', x, z, (i) => !this.bancoOcupado.has(i));
-        if (d >= 0) this.bancoOcupado.set(d, eid);
+        d = this.maisPerto('banco', x, z, (i) => this.bancoLivre(i));
+        if (d >= 0) { this.bancoOcupado.set(d, eid); this.interacoes?.ocupar(this.destinos[d].id, eid); }
         else Mente.acao[eid] = Acao.Passear, d = this.sortearDe(['passeio']);
         break;
       case Acao.Comer: d = this.maisPerto('comida', x, z); break;
