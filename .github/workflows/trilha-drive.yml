@@ -1,0 +1,68 @@
+# Toda sexta, às 9h de Brasília, olha a pasta Concurso PGE do Drive (aberta por link, sem chave)
+# e traz para a Trilha os assuntos novos. Se o build e os testes passarem, publica direto na main
+# e o Netlify põe no ar; a Trilha mostra o aviso "Material novo" na tela Hoje.
+# Em um PR que mexe nestes arquivos, só simula: lista o que traria, sem gravar nada.
+name: Trilha, material novo do Drive
+
+on:
+  schedule:
+    - cron: '0 12 * * 5'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/trilha-drive.yml'
+      - 'trilha/scripts/sincroniza.py'
+      - 'trilha/scripts/drive.py'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: trilha-drive
+  cancel-in-progress: false
+
+jobs:
+  drive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: pip install beautifulsoup4 lxml
+
+      - name: Simular (PR)
+        if: github.event_name == 'pull_request'
+        run: python3 trilha/scripts/sincroniza.py --simular
+
+      - name: Olhar o Drive
+        id: drive
+        if: github.event_name != 'pull_request'
+        run: python3 trilha/scripts/sincroniza.py
+
+      - uses: actions/setup-node@v4
+        if: steps.drive.outputs.novos != '' && steps.drive.outputs.novos != '0'
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Conferir build e testes
+        if: steps.drive.outputs.novos != '' && steps.drive.outputs.novos != '0'
+        run: |
+          npm ci
+          npm run build
+          npm run test:js
+
+      - name: Publicar na main
+        if: steps.drive.outputs.novos != '' && steps.drive.outputs.novos != '0'
+        env:
+          LISTA: ${{ steps.drive.outputs.lista }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add trilha/conteudo/drive
+          git commit -m "Trilha: material novo do Drive" -m "$LISTA"
+          git push origin HEAD:main
