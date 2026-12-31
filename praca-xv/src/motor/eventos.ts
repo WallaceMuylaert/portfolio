@@ -18,9 +18,12 @@ export class Eventos {
   lista: EventoMundo[] = [];
   private ouvintes: ((e: EventoMundo) => void)[] = [];
   agora = 0;
+  /** quantos de cada tipo desde o começo (aparece no ?debug, para achar susto sem motivo) */
+  contagem: Record<TipoEvento, number> = { batida: 0, atropelamento: 0, buzina: 0, grito: 0, esbarrao: 0 };
 
   emitir(tipo: TipoEvento, x: number, z: number, forca: number, raio: number, autor = -1) {
     const e = { tipo, x, z, forca, raio, t: this.agora, autor };
+    this.contagem[tipo]++;
     this.lista.push(e);
     for (const f of this.ouvintes) f(e);
   }

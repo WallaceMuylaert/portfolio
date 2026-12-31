@@ -20,6 +20,7 @@ import type { Mapa } from './mundo/tipos.ts';
 import { Blocos } from './mundo/blocos.ts';
 import { CorposFisicos, type PessoaFisica } from './npc/corposFisicos.ts';
 import { Interacoes, JOGADOR } from './motor/interacoes.ts';
+import { DetectorBatidas } from './veiculos/batidas.ts';
 import { malhaDeColisao } from './mundo/colisao.ts';
 import type { Collider } from '@dimforge/rapier3d-compat';
 import { fabricaProcedural } from './humanos/humanoide.ts';
@@ -146,6 +147,7 @@ async function iniciar() {
   const populacao = new Populacao(mundo.grade, mundo.destinos, eventos, MOVEL ? 90 : 170);
   // o que dá para fazer no mundo (sentar, comprar lanche...), igual para o jogador e para as pessoas
   const interacoes = new Interacoes(mapa.lugares);
+  const batidas = new DetectorBatidas();
   populacao.interacoes = interacoes;
   const multidao = new Multidao(fabrica, MOVEL ? 12 : 28, 400, MOVEL ? 30 : 46);
   cena.add(multidao.grupo);
@@ -284,19 +286,20 @@ async function iniciar() {
       c.fisica.passo(dt);
       carroPorColisor.set(c.fisica.colisor.handle, c);
     }
+    batidas.marcar(trafego.carros);
     fisica.step(fila);
     fila.drainContactForceEvents((ev) => {
       const a = carroPorColisor.get(ev.collider1()), b = carroPorColisor.get(ev.collider2());
-      const f = ev.totalForceMagnitude();
       for (const c of [a, b]) {
         if (!c) continue;
-        const forca = Math.min(1, f / (c.fisica.modelo.massa * 90));
-        if (forca < 0.08) continue;
-        c.fisica.dano = Math.min(1, c.fisica.dano + forca * 0.18);
+        const bat = batidas.avaliar(c);
+        if (!bat) continue;
+        c.fisica.dano = Math.min(1, c.fisica.dano + bat.forca * 0.18);
         c.visual.danificar(c.fisica.dano);
         const p = c.fisica.corpo.translation();
-        if (c === a || !a) eventos.emitir('batida', p.x, p.z, forca, 45, -1);
-        if (c.ia && forca > 0.3) c.ia.parado = Math.max(c.ia.parado, 0);
+        // batida leve assusta só quem está perto; forte, a praça toda
+        eventos.emitir('batida', p.x, p.z, bat.forca, 12 + 33 * bat.forca, -1);
+        if (c.ia && bat.forca > 0.3) c.ia.parado = Math.max(c.ia.parado, 0);
       }
     });
     // atropelamentos: cada carro rápido olha quem está no seu retângulo
@@ -537,7 +540,7 @@ async function iniciar() {
     }
     if (debug) {
       const info = renderer.info.render as { drawCalls?: number; calls?: number; triangles?: number };
-      $('debug').textContent = `${fps} fps · ${backend}${simd ? ' · SIMD' : ''}\npessoas ${populacao.vivos.length} (alvo ${populacao.alvo})\ncarros ${trafego.carros.length}\nsimulação ${tSim.toFixed(1)} ms\ndesenhos ${info.drawCalls ?? info.calls ?? '?'} · triângulos ${info.triangles ?? '?'}\nblocos ${blocos?.prontos() ?? 0} · hora ${hora.toFixed(2)}\nações ${resumoAcoes()}\njogador ${jogador.carro ? 'dirigindo' : 'a pé'} · multidão perto ${multidao.contagem.perto} · longe ${multidao.contagem.longe}\n${jogador.x.toFixed(0)}, ${jogador.z.toFixed(0)}`;
+      $('debug').textContent = `${fps} fps · ${backend}${simd ? ' · SIMD' : ''}\npessoas ${populacao.vivos.length} (alvo ${populacao.alvo})\ncarros ${trafego.carros.length}\nsimulação ${tSim.toFixed(1)} ms\ndesenhos ${info.drawCalls ?? info.calls ?? '?'} · triângulos ${info.triangles ?? '?'}\nblocos ${blocos?.prontos() ?? 0} · hora ${hora.toFixed(2)}\nações ${resumoAcoes()}\neventos ${Object.entries(eventos.contagem).filter(([, n]) => n).map(([t, n]) => `${t} ${n}`).join(', ') || 'nenhum'}\njogador ${jogador.carro ? 'dirigindo' : 'a pé'} · multidão perto ${multidao.contagem.perto} · longe ${multidao.contagem.longe}\n${jogador.x.toFixed(0)}, ${jogador.z.toFixed(0)}`;
     }
     renderer.render(cena, camera.camera);
   };

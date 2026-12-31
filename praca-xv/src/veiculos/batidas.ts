@@ -1,0 +1,31 @@
+// Quando um carro bateu de verdade. A força de contato sozinha engana: um carro parado
+// encostado no meio-fio, num banco ou noutro carro gera força o tempo todo (o próprio peso),
+// e isso virava "batida" a cada passo, com barulho e gente fugindo do nada.
+// Aqui a batida é a mudança brusca de velocidade num passo, que só um impacto produz.
+import type { Carro } from './trafego.ts';
+
+export interface Batida { carro: Carro; forca: number }
+
+/** variação de velocidade (m/s) num passo a partir da qual conta como batida; frear forte dá ~0,15 */
+export const DV_BATIDA = 1.2;
+
+export class DetectorBatidas {
+  private antes = new Map<Carro, [number, number, number]>();
+
+  /** guarda a velocidade de cada carro antes do passo da física */
+  marcar(carros: Carro[]) {
+    for (const c of carros) { const v = c.fisica.corpo.linvel(); this.antes.set(c, [v.x, v.y, v.z]); }
+  }
+
+  /** depois do passo: um carro que estava em contato mudou de velocidade de repente? */
+  avaliar(carro: Carro): Batida | null {
+    const a = this.antes.get(carro);
+    if (!a) return null;
+    const v = carro.fisica.corpo.linvel();
+    const dv = Math.hypot(v.x - a[0], (v.y - a[1]) * 0.5, v.z - a[2]);
+    if (dv < DV_BATIDA) return null;
+    // marca para não contar duas vezes o mesmo impacto no mesmo passo
+    this.antes.set(carro, [v.x, v.y, v.z]);
+    return { carro, forca: Math.min(1, dv / 10) };
+  }
+}
