@@ -4,7 +4,7 @@
 // - longe: a mesma malha "congelada" em 3 poses (passo A, passo B e parado), desenhada com
 //   instâncias (InstancedMesh): centenas de pessoas em poucas chamadas de desenho.
 import {
-  BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, InstancedBufferAttribute, InstancedMesh, Matrix4, type Material, MeshStandardMaterial, Object3D, Quaternion, Vector3, type Bone, type Camera,
+  BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, CanvasTexture, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry, type Material, MeshStandardMaterial, Object3D, Quaternion, Vector3, type Bone, type Camera,
 } from 'three';
 import type { World } from '@dimforge/rapier3d-compat';
 import type { Rapier } from '../motor/fisica.ts';
@@ -12,6 +12,7 @@ import { Boneco, OSSOS_QUE_ANDAM, restaurarBase } from './boneco.ts';
 import type { Corpo, FabricaCorpos } from './corpos.ts';
 import { REGIAO } from './corpo.ts';
 import { PELES, TOPOS, BAIXOS, type Aparencia } from './aparencia.ts';
+import { VidaCorpo, type Humor } from './vida.ts';
 
 export interface PessoaVisivel {
   eid: number;
@@ -27,6 +28,10 @@ export interface PessoaVisivel {
   queda?: [number, number, number];
   /** está com o guarda-chuva aberto */
   guardaChuva?: boolean;
+  /** para onde olhar (ponto do mundo), humor e se está falando: a camada de vida usa de perto */
+  olhar?: Vector3 | null;
+  humor?: Humor;
+  falando?: boolean;
 }
 
 /** guarda-chuva aberto, preso acima da cabeça um pouco para o lado (desenho próprio) */
@@ -77,7 +82,30 @@ export class Multidao {
   private vagaLonge = new Map<number, number>();
   private eidDaVaga: number[] = [];
   private quadro!: InstancedBufferAttribute;
+  /** sombra redonda e suave no chão de quem está longe (sem custo de mapa de sombra) */
+  private sombras: InstancedMesh;
+
+  private criarSombras(max: number) {
+    const geo = new PlaneGeometry(0.9, 0.9);
+    geo.rotateX(-Math.PI / 2);
+    let mapa: CanvasTexture | null = null;
+    if (typeof document !== 'undefined') {
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const g = c.getContext('2d')!;
+      const grad = g.createRadialGradient(32, 32, 2, 32, 32, 31);
+      grad.addColorStop(0, 'rgba(0,0,0,0.55)'); grad.addColorStop(0.6, 'rgba(0,0,0,0.25)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+      mapa = new CanvasTexture(c);
+    }
+    const m = new InstancedMesh(geo, new MeshBasicMaterial({ color: '#000000', map: mapa, transparent: true, opacity: mapa ? 1 : 0.25, depthWrite: false }), max);
+    m.count = 0; m.frustumCulled = false; m.renderOrder = 1;
+    m.instanceMatrix.setUsage(35048);
+    this.grupo.add(m);
+    return m;
+  }
   private guardaChuvas: (Group | undefined)[] = [];
+  /** camada de vida (piscar, olhar, respirar) de cada corpo de perto */
+  private vidas: VidaCorpo[] = [];
   raioPerto: number;
   raioLonge = 240;
   /** quantos estão desenhados perto (com esqueleto) e longe (instâncias), para o painel de depuração */
@@ -106,6 +134,7 @@ export class Multidao {
       this.grupo.add(h.raiz);
     }
     this.longe = this.assarPoses(maxLonge);
+    this.sombras = this.criarSombras(maxLonge);
   }
 
   /**
@@ -265,6 +294,11 @@ export class Multidao {
       h.corpo.rotation.x = -giro * Math.PI / 2;
       h.corpo.position.y = giro * 0.12;
       h.atualizar(dt);
+      // vida por cima da animação (não em quem está caindo ou deitado)
+      if (h.partesVivas && p.anim !== 'caido' && p.anim !== 'levantar' && p.anim !== 'tropecar') {
+        const vida = (this.vidas[s] ??= new VidaCorpo(s + 1));
+        vida.aplicar(dt, h.raiz, h.partesVivas(), { olhar: p.olhar ?? null, humor: p.humor ?? 'calmo', falando: !!p.falando, esforco: p.anim === 'correr' ? 2 : p.anim === 'andar' ? 1 : 0 });
+      }
     }
     void larguraTela;
     this.contagem.perto = this.porEid.size;
@@ -299,6 +333,7 @@ export class Multidao {
           m.getColorAt(ultima, this.cor); m.setColorAt(vaga, this.cor);
         }
         this.quadro.setX(vaga, this.quadro.getX(ultima));
+        this.sombras.getMatrixAt(ultima, this.mat); this.sombras.setMatrixAt(vaga, this.mat);
         this.vagaLonge.set(eidUltima, vaga); this.eidDaVaga[vaga] = eidUltima;
         mudouCor = true;
       }
@@ -322,6 +357,11 @@ export class Multidao {
       this.tmp.updateMatrix();
       for (const m of malhas) m.setMatrixAt(vaga, this.tmp.matrix);
       this.quadro.setX(vaga, Multidao.quadroLonge(p, t));
+      this.tmp.position.set(p.x, p.y + 0.03, p.z);
+      this.tmp.rotation.set(0, 0, 0);
+      this.tmp.scale.setScalar(p.aparencia.escala * (p.inclinacao > 0.5 ? 1.8 : 1));
+      this.tmp.updateMatrix();
+      this.sombras.setMatrixAt(vaga, this.tmp.matrix);
     }
     const n = this.vagaLonge.size;
     for (const m of malhas) {
@@ -330,6 +370,8 @@ export class Multidao {
       if (mudouCor && m.instanceColor) m.instanceColor.needsUpdate = true;
     }
     this.quadro.needsUpdate = true;
+    this.sombras.count = n;
+    this.sombras.instanceMatrix.needsUpdate = true;
   }
 
   /** cor desenhada de longe para a pessoa (para conferir nos testes) */

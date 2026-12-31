@@ -6,9 +6,10 @@
 // compartilhadas; a roupa é pintada por cima, por vértice: cada vértice guarda uma cor e uma
 // "máscara" (0 = mostra a pele da textura, 1 = mostra a cor da roupa); o atributo "tom" tinge a
 // pele no tom da pessoa. A placa de vídeo mistura as duas (material feito em TSL no main.ts).
+import type { PartesVivas } from './vida.ts';
 import {
   AnimationMixer, BufferAttribute, Color, Group, LoopOnce, LoopRepeat, MeshStandardMaterial, SkinnedMesh,
-  type AnimationAction, type AnimationClip, type Material, type Object3D, type Texture,
+  type AnimationAction, type Bone, type AnimationClip, type Material, type Object3D, type Texture,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -236,6 +237,21 @@ class HumanoModelo implements Corpo {
 
   /** ossos do esqueleto ativo, para o corpo mole */
   ossos() { return this.viva.corpo.skeleton.bones; }
+
+  private partes = new WeakMap<Instancia, PartesVivas>();
+  partesVivas(): PartesVivas {
+    const v = this.viva;
+    let p = this.partes.get(v);
+    if (!p) {
+      const ossos = new Map<string, Bone>();
+      for (const b of v.corpo.skeleton.bones) ossos.set(b.name, b);
+      let olhos: Object3D | undefined, sobrancelhas: Object3D | undefined;
+      v.cena.traverse((o) => { if (o.name === 'Eyes') olhos = o; else if (o.name === 'Eyebrows') sobrancelhas = o; });
+      p = { ossos, olhos, sobrancelhas };
+      this.partes.set(v, p);
+    }
+    return p;
+  }
 
   malhas() { return [{ malha: this.viva.corpo, regiao: this.viva.regiao }]; }
 

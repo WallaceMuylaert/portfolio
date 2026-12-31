@@ -47,7 +47,9 @@ import { fabricaProcedural } from './humanos/humanoide.ts';
 import { carregarHumanos } from './humanos/modelo.ts';
 import type { FabricaCorpos } from './humanos/corpos.ts';
 import { Multidao, type PessoaVisivel } from './humanos/multidao.ts';
-import { Populacao, Posicao, TROMBADA, Visual, type CarroVisto, type Contexto } from './npc/populacao.ts';
+import { Mente, Necess, Populacao, Posicao, TROMBADA, Visual, type CarroVisto, type Contexto } from './npc/populacao.ts';
+import { Acao } from './npc/mente.ts';
+import { VidaCorpo, type Humor } from './humanos/vida.ts';
 import { Trafego, estacionarVitrine, type Carro } from './veiculos/trafego.ts';
 import { Jogador } from './jogador/jogador.ts';
 import { HISTORIA, anotar, caderno } from './educativo/lugares.ts';
@@ -472,6 +474,26 @@ async function iniciar() {
 
   // balões de fala sobre as cabeças
   const falas: { eid: number; el: HTMLDivElement; ate: number }[] = [];
+  // ---------- vida de perto: para onde cada um olha, humor e fala ----------
+  const falandoAgora = new Set<number>();
+  const olharDe = new Map<number, Vector3>();
+  const vidaDe = (eid: number, x: number, z: number): { olhar: Vector3 | null; humor: Humor; falando: boolean } | undefined => {
+    if (Math.abs(x - jogador.x) > 40 || Math.abs(z - jogador.z) > 40) return undefined;
+    const alvo = olharDe.get(eid) ?? new Vector3();
+    olharDe.set(eid, alvo);
+    const medo = Necess.medo[eid], acao = Mente.acao[eid], parceiro = Mente.parceiro[eid];
+    const humor: Humor = medo > 0.5 ? 'medo' : Movimento.travado[eid] > 0 && medo < 0.3 ? 'irritado' : acao === Acao.Conversar ? 'alegre' : 'calmo';
+    let olhar: Vector3 | null = null;
+    const dJog = Math.hypot(jogador.x - x, jogador.z - z);
+    if (acao === Acao.Conversar && parceiro >= 0) olhar = alvo.set(Posicao.x[parceiro], jogador.y + 1.55, Posicao.z[parceiro]);
+    else if (medo > 0.45) olhar = alvo.set(Mente.alvoX[eid], jogador.y + 1.2, Mente.alvoZ[eid]);
+    // quem passa perto do jogador olha para ele (um em cada três, para não parecer combinado)
+    else if (!jogador.carro && dJog < 5.5 && eid % 3 !== 0) olhar = alvo.set(jogador.x, jogador.y + 1.6, jogador.z);
+    else if (jogador.carro && dJog < 12 && Math.abs(jogador.carro.fisica.velocidade()) > 8) olhar = alvo.set(jogador.x, jogador.y + 0.8, jogador.z);
+    return { olhar, humor, falando: falandoAgora.has(eid) };
+  };
+  const vidaJogador = new VidaCorpo(99);
+  const olharJogador = new Vector3();
   populacao.falar = (eid, texto) => {
     if (falas.length > 6) return;
     const d = Math.hypot(Posicao.x[eid] - jogador.x, Posicao.z[eid] - jogador.z);
@@ -691,6 +713,14 @@ async function iniciar() {
       jogador.humano.raiz.rotation.y = 2 * Math.atan2(pj.qy, pj.qw);
       // a animação anda no ritmo da tela (e não só nos quadros em que a física deu passo)
       jogador.humano.atualizar(dtReal);
+      // vida no jogador: pisca, respira (forte depois de correr) e olha para quem está perto;
+      // parado, olha para onde a câmera aponta
+      if (jogador.humano.partesVivas) {
+        let alvo: Vector3 | null = null, dm = 4.5;
+        populacao.hash.vizinhos(jx, jz, 4.5, (e) => { const d = Math.hypot(Posicao.x[e] - jx, Posicao.z[e] - jz); if (d < dm) { dm = d; alvo = olharJogador.set(Posicao.x[e], jy + 1.55, Posicao.z[e]); } });
+        if (!alvo && jogador.velocidadeAPe < 0.3) { const [fx, fz] = camera.frente(); alvo = olharJogador.set(jx + fx * 10, jy + 1.5, jz + fz * 10); }
+        vidaJogador.aplicar(dtReal, jogador.humano.raiz, jogador.humano.partesVivas(), { olhar: alvo, humor: 'calmo', falando: false, esforco: jogador.velocidadeAPe > 3.5 ? 2 : jogador.velocidadeAPe > 0.3 ? 1 : 0 });
+      }
     }
 
     // simulação de pessoas e trânsito (30 vezes por segundo basta)
@@ -799,13 +829,15 @@ async function iniciar() {
 
     // pessoas visíveis
     pessoas.length = 0;
+    falandoAgora.clear();
+    for (const f of falas) falandoAgora.add(f.eid);
     for (const eid of populacao.vivos) {
       // entre o passo anterior e o atual da simulação de pessoas (pulos grandes, como quem nasce
       // ou cai como corpo mole, não são interpolados)
       let px = Posicao.x[eid], pz = Posicao.z[eid];
       const ddx = px - antX[eid], ddz = pz - antZ[eid];
       if (ddx * ddx + ddz * ddz < 1) { px = antX[eid] + ddx * alfaGente; pz = antZ[eid] + ddz * alfaGente; }
-      pessoas.push({ eid, queda: populacao.impulsoQueda(eid), x: px, z: pz, y: (Math.abs(Posicao.x[eid] - jogador.x) < 60 && Math.abs(Posicao.z[eid] - jogador.z) < 60 ? alturaChao(Posicao.x[eid], Posicao.z[eid]) : 0) + Visual.y[eid], rumo: Posicao.rumo[eid], anim: Visual.anim[eid], ritmo: Visual.ritmo[eid], inclinacao: Visual.inclinacao[eid], aparencia: populacao.aparencias[eid], guardaChuva: clima.chovendo && populacao.temGuardaChuva(eid) });
+      pessoas.push({ eid, queda: populacao.impulsoQueda(eid), x: px, z: pz, y: (Math.abs(Posicao.x[eid] - jogador.x) < 60 && Math.abs(Posicao.z[eid] - jogador.z) < 60 ? alturaChao(Posicao.x[eid], Posicao.z[eid]) : 0) + Visual.y[eid], rumo: Posicao.rumo[eid], anim: Visual.anim[eid], ritmo: Visual.ritmo[eid], inclinacao: Visual.inclinacao[eid], aparencia: populacao.aparencias[eid], guardaChuva: clima.chovendo && populacao.temGuardaChuva(eid), ...vidaDe(eid, px, pz) });
     }
     multidao.atualizar(dtReal, pessoas, camera.camera, innerWidth);
     for (const [eid, p] of multidao.posicoes) populacao.posicionar(eid, p.x, p.z, p.rumo);
@@ -917,6 +949,8 @@ async function iniciar() {
     const intensidade = noite ? 2.2 : 0;
     mundo.luzPostes.emissiveIntensity = intensidade;
     for (const m of blocos?.materiais.luzes ?? []) m.emissiveIntensity = noite ? 2.5 : 0.2;
+    // janelas acendem aos poucos no fim da tarde (e um pouco no céu fechado de chuva)
+    blocos?.materiais.noite(Math.max(0, Math.min(1, (0.55 - dia) * 2.5)) + nublado * 0.15 * dia);
   };
 
   addEventListener('resize', () => {

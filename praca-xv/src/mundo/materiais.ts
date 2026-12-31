@@ -77,12 +77,43 @@ const bloquete: Desenho = (g, t) => {
   for (let y = 0; y < t; y += t / 4) for (let x = (y / (t / 4)) % 2 ? t / 8 : 0; x < t; x += t / 4) g.strokeRect(x, y, t / 4, t / 4);
 };
 
+/**
+ * Máscara de janelas acesas à noite: um ladrilho de 3 por 3 vãos (a textura repete a cada 3
+ * janelas), com umas acesas e outras não, em tons quentes e frios. `vidro` é o retângulo do
+ * vidro dentro de um vão (x0, y0, x1, y1 em frações).
+ */
+function mascaraJanelas(vidro: [number, number, number, number], semente: number): Desenho {
+  return (g, t) => {
+    g.fillStyle = '#000'; g.fillRect(0, 0, t, t);
+    let s = semente;
+    const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    const c = t / 3;
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      if (r() < 0.45) continue; // apagada
+      const quente = r() < 0.8;
+      g.fillStyle = quente ? `hsl(${34 + r() * 12}, 90%, ${55 + r() * 20}%)` : `hsl(205, 50%, ${60 + r() * 15}%)`;
+      g.fillRect(i * c + vidro[0] * c, j * c + vidro[1] * c, (vidro[2] - vidro[0]) * c, (vidro[3] - vidro[1]) * c);
+    }
+  };
+}
+
 const FACHADA = ['#efe6d2', '#e6cfa6', '#d8e0d4', '#f1d9c9', '#cfd9e6', '#f3e7bd', '#e2c3b0', '#d6d2c4', '#c8d6c8', '#ead9e0'];
 
 export class Materiais {
   private cache = new Map<string, MeshStandardMaterial>();
   private tex: Record<string, Texture> = {};
   readonly luzes: MeshStandardMaterial[] = [];
+  /** fachadas com janelas que acendem à noite */
+  readonly janelas: MeshStandardMaterial[] = [];
+  /** acende as janelas (0 de dia, 1 à noite) */
+  noite(k: number) { for (const m of this.janelas) m.emissiveIntensity = k * 1.4; }
+  private acesas(m: MeshStandardMaterial, nome: string, vidro: [number, number, number, number], semente: number) {
+    m.emissive = new Color('#ffffff');
+    m.emissiveMap = this.t(`noite_${nome}`, mascaraJanelas(vidro, semente), 1 / 3);
+    m.emissiveIntensity = 0;
+    this.janelas.push(m);
+    return m;
+  }
 
   private t(nome: string, d: Desenho, rep = 1) { return (this.tex[nome] ??= textura(d, 128, rep)); }
 
@@ -113,11 +144,11 @@ export class Materiais {
   private criar(n: string): MeshStandardMaterial {
     const M = (o: ConstructorParameters<typeof MeshStandardMaterial>[0]) => new MeshStandardMaterial({ roughness: 0.85, metalness: 0, ...o });
     const col = /^col(\d)$/.exec(n);
-    if (col) return M({ color: FACHADA[+col[1] % FACHADA.length], map: this.t('janela', janelaColonial) });
+    if (col) return this.acesas(M({ color: FACHADA[+col[1] % FACHADA.length], map: this.t('janela', janelaColonial) }), `col${+col[1] % 3}`, [0.33, 0.2, 0.67, 0.8], 11 + (+col[1] % 3) * 7);
     const mod = /^mod(\d)$/.exec(n);
-    if (mod) return M({ color: ['#c9cdd1', '#b7c3cc', '#d9d4c9', '#a9b4b9'][+mod[1] % 4], map: this.t('moderna', janelaModerna), roughness: 0.5, metalness: 0.15 });
+    if (mod) return this.acesas(M({ color: ['#c9cdd1', '#b7c3cc', '#d9d4c9', '#a9b4b9'][+mod[1] % 4], map: this.t('moderna', janelaModerna), roughness: 0.5, metalness: 0.15 }), `mod${+mod[1] % 3}`, [0.08, 0.18, 0.92, 0.8], 29 + (+mod[1] % 3) * 13);
     const loja = /^loja(\d)$/.exec(n);
-    if (loja) return M({ color: ['#f2ece0', '#e8d9c2', '#dfe6e8', '#f0e2d0'][+loja[1] % 4], map: this.t('vitrine', vitrine) });
+    if (loja) return this.acesas(M({ color: ['#f2ece0', '#e8d9c2', '#dfe6e8', '#f0e2d0'][+loja[1] % 4], map: this.t('vitrine', vitrine) }), `loja${+loja[1] % 2}`, [0.1, 0.2, 0.48, 0.95], 41 + (+loja[1] % 2) * 5);
     switch (n) {
       case 'calcada': return M({ map: this.t('pedra', pedraPortuguesa, 0.5), roughness: 0.9 });
       case 'granito': return M({ map: this.t('granito', granito, 0.25), roughness: 0.7 });

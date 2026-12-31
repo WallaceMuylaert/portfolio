@@ -1,5 +1,6 @@
 // O que o resto do jogo precisa de um "corpo humano" desenhado, venha ele do modelo 3D
 // (manequim CC0 com animações de captura) ou do corpo gerado por código (reserva, e nos testes).
+import type { PartesVivas } from './vida.ts';
 import type { Bone, Group, SkinnedMesh } from 'three';
 import type { Aparencia } from './aparencia.ts';
 
@@ -20,6 +21,8 @@ export interface Corpo {
   malhas(): { malha: SkinnedMesh; regiao: Uint8Array }[];
   /** ossos do esqueleto (só o modelo 3D tem; o corpo mole precisa deles) */
   ossos?(): Bone[];
+  /** ossos por nome, olhos e sobrancelhas, para a camada de vida (piscar, olhar, respirar) */
+  partesVivas?(): PartesVivas;
 }
 
 export interface FabricaCorpos {
