@@ -49,9 +49,12 @@ async function iniciar() {
 
   etapa('Ligando a placa de vídeo…', 0.15);
   const tela = $<HTMLCanvasElement>('tela');
-  const renderer = new WebGPURenderer({ canvas: tela, antialias: !MOVEL, forceWebGL: params.has('webgl'), powerPreference: 'high-performance' });
+  // ?semvideo roda tudo (mapa, blocos, física, pessoas, carros) sem desenhar: serve para testar
+  // num navegador sem placa de vídeo, como os de servidor
+  const semVideo = params.has('semvideo');
+  const renderer = semVideo ? rendererVazio() : new WebGPURenderer({ canvas: tela, antialias: !MOVEL, forceWebGL: params.has('webgl'), powerPreference: 'high-performance' });
   await renderer.init();
-  const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL 2';
+  const backend = semVideo ? 'sem vídeo' : (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL 2';
   renderer.setPixelRatio(Math.min(devicePixelRatio, MOVEL ? 1.25 : 1.75));
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
@@ -250,6 +253,12 @@ async function iniciar() {
     return achou;
   };
 
+  const resumoAcoes = () => {
+    const n: Record<string, number> = {};
+    for (const eid of populacao.vivos) n[Visual.anim[eid]] = (n[Visual.anim[eid]] ?? 0) + 1;
+    return Object.entries(n).map(([k, v]) => `${k} ${v}`).join(', ');
+  };
+
   // ---------- laço ----------
   let acumulado = 0, ultimo = performance.now(), fps = 60, quadros = 0, relogioFps = 0, tempoSim = 0;
   const pessoas: PessoaVisivel[] = [];
@@ -374,7 +383,7 @@ async function iniciar() {
     }
     if (debug) {
       const info = renderer.info.render as { drawCalls?: number; calls?: number; triangles?: number };
-      $('debug').textContent = `${fps} fps · ${backend}${simd ? ' · SIMD' : ''}\npessoas ${populacao.vivos.length} (alvo ${populacao.alvo})\ncarros ${trafego.carros.length}\nsimulação ${tSim.toFixed(1)} ms\ndesenhos ${info.drawCalls ?? info.calls ?? '?'} · triângulos ${info.triangles ?? '?'}\nblocos ${blocos?.prontos() ?? 0}\n${jogador.x.toFixed(0)}, ${jogador.z.toFixed(0)}`;
+      $('debug').textContent = `${fps} fps · ${backend}${simd ? ' · SIMD' : ''}\npessoas ${populacao.vivos.length} (alvo ${populacao.alvo})\ncarros ${trafego.carros.length}\nsimulação ${tSim.toFixed(1)} ms\ndesenhos ${info.drawCalls ?? info.calls ?? '?'} · triângulos ${info.triangles ?? '?'}\nblocos ${blocos?.prontos() ?? 0} · hora ${hora.toFixed(2)}\nações ${resumoAcoes()}\njogador ${jogador.carro ? 'dirigindo' : 'a pé'} · multidão perto ${multidao.grupo.children.filter((c) => c.visible && c.type === 'Group').length}\n${jogador.x.toFixed(0)}, ${jogador.z.toFixed(0)}`;
     }
     renderer.render(cena, camera.camera);
   };
@@ -410,6 +419,17 @@ async function iniciar() {
   // deixa o objeto do jogo acessível para depurar no console (?debug)
   if (debug) Object.assign(window, { jogo: { cena, fisica, populacao, trafego, jogador, renderer } });
   void Mesh; void MeshStandardMaterial;
+}
+
+/** renderizador de mentira para ?semvideo: mesma interface que o jogo usa, sem desenhar nada */
+function rendererVazio(): WebGPURenderer {
+  let laco: (() => void) | null = null;
+  const r = {
+    init: async () => {}, setPixelRatio() {}, setSize() {}, render() {},
+    shadowMap: { enabled: false, type: 0 }, backend: {}, info: { render: { drawCalls: 0, triangles: 0 } },
+    setAnimationLoop(f: (() => void) | null) { laco = f; const g = () => { laco?.(); if (laco) requestAnimationFrame(g); }; if (f) requestAnimationFrame(g); },
+  };
+  return r as unknown as WebGPURenderer;
 }
 
 iniciar().catch((err: unknown) => {
