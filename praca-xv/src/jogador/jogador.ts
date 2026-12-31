@@ -43,7 +43,7 @@ export class Jogador {
   andar(dt: number, e: EstadoEntrada, frente: [number, number]) {
     const [fx, fz] = frente;
     const rx = -fz, rz = fx; // direita da câmera
-    let dx = fx * e.my - rx * e.mx, dz = fz * e.my - rz * e.mx;
+    let dx = fx * e.my + rx * e.mx, dz = fz * e.my + rz * e.mx;
     const l = Math.hypot(dx, dz);
     if (l > 1) { dx /= l; dz /= l; }
     const vel = e.correr ? 5.2 : 1.75;
