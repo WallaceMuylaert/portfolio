@@ -21,6 +21,7 @@ import { Blocos } from './mundo/blocos.ts';
 import { CorposFisicos, type PessoaFisica } from './npc/corposFisicos.ts';
 import { Interacoes, JOGADOR } from './motor/interacoes.ts';
 import { DetectorBatidas } from './veiculos/batidas.ts';
+import { Medidor, Governador, DEGRAUS, memoriaJsMB } from './motor/desempenho.ts';
 import { malhaDeColisao } from './mundo/colisao.ts';
 import type { Collider } from '@dimforge/rapier3d-compat';
 import { fabricaProcedural } from './humanos/humanoide.ts';
@@ -153,6 +154,19 @@ async function iniciar() {
   cena.add(multidao.grupo);
   multidao.fisica = { R, mundo: fisica };
   multidao.maxBonecos = MOVEL ? 4 : 8;
+  // ---------- desempenho: mede cada quadro e ajusta a qualidade para ficar na meta ----------
+  const medidor = new Medidor(), ultimoSegundo = new Medidor(90);
+  const governador = new Governador(MOVEL ? 1 : 0);
+  governador.aoMudar = (d) => {
+    renderer.setPixelRatio(Math.min(devicePixelRatio, d.resolucao));
+    populacao.fatorGente = d.gente;
+    multidao.maxBonecos = d.bonecos;
+    medidor.qualidade = governador.degrau;
+  };
+  governador.aoMudar(DEGRAUS[governador.degrau], governador.degrau);
+  let relogioGovernador = 0;
+  const medir = new URLSearchParams(location.search).has('medir');
+  (globalThis as Record<string, unknown>).desempenho = () => medidor.relatorio(memoriaJsMB());
   const trafegoGrupo = mundo.grupo;
   const trafego = new Trafego(R, fisica, mundo.rede, trafegoGrupo, eventos, MOVEL ? 7 : 12);
 
@@ -440,6 +454,17 @@ async function iniciar() {
       blocos?.atualizar(jogador.x, jogador.z);
     }
     const tSim = performance.now() - t0;
+    medidor.quadro(dtReal * 1000, tSim); ultimoSegundo.quadro(dtReal * 1000, tSim);
+    relogioGovernador += dtReal;
+    if (relogioGovernador >= 1) {
+      governador.passo(relogioGovernador, ultimoSegundo.relatorio().p95QuadroMs);
+      relogioGovernador = 0; ultimoSegundo.zerar();
+      if (medir) {
+        const r = medidor.relatorio(memoriaJsMB());
+        $('debug').style.display = 'block';
+        $('debug').textContent = `MEDIÇÃO (${(medidor.relatorio().amostras / 60).toFixed(0)} s de janela)\n${r.dentroDaMeta ? 'dentro da meta' : 'fora da meta: ' + r.falhas.join('; ')}\nfps ${r.fps.toFixed(0)} · quadro p50 ${r.p50QuadroMs.toFixed(1)} ms · p95 ${r.p95QuadroMs.toFixed(1)} · p99 ${r.p99QuadroMs.toFixed(1)}\ntravões ${r.travoes} (${r.travoesPorMinuto.toFixed(1)}/min)\nsimulação ${r.simulacaoMs.toFixed(1)} ms (p95 ${r.simulacaoP95Ms.toFixed(1)})\nmemória ${r.memoriaMB === null ? 'n/d' : r.memoriaMB.toFixed(0) + ' MB'}\nqualidade ${DEGRAUS[governador.degrau].nome} · pessoas ${populacao.vivos.length} · carros ${trafego.carros.length}`;
+      }
+    }
 
     // visual dos carros
     for (const c of trafego.carros) {
@@ -538,9 +563,9 @@ async function iniciar() {
       f.el.style.left = `${((cabeca.x + 1) / 2) * innerWidth}px`;
       f.el.style.top = `${((1 - cabeca.y) / 2) * innerHeight}px`;
     }
-    if (debug) {
+    if (debug && !medir) {
       const info = renderer.info.render as { drawCalls?: number; calls?: number; triangles?: number };
-      $('debug').textContent = `${fps} fps · ${backend}${simd ? ' · SIMD' : ''}\npessoas ${populacao.vivos.length} (alvo ${populacao.alvo})\ncarros ${trafego.carros.length}\nsimulação ${tSim.toFixed(1)} ms\ndesenhos ${info.drawCalls ?? info.calls ?? '?'} · triângulos ${info.triangles ?? '?'}\nblocos ${blocos?.prontos() ?? 0} · hora ${hora.toFixed(2)}\nações ${resumoAcoes()}\neventos ${Object.entries(eventos.contagem).filter(([, n]) => n).map(([t, n]) => `${t} ${n}`).join(', ') || 'nenhum'}\njogador ${jogador.carro ? 'dirigindo' : 'a pé'} · multidão perto ${multidao.contagem.perto} · longe ${multidao.contagem.longe}\n${jogador.x.toFixed(0)}, ${jogador.z.toFixed(0)}`;
+      $('debug').textContent = `${fps} fps · ${backend}${simd ? ' · SIMD' : ''}\npessoas ${populacao.vivos.length} (alvo ${populacao.alvo})\ncarros ${trafego.carros.length}\nsimulação ${tSim.toFixed(1)} ms · quadro p95 ${medidor.relatorio().p95QuadroMs.toFixed(1)} ms · qualidade ${DEGRAUS[governador.degrau].nome}\ndesenhos ${info.drawCalls ?? info.calls ?? '?'} · triângulos ${info.triangles ?? '?'}\nblocos ${blocos?.prontos() ?? 0} · hora ${hora.toFixed(2)}\nações ${resumoAcoes()}\neventos ${Object.entries(eventos.contagem).filter(([, n]) => n).map(([t, n]) => `${t} ${n}`).join(', ') || 'nenhum'}\njogador ${jogador.carro ? 'dirigindo' : 'a pé'} · multidão perto ${multidao.contagem.perto} · longe ${multidao.contagem.longe}\n${jogador.x.toFixed(0)}, ${jogador.z.toFixed(0)}`;
     }
     renderer.render(cena, camera.camera);
   };

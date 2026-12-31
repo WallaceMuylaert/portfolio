@@ -51,6 +51,8 @@ export class Populacao {
   readonly vivos: number[] = [];
   alvo = 0;
   maximo: number;
+  /** quanto da população máxima pode estar viva (o governador de desempenho baixa em aparelho fraco) */
+  fatorGente = 1;
   /** callback para balões de fala */
   falar: (eid: number, texto: string) => void = () => {};
   private r = aleatorio(20261231);
@@ -504,7 +506,7 @@ export class Populacao {
   private controlarPopulacao(dt: number, ctx: Contexto) {
     const h = ctx.hora;
     const curva = h < 5 ? 0.12 : h < 7 ? 0.12 + (h - 5) * 0.4 : h < 19 ? 1 : h < 23 ? 1 - (h - 19) * 0.18 : 0.2;
-    this.alvo = Math.round(this.maximo * curva);
+    this.alvo = Math.round(this.maximo * curva * this.fatorGente);
     // de tempos em tempos uma barca chega e desce um grupo de uma vez
     this.relogioBarca -= dt;
     const barca = this.porTipo.barca?.[0];
