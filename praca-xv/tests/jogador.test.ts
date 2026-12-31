@@ -54,7 +54,7 @@ test('a pé: não atravessa outras pessoas e avisa em quem esbarrou, com a veloc
     }
     assert.ok(j.z < 8 - 0.5, `atravessou a pessoa: z ${j.z}`);
     assert.ok(esbarrou > 0, 'não avisou do esbarrão');
-    if (correndo) assert.ok(velNoEsbarrao > 4.6, `em disparada derruba: ${velNoEsbarrao}`);
-    else assert.ok(velNoEsbarrao < 4.6, 'andando não derruba');
+    if (correndo) assert.ok(velNoEsbarrao >= 5, `em disparada derruba: ${velNoEsbarrao}`);
+    else assert.ok(velNoEsbarrao < 5, 'andando não derruba');
   }
 });

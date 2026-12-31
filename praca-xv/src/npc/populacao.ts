@@ -17,6 +17,12 @@ const I32 = () => new Int32Array(MAX).fill(-1);
 
 // ---------- componentes ----------
 export const Posicao = { x: F(), z: F(), rumo: F() };
+/** quanto cada tipo de acontecimento assusta quem vê (1 = o máximo) */
+const ASSUSTA: Partial<Record<EventoMundo['tipo'], number>> = { buzina: 0.12, esbarrao: 0.5, grito: 0.6 };
+
+/** velocidade do jogador (m/s) a partir da qual uma trombada faz tropeçar e derruba */
+export const TROMBADA = { tropeca: 3.8, derruba: 5 };
+
 export const Movimento = { vx: F(), vz: F(), velMax: F(), travado: F(), tropeco: F() };
 export const Mente = { acao: U8(), destino: I32(), timer: F(), parceiro: I32(), chegou: U8(), tempo: F(), alvoX: F(), alvoZ: F() };
 export const Necess = { energia: F(), fome: F(), social: F(), medo: F(), curiosidade: F() };
@@ -120,6 +126,8 @@ export class Populacao {
     Vida.ajudado[eid] = 0; Vida.ajudante[eid] = -1;
     // de frente para o carro: cai de costas, na direção em que o carro ia
     Posicao.rumo[eid] = Math.atan2(-vx, -vz);
+    // de onde veio a pancada: ao levantar, foge para o lado contrário
+    if (v > 0.1) { Mente.alvoX[eid] = Posicao.x[eid] - (vx / v) * 3; Mente.alvoZ[eid] = Posicao.z[eid] - (vz / v) * 3; }
     this.liberarBanco(eid);
     this.falar(eid, v > 8 ? 'Aaai!' : 'Ei!');
   }
@@ -143,18 +151,20 @@ export class Populacao {
 
   /**
    * O jogador trombou nesta pessoa a `vel` m/s, indo na direção (dx, dz):
-   * andando ela só abre caminho; correndo ela tropeça; em disparada ela cai no chão.
+   * andando ou trotando ela só abre caminho; correndo forte tropeça; em disparada cai no chão.
    */
   trombar(eid: number, dx: number, dz: number, vel: number) {
     if (hasComponent(this.mundo, eid, Queda) || Movimento.travado[eid] > 0) return;
     Movimento.travado[eid] = 0.8;
-    if (vel >= 4.6) {
+    // o perigo é quem trombou: se a pessoa resolver fugir, foge dele (e não de um ponto qualquer)
+    Mente.alvoX[eid] = Posicao.x[eid] - dx * 2; Mente.alvoZ[eid] = Posicao.z[eid] - dz * 2;
+    if (vel >= TROMBADA.derruba) {
       this.atropelar(eid, dx * vel * 0.9, dz * vel * 0.9);
       Vida.saude[eid] = Math.min(1, Vida.saude[eid] + 0.05); // um empurrão machuca menos que um carro
       this.falar(eid, ['Ai! Tá maluco?', 'Ei!', 'Aaai!'][Math.floor(this.r() * 3)]);
       return;
     }
-    if (vel >= 2.2) {
+    if (vel >= TROMBADA.tropeca) {
       Movimento.tropeco[eid] = 0.9;
       Movimento.vx[eid] = dx * vel * 0.7; Movimento.vz[eid] = dz * vel * 0.7;
       Posicao.rumo[eid] = Math.atan2(-dx, -dz); // vira para quem trombou
@@ -168,14 +178,17 @@ export class Populacao {
   esbarrar(eid: number, dx: number, dz: number) {
     Movimento.vx[eid] += dx * 1.5; Movimento.vz[eid] += dz * 1.5;
     if (Necess.medo[eid] < 0.2 && this.r() < 0.5) this.falar(eid, ['Ô, olha por onde anda!', 'Ei!', 'Com licença, né?'][Math.floor(this.r() * 3)]);
-    Necess.medo[eid] = Math.min(1, Necess.medo[eid] + 0.15);
+    // um esbarrão é incômodo, não perigo: quase não assusta (antes somava e fazia gente sair correndo)
+    Necess.medo[eid] = Math.min(1, Necess.medo[eid] + 0.05);
   }
 
   private aoEvento(e: EventoMundo) {
     this.hash.vizinhos(e.x, e.z, e.raio, (eid, d2) => {
       if (eid === e.autor) return;
       const n = this.necessidades(eid), t = this.tracos(eid);
-      perceberEvento(n, t, e.forca, Math.sqrt(d2), e.raio);
+      // buzina chama a atenção mas quase não assusta (o trânsito buzina o tempo todo);
+      // alguém derrubado assusta um pouco; batida e atropelamento assustam de verdade
+      perceberEvento(n, t, e.forca, Math.sqrt(d2), e.raio, ASSUSTA[e.tipo] ?? 1);
       this.gravarNecessidades(eid, n);
       Mente.alvoX[eid] = e.x; Mente.alvoZ[eid] = e.z;
       // cada um reage com um atraso diferente: ninguém vira a cabeça no mesmo quadro
@@ -343,8 +356,12 @@ export class Populacao {
 
     if (acao === Acao.Fugir) {
       const ex = x - Mente.alvoX[eid], ez = z - Mente.alvoZ[eid], l = Math.hypot(ex, ez) || 1;
-      if (l > 35 || Necess.medo[eid] < 0.25) { parar = true; anim = 'assustado'; Mente.timer[eid] = Math.min(Mente.timer[eid], 0.3); }
-      else { dx = ex / l; dz = ez / l; vel = 3.6 + Traco.pressa[eid]; anim = 'correr'; }
+      if (Mente.tempo[eid] < 0.5) {
+        // primeiro o susto: se encolhe olhando para o perigo, e só depois corre
+        parar = true; anim = 'assustado'; this.virarPara(eid, Mente.alvoX[eid], Mente.alvoZ[eid], dt * 3);
+        if (Mente.tempo[eid] < dt * 1.5 && this.r() < 0.6) this.falar(eid, ['Opa!', 'Sai, sai!', 'Meu Deus!', 'Socorro!'][Math.floor(this.r() * 4)]);
+      } else if (l > 35 || Necess.medo[eid] < 0.25) { parar = true; anim = 'assustado'; Mente.timer[eid] = Math.min(Mente.timer[eid], 0.3); }
+      else { dx = ex / l; dz = ez / l; vel = 2.8 + Necess.medo[eid] * 1.6 + Traco.pressa[eid] * 0.6; anim = 'correr'; }
     } else if (acao === Acao.Olhar) {
       if (irPara(Mente.alvoX[eid], Mente.alvoZ[eid], 7)) { parar = true; anim = 'olhar'; this.virarPara(eid, Mente.alvoX[eid], Mente.alvoZ[eid], dt); }
     } else if (acao === Acao.Conversar) {
@@ -415,7 +432,7 @@ export class Populacao {
       const jx = x - ctx.jogador.x, jz = z - ctx.jogador.z, dj = Math.hypot(jx, jz);
       if (dj < 0.7 && dj > 1e-3) {
         const vj = Math.hypot(ctx.jogador.vx, ctx.jogador.vz);
-        if (vj > 2.5 && Movimento.travado[eid] <= 0) { this.esbarrar(eid, jx / dj, jz / dj); Movimento.travado[eid] = 2; }
+        if (vj > TROMBADA.tropeca && Movimento.travado[eid] <= 0) { this.esbarrar(eid, jx / dj, jz / dj); Movimento.travado[eid] = 2; Mente.alvoX[eid] = ctx.jogador.x; Mente.alvoZ[eid] = ctx.jogador.z; }
         sx += (jx / dj) * 2; sz += (jz / dj) * 2;
       }
     }
@@ -463,8 +480,8 @@ export class Populacao {
     const levantar = Vida.ajudado[eid] ? Math.min(Queda.duracao[eid], 1.5) : Vida.saude[eid] < 0.2 ? 28 : Queda.duracao[eid];
     if (t > levantar + 1.6) {
       removeComponent(this.mundo, eid, Queda);
-      Necess.medo[eid] = 0.9; Mente.timer[eid] = 0.2; Mente.acao[eid] = Acao.Fugir;
-      Mente.alvoX[eid] = Posicao.x[eid] - Queda.vx[eid]; Mente.alvoZ[eid] = Posicao.z[eid] - Queda.vz[eid];
+      // levanta assustado e se afasta de onde veio a pancada (guardado na queda)
+      Necess.medo[eid] = 0.9; Mente.timer[eid] = 0.2; Mente.acao[eid] = Acao.Fugir; Mente.tempo[eid] = 0;
       if (Vida.saude[eid] < 0.2) { this.remover(eid); return; } // levado para ser atendido
       inclinacao = 0; anim = 'parado';
       this.falar(eid, ['Ai, minhas costas...', 'Tô bem, tô bem.', 'Que susto!'][Math.floor(this.r() * 3)]);

@@ -74,8 +74,8 @@ export function pontuar(n: Necessidades, t: Tracos, p: Percepcao, saida = new Fl
   saida[Acao.Comer] = (p.comidaPerto ? 1 : 0.3) * Math.pow(n.fome, 2) * almoco * tranquilo;
   saida[Acao.PegarBarca] = p.vaiDeBarca ? 0.25 + 0.75 * logistica(-p.restante, -60, 0.05) : 0;
   saida[Acao.IrEmbora] = p.vaiDeBarca ? 0 : logistica(-p.restante, 0, 0.08);
-  // fugir: medo vence a coragem
-  saida[Acao.Fugir] = clamp((n.medo - 0.35 * t.coragem) * 1.6);
+  // fugir: só um susto de verdade (medo acima de 0,3 e maior que a coragem); susto pequeno vira olhar
+  saida[Acao.Fugir] = clamp((n.medo - 0.3 - 0.35 * t.coragem) * 2);
   // olhar: curiosidade com algum medo, mas não demais
   saida[Acao.Olhar] = n.curiosidade * (1 - n.medo * 0.8) * 0.8;
   // ajudar: só quem é solidário e não está apavorado
@@ -103,10 +103,10 @@ export function atualizarNecessidades(n: Necessidades, acao: number, andando: bo
 }
 
 /** Reação a um evento percebido: medo e curiosidade crescem com a força e caem com a distância. */
-export function perceberEvento(n: Necessidades, t: Tracos, forca: number, distancia: number, raio: number) {
+export function perceberEvento(n: Necessidades, t: Tracos, forca: number, distancia: number, raio: number, assusta = 1) {
   if (distancia > raio) return;
   const perto = 1 - distancia / raio;
-  n.medo = clamp(n.medo + forca * perto * (1.1 - t.coragem));
+  n.medo = clamp(n.medo + forca * perto * (1.1 - t.coragem) * assusta);
   n.curiosidade = clamp(n.curiosidade + forca * (0.3 + 0.7 * (1 - perto)) * 0.8);
 }
 

@@ -25,7 +25,7 @@ import { fabricaProcedural } from './humanos/humanoide.ts';
 import { carregarHumanos } from './humanos/modelo.ts';
 import type { FabricaCorpos } from './humanos/corpos.ts';
 import { Multidao, type PessoaVisivel } from './humanos/multidao.ts';
-import { Populacao, Posicao, Visual, type CarroVisto, type Contexto } from './npc/populacao.ts';
+import { Populacao, Posicao, TROMBADA, Visual, type CarroVisto, type Contexto } from './npc/populacao.ts';
 import { Trafego, type Carro } from './veiculos/trafego.ts';
 import { pontoNaLinha, deslocar } from './mundo/geo.ts';
 import { Jogador } from './jogador/jogador.ts';
@@ -385,9 +385,10 @@ async function iniciar() {
         for (const t of jogador.esbarroes) {
           const eid = corposPessoas.pessoa(t.colisor);
           if (eid < 0) continue;
-          const caiu = t.vel >= 4.6;
+          const caiu = t.vel >= TROMBADA.derruba;
           populacao.trombar(eid, t.dx, t.dz, t.vel);
-          if (t.vel >= 2.2) eventos.emitir(caiu ? 'atropelamento' : 'buzina', Posicao.x[eid], Posicao.z[eid], caiu ? 0.35 : 0.1, caiu ? 18 : 6, eid);
+          // alguém derrubado chama a atenção de quem está perto (olham, os medrosos se afastam)
+          if (caiu) eventos.emitir('esbarrao', Posicao.x[eid], Posicao.z[eid], 0.4, 14, eid);
         }
       }
       passoFisica(PASSO);
