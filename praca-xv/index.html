@@ -40,7 +40,10 @@
     #falas { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
     .fala { position: absolute; transform: translate(-50%, -100%); background: #fff; color: #1a1a1a; border-radius: 10px; padding: 4px 9px; font-size: 13px; font-weight: 600; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
     .fala::after { content: ''; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-top-color: #fff; border-bottom: 0; }
-    #botoes { position: fixed; right: 12px; bottom: max(14px, env(safe-area-inset-bottom)); display: none; grid-template-columns: repeat(2, 64px); gap: 10px; z-index: 6; }
+    #botoes { position: fixed; right: 12px; bottom: max(14px, env(safe-area-inset-bottom)); display: none; grid-template-columns: repeat(2, 64px); grid-template-areas: "usar buzina" "correr pular"; gap: 10px; z-index: 6; }
+    /* cada botão tem lugar fixo: o polegar acha o Pular sempre no mesmo canto */
+    #botoes button[data-acao=usar] { grid-area: usar; } #botoes button[data-acao=buzina] { grid-area: buzina; }
+    #botoes button[data-acao=correr], #botoes button[data-acao=desvirar] { grid-area: correr; } #botoes button[data-acao=pular] { grid-area: pular; }
     #botoes button { width: 64px; height: 64px; border-radius: 50%; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); font-size: 12px; font-weight: 700; touch-action: none; }
     #botoes button:active { background: rgba(242, 195, 24, .5); }
     body.toque #botoes { display: grid; }
@@ -85,7 +88,7 @@
     <button data-acao="buzina">Buzina</button>
     <button data-acao="correr">Correr</button>
     <button data-acao="pular">Pular</button>
-    <button data-acao="desvirar" style="display:none">Desvirar</button>
+    <button data-acao="desvirar" style="visibility:hidden">Desvirar</button>
   </div>
   <div id="creditos"></div>
   <div id="debug" class="painel"></div>

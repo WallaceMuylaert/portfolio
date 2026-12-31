@@ -120,7 +120,8 @@ export class Entrada {
     e.camera = ap('KeyC', 'camera');
     e.desvirar = ap('KeyR', 'desvirar');
     e.correr = k.has('ShiftLeft') || k.has('ShiftRight') || !!b.get('correr') || (this.joy.id >= 0 && Math.hypot(mx, my) > 0.95);
-    e.pular = k.has('Space') || !!b.get('pular');
+    // um toque rápido no Pular (apertou e soltou no mesmo quadro) também pula
+    e.pular = k.has('Space') || !!b.get('pular') || this.apertos.has('btn:pular');
     e.freio = k.has('Space') || !!b.get('pular');
     // controle de videogame
     const pad = navigator.getGamepads?.()[0];

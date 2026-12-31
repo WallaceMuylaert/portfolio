@@ -44,12 +44,19 @@ export class CameraSeguir {
     // no carro a câmera se afasta com a velocidade e com o tamanho do veículo (o ônibus pede mais distância)
     const dist = noCarro ? Math.max(4.2, 2.4 + meioComprimento * 2) + Math.min(3, Math.abs(velocidade) * 0.07) : this.distancia;
     const alt = noCarro ? 1.7 : this.altura;
-    this.alvo.set(x, y + alt, z);
+    // altura do alvo suavizada: degrau, faixa de piso e pulo não sacodem a câmera
+    if (this.yAlvo === null || Math.abs(y - this.yAlvo) > 3) this.yAlvo = y;
+    this.yAlvo += (y - this.yAlvo) * (1 - Math.exp(-dt * (noCarro ? 10 : 5)));
+    this.alvo.set(x, this.yAlvo + alt, z);
     const dx = Math.sin(this.yaw) * Math.cos(this.pitch), dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * Math.cos(this.pitch);
-    // raio da cabeça até a câmera: se bater num prédio, aproxima
+    // raio da cabeça até a câmera: só prédio aproxima a câmera. Árvore, poste e banco ficam
+    // de fora (antes a câmera pulava para perto e voltava a cada árvore que passava atrás)
     const raio = new this.R.Ray({ x: this.alvo.x, y: this.alvo.y, z: this.alvo.z }, { x: dx, y: dy, z: dz });
-    const hit = this.fisica.castRay(raio, dist, true, undefined, grupos(GRUPO.SENSOR, GRUPO.PREDIO | GRUPO.CHAO));
-    const d = hit ? Math.max(0.8, hit.timeOfImpact - 0.3) : dist;
+    const hit = this.fisica.castRay(raio, dist, true, undefined, grupos(GRUPO.SENSOR, GRUPO.PREDIO));
+    const dAlvo = hit ? Math.max(0.8, hit.timeOfImpact - 0.3) : dist;
+    // aproxima na hora (para não entrar na parede) e volta devagar
+    this.d = this.d === 0 || dAlvo < this.d ? dAlvo : this.d + (dAlvo - this.d) * (1 - Math.exp(-dt * 3));
+    const d = this.d;
     const desejada = new Vector3(this.alvo.x + dx * d, Math.max(0.4, this.alvo.y + dy * d), this.alvo.z + dz * d);
     if (this.atual.lengthSq() === 0) this.atual.copy(desejada);
     // mola amortecida: segue firme mas sem tremer
@@ -59,5 +66,8 @@ export class CameraSeguir {
   }
 
   /** direção "para a frente" da câmera no chão (para o movimento a pé ser relativo à câmera) */
+  private yAlvo: number | null = null;
+  private d = 0;
+
   frente(): [number, number] { return [-Math.sin(this.yaw), -Math.cos(this.yaw)]; }
 }

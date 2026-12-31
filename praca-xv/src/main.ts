@@ -494,6 +494,10 @@ async function iniciar() {
         for (const t of jogador.esbarroes) {
           const eid = corposPessoas.pessoa(t.colisor);
           if (eid < 0) continue;
+          // a cápsula pode ter acabado de trocar de dono (quem caiu sai da lista e a cápsula vai
+          // para o próximo): só conta se a pessoa está mesmo encostada no jogador. Sem isto,
+          // derrubar alguém derrubava também quem vinha atrás.
+          if (Math.hypot(Posicao.x[eid] - jogador.x, Posicao.z[eid] - jogador.z) > 0.3 + 0.27 + 0.35) continue;
           const caiu = t.vel >= TROMBADA.derruba;
           populacao.trombar(eid, t.dx, t.dz, t.vel);
           // alguém derrubado chama a atenção de quem está perto (olham, os medrosos se afastam)
@@ -627,7 +631,8 @@ async function iniciar() {
         : { usar: 'Sair', pular: 'Freio', buzina: 'Buzina' };
       document.querySelectorAll<HTMLButtonElement>('#botoes button').forEach((b) => {
         const t = mostra[b.dataset.acao!];
-        b.style.display = t ? '' : 'none';
+        // esconde sem tirar do lugar: os outros botões não mudam de posição
+        b.style.visibility = t ? 'visible' : 'hidden';
         if (t) b.textContent = t;
       });
     }

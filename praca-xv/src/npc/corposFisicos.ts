@@ -14,7 +14,9 @@ export class CorposFisicos {
   private porColisor = new Map<number, number>();
   private raioAlcance: number;
 
+  private fisica: World;
   constructor(R: Rapier, fisica: World, quantos = 24, raioAlcance = 22) {
+    this.fisica = fisica;
     this.raioAlcance = raioAlcance;
     for (let i = 0; i < quantos; i++) {
       const b = fisica.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -50 - i * 3, 0));
@@ -34,18 +36,22 @@ export class CorposFisicos {
       .map((p) => ({ p, d: (p.x - x) ** 2 + (p.z - z) ** 2 }))
       .sort((a, b) => a.d - b.d);
     this.porColisor.clear();
+    let teleportou = false;
     for (let i = 0; i < this.corpos.length; i++) {
       const p = perto[i]?.p;
       if (p) {
         this.corpos[i].setNextKinematicTranslation({ x: p.x, y: p.y, z: p.z });
         // trocou de dono: teleporta (sem "varrer" o caminho entre as duas pessoas)
-        if (this.dono[i] !== p.eid) this.corpos[i].setTranslation({ x: p.x, y: p.y, z: p.z }, false);
+        if (this.dono[i] !== p.eid) { this.corpos[i].setTranslation({ x: p.x, y: p.y, z: p.z }, false); teleportou = true; }
         this.dono[i] = p.eid;
         this.porColisor.set(this.colisores[i].handle, p.eid);
       } else if (this.dono[i] !== -1) {
         this.corpos[i].setTranslation({ x: 0, y: -50 - i * 3, z: 0 }, false);
-        this.dono[i] = -1;
+        this.dono[i] = -1; teleportou = true;
       }
     }
+    // a cápsula que trocou de dono já está no lugar novo para as consultas deste passo
+    // (o jogador não esbarra no "fantasma" de quem já caiu)
+    if (teleportou) this.fisica.propagateModifiedBodyPositionsToColliders();
   }
 }
