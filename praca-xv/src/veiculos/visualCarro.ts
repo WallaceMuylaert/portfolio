@@ -1,7 +1,7 @@
 // Veículos desenhados por código, um desenho para cada estilo (todos inventados para o jogo):
 // compacto, sedã, táxi, picape, van, ônibus, moto e bicicleta. Rodas giram e esterçam pela física;
 // a carroceria balança nas curvas e freadas; moto e bicicleta inclinam para dentro da curva.
-import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, Object3D, TorusGeometry, type BufferGeometry, type Material } from 'three';
+import { BufferAttribute, BoxGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, Object3D, TorusGeometry, type BufferGeometry, type Material } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { centroRodaParada, type ModeloCarro } from './fisicaCarro.ts';
 
@@ -14,7 +14,11 @@ const farol = new MeshStandardMaterial({ color: '#fffbe8', emissive: '#fff2c4', 
 const lanterna = new MeshStandardMaterial({ color: '#8a1010', emissive: '#ff2a1a', emissiveIntensity: 0.3 });
 const branco = new MeshStandardMaterial({ color: '#f2f2ee', roughness: 0.5 });
 
-const caixa = (l: number, a: number, c: number, x = 0, y = 0, z = 0) => new BoxGeometry(l, a, c).translate(x, y, z);
+/** caixa com a malha dividida em pedaços de ~45 cm: assim a lataria amassa onde bateu */
+const seg = (d: number) => Math.max(1, Math.min(8, Math.round(d / 0.45)));
+const caixa = (l: number, a: number, c: number, x = 0, y = 0, z = 0) => new BoxGeometry(l, a, c, seg(l), seg(a), seg(c)).translate(x, y, z);
+/** ruído fixo pela posição (o mesmo ponto em duas faces amassa igual: sem rasgar a malha) */
+const ruido = (x: number, y: number, z: number) => { const h = Math.sin(Math.round(x * 12) * 12.9898 + Math.round(y * 12) * 78.233 + Math.round(z * 12) * 37.719) * 43758.5453; return h - Math.floor(h); };
 const tubo = (r: number, comp: number, x: number, y: number, z: number, rx = 0, rz = 0) => new CylinderGeometry(r, r, comp, 8).rotateX(rx).rotateZ(rz).translate(x, y, z);
 
 export class VisualCarro {
@@ -34,6 +38,8 @@ export class VisualCarro {
   private giro = 0;
   private duasRodas: boolean;
   private foraDaLataria = 0;
+  /** porta do motorista (lado esquerdo), com a dobradiça na frente: abre no roubo */
+  readonly porta: Group | null = null;
 
   constructor(m: ModeloCarro, cor: string) {
     this.duasRodas = !!m.duasRodas;
@@ -52,6 +58,19 @@ export class VisualCarro {
       case 'moto': this.moto(m, add); break;
       case 'bike': this.bike(m, add); break;
       default: this.carro(m, add);
+    }
+    if (m.estilo !== 'moto' && m.estilo !== 'bike' && m.estilo !== 'onibus') {
+      // porta do motorista: painel na cor do carro com janela, dobradiça na frente
+      const fundo = centroRodaParada(my) + m.rodaRaio * 0.4, alt = my * 1.25 - fundo, comp = mz * 0.62;
+      const porta = new Group();
+      porta.position.set(mx + 0.015, 0, mz * 0.2 + comp / 2);
+      const chapa = new Mesh(caixa(0.05, alt * 0.55, comp, 0, fundo + alt * 0.275, -comp / 2), this.pintura);
+      const janela = new Mesh(caixa(0.04, alt * 0.42, comp * 0.85, 0, fundo + alt * 0.55 + alt * 0.21, -comp / 2 - comp * 0.05), vidro);
+      const macaneta = new Mesh(caixa(0.06, 0.04, 0.16, 0.02, fundo + alt * 0.42, -comp * 0.78), cromo);
+      chapa.castShadow = true;
+      porta.add(chapa, janela, macaneta);
+      this.carroceria.add(porta);
+      (this as { porta: Group | null }).porta = porta;
     }
     // rodas
     const largura = m.estilo === 'bike' ? 0.05 : m.estilo === 'moto' ? 0.14 : m.estilo === 'onibus' ? 0.32 : 0.24;
@@ -200,6 +219,53 @@ export class VisualCarro {
     }
     this.lanternas.emissiveIntensity = freando ? 2.5 : 0.3;
   }
+
+  /**
+   * Amassa a lataria no lado da pancada. (dx, dz): direção da pancada no espaço do carro
+   * (+x esquerda, +z frente), `forca` de 0 a 1. Os vértices mais para aquele lado afundam, com
+   * um pouco de ruído para não ficar liso; o amassado se soma até um limite.
+   */
+  amassar(dx: number, dz: number, forca: number) {
+    const l = Math.hypot(dx, dz);
+    if (l < 1e-6 || forca <= 0) return;
+    dx /= l; dz /= l;
+    const raio = 0.35 + forca * 0.9, fundoMax = 0.32, prof = Math.min(0.22, 0.05 + forca * 0.2);
+    const pecas: { m: Mesh; orig: Float32Array; ox: number; oz: number }[] = [];
+    // a parte mais saliente do carro inteiro naquele lado (não de cada peça: a lanterna de trás não amassa numa batida de frente)
+    let tMax = -Infinity;
+    for (const o of this.carroceria.children) {
+      const m = o as Mesh;
+      if (!m.isMesh) continue; // a porta (outro grupo) fica inteira
+      const pos = m.geometry.getAttribute('position') as BufferAttribute;
+      const ud = m.geometry.userData as { original?: Float32Array };
+      const orig = (ud.original ??= (pos.array as Float32Array).slice());
+      const ox = m.position.x, oz = m.position.z;
+      for (let i = 0; i < pos.count; i++) tMax = Math.max(tMax, (orig[i * 3] + ox) * dx + (orig[i * 3 + 2] + oz) * dz);
+      pecas.push({ m, orig, ox, oz });
+    }
+    for (const { m, orig, ox: px, oz: pz } of pecas) {
+      const pos = m.geometry.getAttribute('position') as BufferAttribute;
+      const arr = pos.array as Float32Array;
+      let mexeu = false;
+      for (let i = 0; i < pos.count; i++) {
+        const ox = orig[i * 3], oy = orig[i * 3 + 1], oz = orig[i * 3 + 2];
+        const t = (ox + px) * dx + (oz + pz) * dz;
+        const w = Math.max(0, (t - (tMax - raio)) / raio);
+        if (w <= 0) continue;
+        const d = prof * w * w * (0.65 + 0.7 * ruido(ox + px, oy, oz + pz));
+        let nx = arr[i * 3] - dx * d, ny = arr[i * 3 + 1] - d * 0.25, nz = arr[i * 3 + 2] - dz * d;
+        // limite: nada afunda mais que fundoMax do lugar original
+        const ex = nx - ox, ey = ny - oy, ez = nz - oz, e = Math.hypot(ex, ey, ez);
+        if (e > fundoMax) { const k = fundoMax / e; nx = ox + ex * k; ny = oy + ey * k; nz = oz + ez * k; }
+        arr[i * 3] = nx; arr[i * 3 + 1] = ny; arr[i * 3 + 2] = nz;
+        mexeu = true;
+      }
+      if (mexeu) { pos.needsUpdate = true; m.geometry.computeVertexNormals(); }
+    }
+  }
+
+  /** abre a porta do motorista (0 fechada, 1 aberta): gira para fora pela dobradiça da frente */
+  abrirPorta(k: number) { if (this.porta) this.porta.rotation.y = -k * 1.15; }
 
   /** amassado: escurece a pintura conforme o dano */
   danificar(dano: number) {

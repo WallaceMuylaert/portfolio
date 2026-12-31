@@ -17,6 +17,12 @@ import type { TipoInteracao, Vaga } from '../motor/interacoes.ts';
 const RAIO = 0.3, MEIA = 0.6, FOLGA = 0.04, DEGRAU = 0.36;
 /** o jogador bate em chão, prédios e objetos, carros e nas outras pessoas */
 const BATE = grupos(GRUPO.PESSOA, GRUPO.CHAO | GRUPO.PREDIO | GRUPO.CARRO | GRUPO.NPC);
+/**
+ * O corpo do jogador (a cápsula) não tem contato físico com carro: quem bloqueia é o controle
+ * de personagem, que enxerga os carros pela consulta BATE. Assim o carro não bate num "muro"
+ * invisível quando passa por cima do jogador, e o jogador não atravessa carro nenhum.
+ */
+const CORPO = grupos(GRUPO.PESSOA, GRUPO.CHAO | GRUPO.PREDIO | GRUPO.NPC);
 
 export const APARENCIA_JOGADOR: Aparencia = { forma: 3, escala: 1, pele: 4, cabelo: 0, topo: 2, baixo: 1, sapato: 1, mangaLonga: false, pernaDeFora: false, careca: false, idade: 30 };
 
@@ -47,11 +53,12 @@ export class Jogador {
     this.humano.tocar('parado', 0);
     this.x = x; this.z = z;
     this.corpo = fisica.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(x, MEIA + RAIO, z));
-    this.colisor = fisica.createCollider(R.ColliderDesc.capsule(MEIA, RAIO).setCollisionGroups(BATE), this.corpo);
+    this.colisor = fisica.createCollider(R.ColliderDesc.capsule(MEIA, RAIO).setCollisionGroups(CORPO), this.corpo);
     this.kcc = fisica.createCharacterController(0.02);
     this.kcc.enableSnapToGround(0.4);
     this.kcc.setMaxSlopeClimbAngle((50 * Math.PI) / 180);
     this.kcc.setApplyImpulsesToDynamicBodies(true);
+    this.kcc.setCharacterMass(80);
   }
 
   /**
@@ -61,7 +68,32 @@ export class Jogador {
    * - acelera e freia com valores fixos (m/s²), o que dá peso sem atrasar o controle;
    * - no ar, controle reduzido; pulo com gravidade mais forte que a real, para não flutuar.
    */
+  /** segundos que ainda falta para levantar depois de derrubado por um carro (0 = de pé) */
+  caido = 0;
+  private quedaVx = 0;
+  private quedaVz = 0;
+  private empX = 0;
+  private empZ = 0;
+
+  /** um carro acertou o jogador: voa um pouco na direção do carro, cai e levanta */
+  derrubar(vx: number, vz: number) {
+    if (this.caido > 0 || this.carro) return false;
+    this.caido = 2.8;
+    this.quedaVx = vx; this.quedaVz = vz;
+    this.vy = 2.6 + Math.min(3, Math.hypot(vx, vz) * 0.25); this.noChao = false;
+    this.rumo = Math.atan2(-vx, -vz); // de frente para o carro, cai de costas
+    this.velChao = 0;
+    return true;
+  }
+
+  /** animação imposta por uma cena (abrir porta, puxar o motorista); null = a do movimento */
+  animForcada: string | null = null;
+
+  /** um carro devagar encostou: o jogador é empurrado para fora (pelo controle, sem atravessar parede) */
+  empurrar(dx: number, dz: number) { this.empX += dx; this.empZ += dz; }
+
   andar(dt: number, e: EstadoEntrada, frente: [number, number]) {
+    if (this.caido > 0) { this.caido -= dt; e = { ...e, mx: 0, my: 0, pular: false, correr: false }; }
     const [fx, fz] = frente;
     const rx = -fz, rz = fx; // direita da câmera
     let dx = fx * e.my + rx * e.mx, dz = fz * e.my + rz * e.mx;
@@ -83,6 +115,12 @@ export class Jogador {
     const vel = this.velChao * (0.35 + 0.65 * alinhado);
     this.vx = Math.sin(this.rumo) * vel;
     this.vz = Math.cos(this.rumo) * vel;
+    if (this.caido > 0) {
+      // derrubado: desliza com o empurrão do carro, freando no chão
+      const atrito = this.noChao ? Math.exp(-dt * 4) : 1;
+      this.quedaVx *= atrito; this.quedaVz *= atrito;
+      this.vx = this.quedaVx; this.vz = this.quedaVz; this.velChao = 0;
+    }
     if (this.noChao && e.pular) { this.vy = 4.9; this.noChao = false; }
     // O controlador do Rapier cuida das paredes e degraus. A altura do pé vem de um raio
     // para baixo: parado no chão, o controlador sozinho deixava a cápsula afundar devagar.
@@ -90,7 +128,8 @@ export class Jogador {
     // no chão, um empurrão mínimo para baixo: o controlador precisa dele para subir degraus
     let dy = -0.02;
     if (!this.noChao) { this.vy -= 18 * dt; dy = this.vy * dt; }
-    this.kcc.computeColliderMovement(this.colisor, { x: this.vx * dt, y: dy, z: this.vz * dt }, QUERY_SEM_SENSORES, BATE);
+    this.kcc.computeColliderMovement(this.colisor, { x: this.vx * dt + this.empX, y: dy, z: this.vz * dt + this.empZ }, QUERY_SEM_SENSORES, BATE);
+    this.empX = this.empZ = 0;
     const mv = this.kcc.computedMovement();
     // em quem esbarrou neste passo (o jogo decide a reação: desviar, tropeçar ou cair)
     this.esbarroes.length = 0;
@@ -124,7 +163,7 @@ export class Jogador {
     if (real < vel * 0.5) this.velChao = Math.max(real, this.velChao * 0.5);
     this.x = nx; this.y = ny - MEIA - RAIO - FOLGA; this.z = nz;
     const h = this.humano;
-    const anim = this.noAr > 0.15 ? 'pular' : real > 2.6 ? 'correr' : real > 0.2 ? 'andar' : 'parado';
+    const anim = this.animForcada ?? (this.caido > 1.3 ? 'caido' : this.caido > 0 ? 'levantar' : this.noAr > 0.15 ? 'pular' : real > 2.6 ? 'correr' : real > 0.2 ? 'andar' : 'parado');
     h.andarA(real);
     h.tocar(anim, anim === 'pular' ? 0.15 : 0.22);
     h.andarA(real);

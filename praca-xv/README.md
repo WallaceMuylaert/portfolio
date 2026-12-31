@@ -48,6 +48,9 @@ main.ts ── laço: física a 60 Hz fixo · simulação a 30 Hz · desenho na 
 | Vida de perto | `humanos/vida.ts`: piscam, respiram (mais forte depois de correr), viram a cabeça para quem fala com elas, para o jogador e para o que as assustou, dão olhadas em volta, acenam a cabeça falando; humor muda postura e sobrancelhas. O jogador também |
 | Semáforos | `veiculos/semaforos.ts`: dois grupos por cruzamento, amarelo e todo vermelho; carros param na retenção, pedestres atravessam com o verde da sua direção |
 | Interpolação | `motor/interpolacao.ts`: física em passos fixos, desenho entre os passos (câmera, jogador, carros e pessoas sem tranco) |
+| Carro sólido | `veiculos/contatoPessoa.ts`: carro do trânsito parado bloqueia, devagar empurra, acima de 3 m/s derruba o jogador |
+| Roubo de carro | `jogador/roubo.ts`: vai até a porta do motorista, abre, puxa o motorista (cai, levanta, foge ou reclama) e entra; conta como crime |
+| Dano no carro | `visualCarro.amassar` afunda a lataria do lado da pancada; `veiculos/fumaca.ts` solta fumaça clara, escura e fogo pelo dano; motor para no fim |
 | Direção | Volante que endurece com a velocidade, controle de estabilidade e pressão aerodinâmica (`veiculos/fisicaCarro.ts`) | Estável em alta, derrapa de propósito no freio de mão; a carroceria inclina nas curvas e afunda na freada |
 | Visual | Tons de cinema (ACES), céu em degradê feito na placa de vídeo (TSL) e luz ambiente de uma foto 360° (HDRI) | Cores naturais e reflexos de cidade com um arquivo de 180 KB |
 | Multidão | LOD: pool de humanos animados perto, poses "assadas" com instâncias longe | Perto, animação completa; longe, centenas de pessoas em 9 chamadas de desenho |

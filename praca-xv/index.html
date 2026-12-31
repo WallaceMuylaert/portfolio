@@ -33,6 +33,9 @@
     #aviso { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); padding: 8px 14px; font-size: 14px; display: none; z-index: 5; white-space: nowrap; }
     #velocimetro { position: fixed; right: 14px; bottom: 14px; padding: 8px 14px; font-size: 13px; text-align: right; display: none; z-index: 5; }
     #velocimetro b { font-size: 28px; display: block; line-height: 1; }
+    #velocimetro .vida { margin-top: 6px; height: 5px; width: 74px; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; margin-left: auto; }
+    #vida-carro { display: block; height: 100%; width: 100%; background: #5fd17a; transition: width .3s; }
+    #motor { display: none; color: #ff8a7a; font-size: 11px; font-weight: 700; margin-top: 4px; }
     #cartao { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); width: min(420px, 92vw); padding: 14px 16px; z-index: 6; display: none; }
     #cartao h3 { margin: 0 0 6px; font-size: 17px; color: var(--destaque); }
     #cartao p { margin: 0; font-size: 14px; line-height: 1.5; }
@@ -93,7 +96,7 @@
     </div>
   </div>
   <div id="aviso" class="painel"></div>
-  <div id="velocimetro" class="painel"><b>0</b>km/h</div>
+  <div id="velocimetro" class="painel"><b>0</b>km/h<div class="vida"><i id="vida-carro"></i></div><div id="motor">Motor parou</div></div>
   <div id="cartao" class="painel"><h3></h3><p></p><small></small></div>
   <div id="falas"></div>
   <div id="joy"><div id="joy-pino"></div></div>

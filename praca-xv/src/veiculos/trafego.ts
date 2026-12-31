@@ -25,6 +25,8 @@ export interface Carro {
   ia: Motorista | null;
   estacionado: boolean;
   freando: boolean;
+  /** alguém está tirando o motorista à força: o carro fica parado, freado */
+  roubando?: boolean;
 }
 
 interface Motorista {
@@ -166,6 +168,7 @@ export class Trafego {
         }
         continue;
       }
+      if (c.roubando) { c.fisica.controlar(0, 0, 1, true, dt); c.freando = true; continue; }
       if (this.dirigir(c, c.ia, dt, pedestreNoCaminho, jogador, carroDoJogador) === 'sair') this.remover(c);
     }
   }

@@ -89,7 +89,8 @@ export class FisicaCarro {
         .setMassProperties(modelo.massa, { x: 0, y: -my * 0.6, z: 0 }, { x: modelo.massa * 0.55, y: modelo.massa * 1.1, z: modelo.massa * 0.3 }, { x: 0, y: 0, z: 0, w: 1 })
         .setFriction(0.4)
         .setRestitution(0.15)
-        .setCollisionGroups(grupos(GRUPO.CARRO, GRUPO.CHAO | GRUPO.PREDIO | GRUPO.CARRO))
+        // PESSOA: o controle de personagem do jogador enxerga o carro (e não atravessa)
+        .setCollisionGroups(grupos(GRUPO.CARRO, GRUPO.CHAO | GRUPO.PREDIO | GRUPO.CARRO | GRUPO.PESSOA))
         .setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS)
         .setContactForceEventThreshold(modelo.massa * 25),
       this.corpo,

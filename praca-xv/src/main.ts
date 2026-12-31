@@ -32,6 +32,9 @@ import { VisualPombos } from './mundo/visualPombos.ts';
 import { Clima } from './mundo/clima.ts';
 import { Interpolador, type Pose } from './motor/interpolacao.ts';
 import { Semaforos } from './veiculos/semaforos.ts';
+import { contatoComCarro } from './veiculos/contatoPessoa.ts';
+import { RouboCarro, portaDoMotorista } from './jogador/roubo.ts';
+import { Fumaca } from './veiculos/fumaca.ts';
 import { VisualSemaforos } from './veiculos/visualSemaforos.ts';
 import { VisualChuva } from './mundo/visualChuva.ts';
 import { Ambulantes } from './npc/ambulantes.ts';
@@ -273,6 +276,9 @@ async function iniciar() {
   const semaforos = new Semaforos(mundo.rede);
   trafego.semaforos = semaforos;
   const visualSemaforos = new VisualSemaforos(semaforos, () => 0);
+  // fumaça e fogo dos carros batidos
+  const fumaca = new Fumaca(MOVEL ? 180 : 320);
+  cena.add(fumaca.fumaca, fumaca.fogo);
   cena.add(visualSemaforos.postes, visualSemaforos.caixas, visualSemaforos.lampadas);
 
   // ponto de partida: no meio da praça (ou do mapa)
@@ -558,6 +564,11 @@ async function iniciar() {
         if (!bat) continue;
         c.fisica.dano = Math.min(1, c.fisica.dano + bat.forca * 0.18);
         c.visual.danificar(c.fisica.dano);
+        // amassa do lado de onde veio a pancada (o contrário de para onde o carro foi jogado)
+        {
+          const rumo = c.fisica.rumo(), ix = -bat.dvx, iz = -bat.dvz;
+          c.visual.amassar(ix * Math.cos(rumo) - iz * Math.sin(rumo), ix * Math.sin(rumo) + iz * Math.cos(rumo), bat.forca);
+        }
         const p = c.fisica.corpo.translation();
         // batida leve assusta só quem está perto; forte, a praça toda
         eventos.emitir('batida', p.x, p.z, bat.forca, 12 + 33 * bat.forca, -1);
@@ -571,6 +582,21 @@ async function iniciar() {
         }
       }
     });
+    // o jogador a pé contra os carros: devagar o carro empurra, rápido derruba
+    if (!jogador.carro && !jogador.interacao) {
+      for (const c of trafego.carros) {
+        const p = c.fisica.corpo.translation();
+        if (Math.abs(p.x - jogador.x) > 9 || Math.abs(p.z - jogador.z) > 9) continue;
+        const v = c.fisica.corpo.linvel(), [mx, , mz] = c.fisica.modelo.meio;
+        const k = contatoComCarro(jogador.x, jogador.z, 0.3, { x: p.x, z: p.z, rumo: c.fisica.rumo(), mx, mz, vx: v.x, vz: v.z });
+        if (k.tipo === 'empurra') jogador.empurrar(k.dx, k.dz);
+        else if (k.tipo === 'derruba' && jogador.derrubar(k.vx, k.vz)) {
+          eventos.emitir('atropelamento', jogador.x, jogador.z, 0.8, 25, -1);
+          mostrarAviso(['Ai! Olha o carro!', 'Opa, essa doeu!', 'Cuidado com o trânsito!'][Math.floor(Math.random() * 3)], 2);
+          audio.batida(0.5);
+        }
+      }
+    }
     // atropelamentos: cada carro rápido olha quem está no seu retângulo
     for (const c of trafego.carros) {
       const v = c.fisica.corpo.linvel();
@@ -618,6 +644,8 @@ async function iniciar() {
   const pertoDeVeiculo = () => trafego.carros.some((c) => !c.ia && distanciaAoVeiculo(c) < 1.8);
   const mostrarAviso = (texto: string, segundos: number) => { avisoFixo = texto; avisoFixoAte = performance.now() + segundos * 1000; };
   /** distância do jogador até a lateral do veículo (não até o centro: o ônibus tem 11 m) */
+  // roubo de carro em andamento (a sequência da porta)
+  let roubo: { r: RouboCarro; c: Carro } | null = null;
   const distanciaAoVeiculo = (c: Carro) => {
     const p = c.fisica.corpo.translation(), a = c.fisica.rumo(), [mx, , mz] = c.fisica.modelo.meio;
     const rx = jogador.x - p.x, rz = jogador.z - p.z;
@@ -678,13 +706,8 @@ async function iniciar() {
         if (perto) {
           const c = perto.c, p = c.fisica.corpo.translation();
           if (c.ia) {
-            // tomar o carro de quem dirige é roubo: o motorista sai correndo e grita
-            c.ia = null; c.estacionado = true;
-            const m = populacao.nascer(p.x + Math.cos(c.fisica.rumo()) * 1.6, p.z - Math.sin(c.fisica.rumo()) * 1.6);
-            populacao.atropelar(m, Math.cos(c.fisica.rumo()) * 2, -Math.sin(c.fisica.rumo()) * 2);
-            eventos.emitir('grito', p.x, p.z, 1, 30, m);
-            jogador.entrar(c);
-            justica.crime('roubo_veiculo', p.x, p.z, m);
+            // tomar o carro de quem dirige é roubo: vai até a porta, abre, puxa o motorista e entra
+            if (!roubo) { c.roubando = true; roubo = { r: new RouboCarro(), c }; }
           } else {
             jogador.entrar(c);
             if (c === viatura) justica.crime('furto_veiculo', p.x, p.z);
@@ -707,6 +730,30 @@ async function iniciar() {
         const terminou = jogador.passoInteracao(PASSO, e, sairDaInteracao);
         if (terminou !== null) { interacoes.liberar(JOGADOR); justica.usou(terminou); }
         sairDaInteracao = false;
+      } else if (roubo) {
+        // roubo em andamento: o jogo leva o jogador até a porta e faz a cena
+        const { r, c } = roubo;
+        const p = c.fisica.corpo.translation(), [mx, , mz] = c.fisica.modelo.meio;
+        const porta = portaDoMotorista({ x: p.x, z: p.z, rumo: c.fisica.rumo(), mx, mz });
+        const dx = porta.x - jogador.x, dz = porta.z - jogador.z, d = Math.hypot(dx, dz);
+        jogador.animForcada = r.fase === 'ir' ? null : 'ajudar';
+        if (r.fase === 'ir' && d > 0.3) jogador.andar(PASSO, { ...e, mx: 0, my: Math.min(1, d * 1.5), correr: false, pular: false }, [dx / d, dz / d]);
+        else { jogador.rumo = porta.olhar; jogador.andar(PASSO, { ...e, mx: 0, my: 0, pular: false }, camera.frente()); jogador.rumo = porta.olhar; }
+        const ev = r.passo(PASSO, d < 0.35);
+        c.visual.abrirPorta(r.porta);
+        if (ev === 'abriu') audio.batida(0.15);
+        if (ev === 'puxou') {
+          // o motorista sai puxado e cai do lado de fora; depois levanta e foge ou reclama
+          const m = populacao.nascer(porta.dentroX, porta.dentroZ);
+          const ox = Math.cos(c.fisica.rumo()), oz = -Math.sin(c.fisica.rumo());
+          populacao.atropelar(m, ox * 3.2, oz * 3.2);
+          populacao.falar(m, ['Ei! Meu carro!', 'Socorro! Ladrão!', 'Larga meu carro!'][Math.floor(Math.random() * 3)]);
+          eventos.emitir('grito', p.x, p.z, 1, 30, m);
+          justica.crime('roubo_veiculo', p.x, p.z, m);
+        }
+        if (ev === 'entrou') { c.roubando = false; jogador.animForcada = null; jogador.entrar(c); c.visual.abrirPorta(0); roubo = null; }
+        // o carro foi embora ou o jogador caiu: desiste
+        else if (d > 6 || jogador.caido > 0) { c.roubando = false; jogador.animForcada = null; c.visual.abrirPorta(0); roubo = null; }
       } else {
         jogador.andar(PASSO, e, camera.frente());
         // esbarrou em alguém: andando a pessoa abre caminho, correndo tropeça, em disparada cai
@@ -741,7 +788,7 @@ async function iniciar() {
       jogador.humano.atualizar(dtReal);
       // vida no jogador: pisca, respira (forte depois de correr) e olha para quem está perto;
       // parado, olha para onde a câmera aponta
-      if (jogador.humano.partesVivas) {
+      if (jogador.humano.partesVivas && jogador.caido <= 0) {
         let alvo: Vector3 | null = null, dm = 4.5;
         populacao.hash.vizinhos(jx, jz, 4.5, (e) => { const d = Math.hypot(Posicao.x[e] - jx, Posicao.z[e] - jz); if (d < dm) { dm = d; alvo = olharJogador.set(Posicao.x[e], jy + 1.55, Posicao.z[e]); } });
         if (!alvo && jogador.velocidadeAPe < 0.3) { const [fx, fz] = camera.frente(); alvo = olharJogador.set(jx + fx * 10, jy + 1.5, jz + fz * 10); }
@@ -813,6 +860,17 @@ async function iniciar() {
     if (!justica.pausado) for (const b of bandos) b.passo(Math.min(dtReal, 0.05), perigosPombos);
     visualPombos.atualizar(dtReal, bandos);
     visualSemaforos.atualizar(semaforos);
+    // carros machucados soltam fumaça do capô (perto da câmera)
+    if (!justica.pausado) {
+      for (const c of trafego.carros) {
+        if (c.fisica.dano < 0.45 || c.fisica.modelo.duasRodas && c.fisica.modelo.estilo === 'bike') continue;
+        const t = c.visual.raiz.position;
+        if (Math.abs(t.x - camera.camera.position.x) > 90 || Math.abs(t.z - camera.camera.position.z) > 90) continue;
+        const rumo = c.fisica.rumo(), [, my, mz] = c.fisica.modelo.meio;
+        fumaca.emitir(c.id, c.fisica.dano, t.x + Math.sin(rumo) * mz * 0.7, t.y + my * 0.6, t.z + Math.cos(rumo) * mz * 0.7, dtReal);
+      }
+      fumaca.passo(Math.min(dtReal, 0.05));
+    }
     visualChuva.atualizar(justica.pausado ? 0 : dtReal, clima.chuva, camera.camera.position.x, camera.camera.position.y, camera.camera.position.z, jogador.y);
     blocos?.materiais.molhar(clima.chuva);
     audio.chuva(clima.chuva);
@@ -883,7 +941,14 @@ async function iniciar() {
     ($('relogio').firstElementChild as HTMLElement).textContent = `${DIAS[relogio.dia].slice(0, 3)} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
     const velo = $('velocimetro');
     velo.style.display = jogador.carro ? 'block' : 'none';
-    if (jogador.carro) (velo.firstElementChild as HTMLElement).textContent = String(Math.round(Math.abs(vCarro) * 3.6));
+    if (jogador.carro) {
+      (velo.firstElementChild as HTMLElement).textContent = String(Math.round(Math.abs(vCarro) * 3.6));
+      // saúde do veículo: verde, amarela, vermelha; motor morto avisa
+      const saude = 1 - jogador.carro.fisica.dano, barra = $('vida-carro');
+      barra.style.width = `${Math.max(0, saude) * 100}%`;
+      barra.style.background = saude > 0.55 ? '#5fd17a' : saude > 0.25 ? '#ffc94a' : '#ff5a4a';
+      $('motor').style.display = jogador.carro.fisica.dano > 0.95 ? 'block' : 'none';
+    }
     audio.motorCarro(!!jogador.carro, vCarro, e.my > 0.1);
     // aviso de ação
     let novoAviso = '';

@@ -4,7 +4,8 @@
 // Aqui a batida é a mudança brusca de velocidade num passo, que só um impacto produz.
 import type { Carro } from './trafego.ts';
 
-export interface Batida { carro: Carro; forca: number }
+/** `dvx, dvz`: para onde o carro foi jogado (a pancada veio do lado oposto) */
+export interface Batida { carro: Carro; forca: number; dvx: number; dvz: number }
 
 /** variação de velocidade (m/s) num passo a partir da qual conta como batida; frear forte dá ~0,15 */
 export const DV_BATIDA = 1.2;
@@ -28,6 +29,6 @@ export class DetectorBatidas {
     if (dv < DV_BATIDA || Math.hypot(a[0], a[2]) < V_MIN_BATIDA) return null;
     // marca para não contar duas vezes o mesmo impacto no mesmo passo
     this.antes.set(carro, [v.x, v.y, v.z]);
-    return { carro, forca: Math.min(1, dv / 10) };
+    return { carro, forca: Math.min(1, dv / 10), dvx: v.x - a[0], dvz: v.z - a[2] };
   }
 }
