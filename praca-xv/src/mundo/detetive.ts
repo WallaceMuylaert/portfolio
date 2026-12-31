@@ -17,6 +17,7 @@ export interface MapaDetetive {
   pracaGranito?: { cel: number; x0: number; z0: number; linhas: [number, [number, number][]][] };
   creditos?: string;
   tile: number;
+  linhasVlt?: { ref: string; nome: string; de: string; para: string; pts: Ponto[]; paradas: { nome: string; x: number; z: number; s: number }[] }[];
 }
 
 const CARRO: Record<string, number> = { trunk: 16, primary: 14, secondary: 12, tertiary: 11, unclassified: 10, residential: 9, living_street: 6, service: 6 };
@@ -115,6 +116,21 @@ export function detetiveParaMapa(d: MapaDetetive, recorte: Recorte, blocosExiste
 
   const blocos = blocosNoRecorte(blocosExistentes, d.tile, recorte);
 
+  // bonde: as linhas que saem do ponto final da área (o trecho dentro do recorte, sem repetir trilho)
+  const linhasVlt: NonNullable<Mapa['vlt']>['linhas'] = [];
+  const paradasVlt = new Map<string, { nome: string; x: number; z: number }>();
+  for (const l of d.linhasVlt ?? []) {
+    const pedacos = recortarLinha(l.pts, recorte.limites);
+    if (!pedacos.length) continue;
+    const pts = pedacos.reduce((a, b) => (b.length > a.length ? b : a));
+    for (const p of l.paradas) if (dentro(p.x, p.z)) paradasVlt.set(p.nome, { nome: p.nome, x: p.x, z: p.z });
+    // mesmo trilho de outra linha (ida e volta, ou duas linhas no mesmo leito): junta os destinos
+    const igual = linhasVlt.find((o) => o.pts.length && Math.hypot(o.pts[0][0] - pts[pts.length - 1][0], o.pts[0][1] - pts[pts.length - 1][1]) < 15 || Math.hypot(o.pts[0][0] - pts[0][0], o.pts[0][1] - pts[0][1]) < 15);
+    const fim = [l.de, l.para].find((n) => !l.paradas.some((p) => p.nome === n && dentro(p.x, p.z))) ?? l.para;
+    if (igual) { if (!igual.destinos.includes(fim)) igual.destinos.push(fim); continue; }
+    linhasVlt.push({ destinos: [fim], pts });
+  }
+
   return {
     fonte: 'osm',
     atribuicao: d.creditos ?? '© colaboradores do OpenStreetMap (ODbL)',
@@ -125,6 +141,7 @@ export function detetiveParaMapa(d: MapaDetetive, recorte: Recorte, blocosExiste
     areas,
     lugares,
     terra: [d.terra],
+    ...(linhasVlt.length ? { vlt: { linhas: linhasVlt, paradas: [...paradasVlt.values()] } } : {}),
     semaforos: d.semaforos.filter((p) => dentro(p.x, p.z)),
     faixasPedestre: d.faixas.filter((p) => dentro(p.x, p.z)).map((f) => ({ x: f.x, z: f.z, rumo: f.rumo, largura: f.larg })),
     celula: 2,

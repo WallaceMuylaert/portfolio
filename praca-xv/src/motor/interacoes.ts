@@ -64,6 +64,19 @@ export const TIPOS: Partial<Record<TipoLugar, TipoInteracao>> = {
     falas: ['Alô, mãe? Tô na Praça XV, já já chego.', 'Oi! Me espera na estação das barcas?', 'Alô? Caiu... de novo.'],
     vagas: emVolta(0.45),
   },
+  parada: {
+    verbo: 'Ver o horário do bonde', raio: 2.4, anim: 'parado', duracao: 4, capacidade: 6,
+    // a frente do ponto; o cartão com o próximo bonde vem da agenda (o jogo preenche)
+    vagas: (l) => [0, 1, 2, 3, 4, 5].map((i) => ({ x: l.x + (i - 2.5) * 0.8, z: l.z, rumo: 0 })),
+  },
+  barraca: {
+    verbo: 'Ver as antiguidades', raio: 2, anim: 'olhar', duracao: 5, pessoas: true, capacidade: 2,
+    falas: ['“Esse rádio ainda funciona, pode testar!”', '“Cartão-postal antigo da praça, olha que bonito.”', '“Disco de vinil, três por dez.”', '“Essa máquina de escrever é do tempo do meu avô.”'],
+    vagas: (l) => [-0.7, 0.7].map((o) => {
+      const r = l.rumo ?? 0, x = l.x + Math.sin(r) * 1.9 + Math.cos(r) * o, z = l.z + Math.cos(r) * 1.9 - Math.sin(r) * o;
+      return { x, z, rumo: r + Math.PI };
+    }),
+  },
   banca: {
     verbo: 'Ler as manchetes', raio: 1.8, anim: 'olhar', duracao: 5, pessoas: true,
     falas: ['“Feira de antiguidades volta no sábado.”', '“Praça XV recebe mutirão de limpeza.”', '“Consulta pública vai ouvir quem usa a praça.”'],

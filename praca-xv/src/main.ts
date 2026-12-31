@@ -4,7 +4,7 @@
 // O laço do jogo usa passo fixo para a física e a simulação (60 por segundo, sempre igual,
 // independente da tela) e desenha na taxa que o aparelho conseguir.
 import {
-  ACESFilmicToneMapping, BackSide, Color, DirectionalLight, EquirectangularReflectionMapping, Fog, HemisphereLight, Mesh, MeshBasicNodeMaterial,
+  ACESFilmicToneMapping, BackSide, Color, DirectionalLight, EquirectangularReflectionMapping, Fog, Group, HemisphereLight, Mesh, MeshBasicNodeMaterial,
   MeshStandardNodeMaterial, PCFSoftShadowMap, Scene, SphereGeometry, Vector3, WebGPURenderer, type Texture,
 } from 'three/webgpu';
 import { attribute, float, mix, positionLocal, smoothstep, texture, uniform } from 'three/tsl';
@@ -19,9 +19,12 @@ import { ESBOCO } from './mundo/esboco.ts';
 import type { Mapa } from './mundo/tipos.ts';
 import { Blocos } from './mundo/blocos.ts';
 import { CorposFisicos, type PessoaFisica } from './npc/corposFisicos.ts';
-import { Interacoes, JOGADOR } from './motor/interacoes.ts';
+import { Interacoes, JOGADOR, TIPOS } from './motor/interacoes.ts';
 import { DetectorBatidas } from './veiculos/batidas.ts';
 import { objetosDaArte } from './mundo/objetosDaArte.ts';
+import { Agenda, Relogio, DIAS } from './motor/agenda.ts';
+import { Vlt, linhaComPontoFinal } from './veiculos/vlt.ts';
+import { desenharBarraca } from './mundo/feira.ts';
 import { Medidor, Governador, DEGRAUS, memoriaJsMB } from './motor/desempenho.ts';
 import { malhaDeColisao } from './mundo/colisao.ts';
 import type { Collider } from '@dimforge/rapier3d-compat';
@@ -154,6 +157,58 @@ async function iniciar() {
   const populacao = new Populacao(mundo.grade, mundo.destinos, eventos, MOVEL ? 90 : 170);
   const batidas = new DetectorBatidas();
   populacao.interacoes = interacoes;
+  populacao.pelaAgenda = true;
+  interacoes.adicionar(mundo.destinos.filter((d) => d.tipo === 'parada'));
+
+  // ---------- agenda viva: barca, bonde, feira de sábado e hora do rush ----------
+  const agenda = new Agenda();
+  const linhaVlt = linhaComPontoFinal(mapa.vlt);
+  const vlt = linhaVlt ? new Vlt(R, fisica, linhaVlt.pts, linhaVlt.destinos) : null;
+  const pontoVlt = mundo.destinos.find((d) => d.tipo === 'parada' && Math.hypot(d.x - (linhaVlt?.ponto.x ?? 1e9), d.z - (linhaVlt?.ponto.z ?? 1e9)) < 15);
+  if (vlt) cena.add(vlt.raiz);
+  TIPOS.parada!.cartao = (l) => {
+    const min = agenda.proximo('vlt', relogio.tempo);
+    const onde = linhaVlt && pontoVlt?.id === l.id ? `Daqui o bonde vai até ${linhaVlt.destinos.slice(0, -1).join(', ')}${linhaVlt.destinos.length > 1 ? ' e ' : ''}${linhaVlt.destinos[linhaVlt.destinos.length - 1]}. ` : '';
+    return { titulo: `Ponto ${l.nome ?? 'do bonde'}`, texto: `${onde}${vlt?.estado === 'parado' ? 'O bonde está no ponto agora.' : Number.isFinite(min) ? `O próximo sai da borda em ${Math.round(min)} min.` : 'Hoje não tem mais bonde.'}` };
+  };
+  // feira: barracas montadas uma vez, aparecem e somem com a agenda
+  const feira = new Group();
+  mundo.barracas.forEach((b, i) => feira.add(desenharBarraca(b, i)));
+  feira.visible = false;
+  cena.add(feira);
+  const corpoFeira = fisica.createRigidBody(R.RigidBodyDesc.fixed());
+  let colisoresFeira: Collider[] = [];
+  const montarFeira = (montar: boolean) => {
+    feira.visible = montar;
+    populacao.feiraAtiva = montar;
+    for (const c of colisoresFeira) fisica.removeCollider(c, false);
+    colisoresFeira = [];
+    if (montar) {
+      interacoes.adicionar(mundo.barracas);
+      for (const b of mundo.barracas) {
+        const r = b.rumo ?? 0;
+        colisoresFeira.push(fisica.createCollider(R.ColliderDesc.cuboid(1.15, 1.2, 0.6).setTranslation(b.x + Math.sin(r) * 0.15, 1.2, b.z + Math.cos(r) * 0.15)
+          .setRotation({ x: 0, y: Math.sin(r / 2), z: 0, w: Math.cos(r / 2) }).setCollisionGroups(grupos(GRUPO.PREDIO, 0xffff)), corpoFeira));
+      }
+    } else interacoes.removerPrefixo('feira:');
+  };
+  const pertoDe = (x: number, z: number, d: number) => Math.hypot(x - jogador.x, z - jogador.z) < d;
+  agenda.aoComecar = (c, t) => {
+    if (c.id === 'barca') {
+      populacao.desembarcarBarca();
+      const b = mapa.lugares.find((l) => l.tipo === 'barca');
+      if (b && pertoDe(b.x, b.z, 120)) mostrarAviso(c.aviso!(t), 3);
+    } else if (c.id === 'vlt') {
+      if (vlt?.partir()) populacao.chamarParaParada(2 + Math.floor(Math.random() * 5), pontoVlt?.id);
+    } else if (c.id === 'feira') {
+      montarFeira(true); populacao.fatorAgenda = 1.25;
+      mostrarAviso(c.aviso!(t), 4);
+    } else if (c.id.startsWith('pico')) populacao.fatorAgenda = 1.2;
+  };
+  agenda.aoTerminar = (c) => {
+    if (c.id === 'feira') { montarFeira(false); populacao.fatorAgenda = 1; }
+    else if (c.id.startsWith('pico')) populacao.fatorAgenda = 1;
+  };
   const multidao = new Multidao(fabrica, MOVEL ? 12 : 28, 400, MOVEL ? 30 : 46);
   cena.add(multidao.grupo);
   multidao.fisica = { R, mundo: fisica };
@@ -237,6 +292,10 @@ async function iniciar() {
   }
   const hora0 = params.has('hora') ? +params.get('hora')! : 10;
   let hora = hora0;
+  // dia da semana do jogo: o de hoje, ou ?dia=sabado (ou 0 a 6) para testar a feira
+  const pedido = (params.get('dia') ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const diaPedido = /^\d$/.test(pedido) ? +pedido : DIAS.findIndex((d) => d.normalize('NFD').replace(/[\u0300-\u036f]/g, '').startsWith(pedido || '#'));
+  const relogio = new Relogio(diaPedido >= 0 ? diaPedido : new Date().getDay(), hora0);
   const ctx: Contexto = { hora, jogador: { x: jx, z: jz, vx: 0, vz: 0, aPe: true }, carros: [] };
   populacao.povoar(MOVEL ? 55 : 110, ctx);
   etapa('Pronto!', 1);
@@ -452,7 +511,19 @@ async function iniciar() {
     if (tempoSim >= 1 / 30) {
       const dt = Math.min(0.1, tempoSim);
       tempoSim = 0;
-      hora = (hora + dt / 60) % 24; // 1 minuto do jogo por segundo
+      relogio.andar(dt); hora = relogio.hora; // 1 minuto do jogo por segundo
+      agenda.passo(relogio.tempo);
+      // bonde: anda no trilho e para para quem estiver no caminho (menos quem espera no ponto)
+      if (vlt) {
+        const ev = vlt.passo(dt, (x, z, r) => {
+          let achou = !jogador.carro && Math.hypot(jogador.x - x, jogador.z - z) < r;
+          if (!achou) populacao.hash.vizinhos(x, z, r, (eid) => { if (!achou && !populacao.esperandoBonde(eid)) achou = true; });
+          if (!achou) achou = trafego.carros.some((c) => { const p = c.fisica.corpo.translation(); return Math.hypot(p.x - x, p.z - z) < r + 1.5; });
+          return achou;
+        });
+        if (ev === 'chegou' && pontoVlt) populacao.embarcarEDesembarcar(pontoVlt.x, pontoVlt.z, 12, 3 + Math.floor(Math.random() * 6));
+        if (vlt.sino) { const p = vlt.posicao(); eventos.emitir('buzina', p.x, p.z, 0.15, 15, -1); if (Math.hypot(p.x - jogador.x, p.z - jogador.z) < 40) audio.buzina(0.25); }
+      }
       carrosVistos.length = 0;
       for (const c of trafego.carros) {
         const p = c.fisica.corpo.translation(), v = c.fisica.corpo.linvel();
@@ -529,7 +600,7 @@ async function iniciar() {
 
     // interface
     const hh = Math.floor(hora), mm = Math.floor((hora % 1) * 60);
-    ($('relogio').firstElementChild as HTMLElement).textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    ($('relogio').firstElementChild as HTMLElement).textContent = `${DIAS[relogio.dia].slice(0, 3)} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
     const velo = $('velocimetro');
     velo.style.display = jogador.carro ? 'block' : 'none';
     if (jogador.carro) (velo.firstElementChild as HTMLElement).textContent = String(Math.round(Math.abs(vCarro) * 3.6));

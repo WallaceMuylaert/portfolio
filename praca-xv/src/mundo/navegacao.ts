@@ -13,6 +13,8 @@ export interface Navegacao {
   grade: Grade;
   destinos: Lugar[];
   faixasPedestre: { x: number; z: number; dx: number; dz: number; largura: number }[];
+  /** barracas da feira de sábado (centro e para onde a frente aponta) */
+  barracas: Lugar[];
 }
 
 export function montarNavegacao(mapa: Mapa, rede: Rede): Navegacao {
@@ -61,6 +63,20 @@ export function montarNavegacao(mapa: Mapa, rede: Rede): Navegacao {
         if (l.tipo === 'historico' || l.tipo === 'barca' || l.tipo === 'saida') destinos.push(l);
     }
   }
+  // pontos do bonde: onde as pessoas esperam (na calçada andável mais perto da parada)
+  for (const [i, p] of (mapa.vlt?.paradas ?? []).entries()) {
+    const c = grade.maisProximaAndavel(p.x, p.z, 12);
+    if (c < 0) continue;
+    const [x, z] = grade.centro(c);
+    destinos.push({ id: `parada${i}`, tipo: 'parada', nome: p.nome, x, z });
+  }
+  // feira de sábado: as barracas ficam sempre marcadas no chão da praça (quem passa contorna),
+  // e só aparecem e atendem na hora da feira; o destino de quem vai comprar é a frente da barraca
+  const barracas = pontosDaFeira(mapa, grade);
+  for (const b of barracas) {
+    grade.pintarCirculo(b.x, b.z, 1.2, 0);
+    destinos.push({ id: b.id, tipo: 'barraca', x: b.x + Math.sin(b.rumo!) * 1.9, z: b.z + Math.cos(b.rumo!) * 1.9 });
+  }
   // mirantes na beira da baía: lugar para parar e olhar a água (quem passeia também vai)
   for (const m of mirantesDaOrla(mapa, (x, z) => grade.andavel(x, z))) destinos.push(m);
   // pontos de passeio espalhados pela praça, para quem só está andando à toa
@@ -74,5 +90,30 @@ export function montarNavegacao(mapa: Mapa, rede: Rede): Navegacao {
       if (grade.andavel(x, z) && grade.custo[grade.celula(x, z)] === CUSTO.CALCADA) { destinos.push({ id: `passeio${destinos.length}`, tipo: 'passeio', x, z }); n++; }
     }
   }
-  return { grade, destinos, faixasPedestre };
+  return { grade, destinos, faixasPedestre, barracas };
+}
+
+/**
+ * Onde montar as barracas da feira: duas fileiras de frente uma para a outra no largo entre o
+ * chafariz e o Paço, só em chão de praça andável e sem encostar em banco, árvore ou poste.
+ */
+export function pontosDaFeira(mapa: Mapa, grade: Grade, n = 10): Lugar[] {
+  const paco = mapa.lugares.find((l) => /paço/i.test(l.nome ?? '')), chafariz = mapa.lugares.find((l) => /chafariz/i.test(l.nome ?? ''));
+  if (!paco || !chafariz) return [];
+  const cx = (paco.x + chafariz.x) / 2 + 30, cz = (paco.z + chafariz.z) / 2;
+  const obstaculos = mapa.lugares.filter((l) => l.tipo === 'banco' || l.tipo === 'arvore' || l.tipo === 'poste' || l.tipo === 'comida');
+  const livre = (x: number, z: number) => {
+    for (let dx = -1.6; dx <= 1.6; dx += 0.8) for (let dz = -1.6; dz <= 1.6; dz += 0.8) if (!grade.andavel(x + dx, z + dz)) return false;
+    return !obstaculos.some((o) => Math.hypot(o.x - x, o.z - z) < 3.2);
+  };
+  const saida: Lugar[] = [];
+  // fileiras ao longo de x, a 4 m do corredor do meio, uma virada para a outra
+  for (let passo = 0; passo < 40 && saida.length < n; passo++) {
+    const x = cx + (passo % 2 ? 1 : -1) * Math.ceil(passo / 2) * 4.6;
+    for (const lado of [-1, 1]) {
+      const z = cz + lado * 4;
+      if (saida.length < n && livre(x, z)) saida.push({ id: `feira:${saida.length}`, tipo: 'barraca', nome: 'Barraca da feira', x, z, rumo: lado > 0 ? Math.PI : 0 });
+    }
+  }
+  return saida;
 }

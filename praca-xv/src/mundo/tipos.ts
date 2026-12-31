@@ -40,7 +40,7 @@ export interface Area {
   pontos: Ponto[];
 }
 
-export type TipoLugar = 'historico' | 'banco' | 'comida' | 'barca' | 'saida' | 'arvore' | 'poste' | 'passeio' | 'mirante' | 'orelhao' | 'banca';
+export type TipoLugar = 'historico' | 'banco' | 'comida' | 'barca' | 'saida' | 'arvore' | 'poste' | 'passeio' | 'mirante' | 'orelhao' | 'banca' | 'parada' | 'barraca';
 
 export interface Lugar {
   id: string;
@@ -65,6 +65,11 @@ export interface Mapa {
   predios: Predio[];
   areas: Area[];
   lugares: Lugar[];
+  /**
+   * Linhas de bonde elétrico (VLT) que passam na área: o trilho de quem chega da borda até o ponto
+   * final e as paradas. O jogo usa para o bonde ir e voltar e para as pessoas esperarem no ponto.
+   */
+  vlt?: { linhas: { destinos: string[]; pts: Ponto[] }[]; paradas: { nome: string; x: number; z: number }[] };
   /** contornos da terra firme; o que fica fora é mar. Sem isto, só as áreas 'agua' são mar. */
   terra?: Ponto[][];
   /** semáforos: fase 0 ou 1 (quem abre junto) */

@@ -26,6 +26,7 @@ export interface MundoMontado {
   destinos: Lugar[];
   /** faixas de pedestre: centro e direção da rua, para os carros darem preferência */
   faixasPedestre: { x: number; z: number; dx: number; dz: number; largura: number }[];
+  barracas: Lugar[];
   postes: Mesh[];
   luzPostes: MeshStandardMaterial;
 }
@@ -36,7 +37,7 @@ export function construirMundo(mapa: Mapa, R: Rapier, fisica: World, arte = fals
   const grupo = new Group();
   const [x0, z0, x1, z1] = mapa.limites;
   const rede = montarRede(mapa);
-  const { grade, destinos, faixasPedestre } = montarNavegacao(mapa, rede);
+  const { grade, destinos, faixasPedestre, barracas } = montarNavegacao(mapa, rede);
   const estatico = fisica.createRigidBody(R.RigidBodyDesc.fixed());
   const paredeDesc = (cx: number, cy: number, cz: number, hx: number, hy: number, hz: number, ang: number) =>
     fisica.createCollider(
@@ -243,7 +244,7 @@ export function construirMundo(mapa: Mapa, R: Rapier, fisica: World, arte = fals
     }
   }
 
-  return { grupo, grade, rede, destinos, faixasPedestre, postes: [], luzPostes };
+  return { grupo, grade, rede, destinos, faixasPedestre, barracas, postes: [], luzPostes };
 }
 
 // ---------- geometria ----------

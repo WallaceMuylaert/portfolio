@@ -53,6 +53,10 @@ export class Populacao {
   maximo: number;
   /** quanto da população máxima pode estar viva (o governador de desempenho baixa em aparelho fraco) */
   fatorGente = 1;
+  /** a agenda põe mais gente na feira e na hora do rush */
+  fatorAgenda = 1;
+  /** sábado de feira: quem passeia também vai às barracas */
+  feiraAtiva = false;
   /** callback para balões de fala */
   falar: (eid: number, texto: string) => void = () => {};
   private r = aleatorio(20261231);
@@ -302,6 +306,7 @@ export class Populacao {
       case Acao.Passear:
         // de vez em quando vai olhar a baía no mirante livre mais perto
         d = this.r() < 0.35 ? this.maisPerto('mirante', x, z, (i) => this.bancoLivre(i) && Math.hypot(this.destinos[i].x - x, this.destinos[i].z - z) < 90) : -1;
+        if (d < 0 && this.feiraAtiva && this.r() < 0.45) d = this.sortearDe(['barraca']);
         if (d < 0) d = this.sortearDe(['passeio', 'historico', 'banco']);
         break;
       case Acao.IrAoDestino: d = this.sortearDe(['historico', 'comida', 'passeio']); break;
@@ -420,7 +425,10 @@ export class Populacao {
         const primeiraVez = !Mente.chegou[eid];
         parar = true; Mente.chegou[eid] = 1;
         if (acao === Acao.IrEmbora || acao === Acao.PegarBarca) { this.remover(eid); return; }
-        if (acao === Acao.Sentar) {
+        if (destino.tipo === 'parada') {
+          // esperando o bonde: parado no ponto, às vezes no celular
+          anim = eid % 3 === 0 ? 'telefone' : 'parado'; Mente.timer[eid] = Math.max(Mente.timer[eid], 5);
+        } else if (acao === Acao.Sentar) {
           anim = 'sentado';
           // senta de costas para o encosto: o corpo fica um pouco à frente do centro do banco
           const ang = Math.atan2(-destino.x, -destino.z);
@@ -539,17 +547,11 @@ export class Populacao {
   private controlarPopulacao(dt: number, ctx: Contexto) {
     const h = ctx.hora;
     const curva = h < 5 ? 0.12 : h < 7 ? 0.12 + (h - 5) * 0.4 : h < 19 ? 1 : h < 23 ? 1 - (h - 19) * 0.18 : 0.2;
-    this.alvo = Math.round(this.maximo * curva * this.fatorGente);
-    // de tempos em tempos uma barca chega e desce um grupo de uma vez
-    this.relogioBarca -= dt;
-    const barca = this.porTipo.barca?.[0];
-    if (this.relogioBarca <= 0 && barca !== undefined && this.vivos.length < this.maximo) {
-      this.relogioBarca = 90 + this.r() * 60;
-      const b = this.destinos[barca];
-      for (let i = 0; i < 6 + Math.floor(this.r() * 8) && this.vivos.length < this.maximo; i++) {
-        const e = this.nascer(b.x + (this.r() - 0.5) * 3, b.z + (this.r() - 0.5) * 6, { restante: 60 + this.r() * 200 });
-        Traco.pressa[e] = 0.5 + this.r() * 0.5;
-      }
+    this.alvo = Math.min(this.maximo, Math.round(this.maximo * curva * this.fatorGente * this.fatorAgenda));
+    // sem agenda, de tempos em tempos uma barca chega e desce um grupo de uma vez
+    if (!this.pelaAgenda) {
+      this.relogioBarca -= dt;
+      if (this.relogioBarca <= 0) { this.relogioBarca = 90 + this.r() * 60; this.desembarcarBarca(); }
     }
     if (this.vivos.length < this.alvo && this.r() < dt * 3) {
       const s = this.sortearDe(['saida', 'barca']);
@@ -565,6 +567,61 @@ export class Populacao {
       const eid = this.vivos[Math.floor(this.r() * this.vivos.length)];
       if (Vida.restante[eid] > 0) Vida.restante[eid] = 0;
     }
+  }
+
+  /** a agenda da praça manda na barca, no bonde e na feira (sem ela, a barca chega sozinha de tempos em tempos) */
+  pelaAgenda = false;
+
+  /** a barca encostou: desce um grupo de uma vez, com pressa */
+  desembarcarBarca(n = 6 + Math.floor(this.r() * 8)) {
+    const barca = this.porTipo.barca?.[0];
+    if (barca === undefined) return 0;
+    const b = this.destinos[barca];
+    let k = 0;
+    for (; k < n && this.vivos.length < this.maximo; k++) {
+      const e = this.nascer(b.x + (this.r() - 0.5) * 3, b.z + (this.r() - 0.5) * 6, { restante: 60 + this.r() * 200 });
+      Traco.pressa[e] = 0.5 + this.r() * 0.5;
+    }
+    return k;
+  }
+
+  /** o bonde vem aí: algumas pessoas perto vão para o ponto esperar (e embarcam quando ele parar) */
+  chamarParaParada(n: number, idParada?: string, raio = 140) {
+    const d = (this.porTipo.parada ?? []).find((i) => idParada === undefined || this.destinos[i].id === idParada);
+    if (d === undefined) return 0;
+    const p = this.destinos[d];
+    let k = 0;
+    for (const eid of this.vivos) {
+      if (k >= n) break;
+      const a = Mente.acao[eid];
+      if ((a !== Acao.Passear && a !== Acao.IrAoDestino) || hasComponent(this.mundo, eid, Queda)) continue;
+      if (Math.hypot(Posicao.x[eid] - p.x, Posicao.z[eid] - p.z) > raio || this.r() < 0.5) continue;
+      this.comecar(eid, Acao.IrAoDestino, -1, -1);
+      Mente.destino[eid] = d; Mente.timer[eid] = 400; Vida.barca[eid] = 1;
+      k++;
+    }
+    return k;
+  }
+
+  /** está no ponto esperando o bonde (o bonde não para por causa de quem espera na plataforma) */
+  esperandoBonde(eid: number) { const d = Mente.destino[eid]; return d >= 0 && this.destinos[d].tipo === 'parada'; }
+
+  /** o bonde parou no ponto: quem estava esperando sobe, e desce um grupo */
+  embarcarEDesembarcar(x: number, z: number, raio: number, descem: number) {
+    let subiram = 0;
+    for (const eid of [...this.vivos]) {
+      const d = Mente.destino[eid];
+      if (d < 0 || this.destinos[d].tipo !== 'parada' || Math.hypot(Posicao.x[eid] - x, Posicao.z[eid] - z) > raio) continue;
+      this.remover(eid); subiram++;
+    }
+    let desceram = 0;
+    for (; desceram < descem && this.vivos.length < this.maximo; desceram++) {
+      const c = this.grade.maisProximaAndavel(x + (this.r() - 0.5) * 8, z + (this.r() - 0.5) * 8, 6);
+      if (c < 0) break;
+      const [px, pz] = this.grade.centro(c);
+      this.nascer(px, pz, { restante: 60 + this.r() * 240 });
+    }
+    return { subiram, desceram };
   }
 
   /** espalha gente em volta do jogador quando o jogo começa (calçadas e praça, nunca na rua) */
