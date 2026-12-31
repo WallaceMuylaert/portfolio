@@ -4,6 +4,8 @@
 import type { World, KinematicCharacterController, Collider, RigidBody } from '@dimforge/rapier3d-compat';
 import type { Rapier } from '../motor/fisica.ts';
 import { GRUPO, grupos } from '../motor/fisica.ts';
+/** QueryFilterFlags.EXCLUDE_SENSORS do Rapier (número fixo, para não depender do módulo carregado) */
+const QUERY_SEM_SENSORES = 8;
 import type { Corpo, FabricaCorpos } from '../humanos/corpos.ts';
 import type { Aparencia } from '../humanos/aparencia.ts';
 import type { Carro } from '../veiculos/trafego.ts';
@@ -11,7 +13,9 @@ import type { EstadoEntrada } from '../motor/entrada.ts';
 import { suavizarAngulo } from '../npc/populacao.ts';
 import { difAngulo } from '../veiculos/trafego.ts';
 
-const RAIO = 0.3, MEIA = 0.6, FOLGA = 0.04;
+const RAIO = 0.3, MEIA = 0.6, FOLGA = 0.04, DEGRAU = 0.36;
+/** o jogador bate em chão, prédios e objetos, carros e nas outras pessoas */
+const BATE = grupos(GRUPO.PESSOA, GRUPO.CHAO | GRUPO.PREDIO | GRUPO.CARRO | GRUPO.NPC);
 
 export const APARENCIA_JOGADOR: Aparencia = { forma: 3, escala: 1, pele: 4, cabelo: 0, topo: 2, baixo: 1, sapato: 1, mangaLonga: false, pernaDeFora: false, careca: false, idade: 30 };
 
@@ -28,6 +32,8 @@ export class Jogador {
 
   /** velocidade no chão, na direção para onde o corpo aponta */
   private velChao = 0;
+  /** pessoas em que o jogador esbarrou no último passo, com a velocidade e a direção dele */
+  readonly esbarroes: { colisor: number; vel: number; dx: number; dz: number }[] = [];
   private noAr = 0;
   private mundo: World;
   private raio: InstanceType<Rapier['Ray']>;
@@ -40,9 +46,8 @@ export class Jogador {
     this.humano.tocar('parado', 0);
     this.x = x; this.z = z;
     this.corpo = fisica.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(x, MEIA + RAIO, z));
-    this.colisor = fisica.createCollider(R.ColliderDesc.capsule(MEIA, RAIO).setCollisionGroups(grupos(GRUPO.PESSOA, GRUPO.CHAO | GRUPO.PREDIO | GRUPO.CARRO)), this.corpo);
+    this.colisor = fisica.createCollider(R.ColliderDesc.capsule(MEIA, RAIO).setCollisionGroups(BATE), this.corpo);
     this.kcc = fisica.createCharacterController(0.02);
-    this.kcc.enableAutostep(0.45, 0.2, false);
     this.kcc.enableSnapToGround(0.4);
     this.kcc.setMaxSlopeClimbAngle((50 * Math.PI) / 180);
     this.kcc.setApplyImpulsesToDynamicBodies(true);
@@ -84,12 +89,19 @@ export class Jogador {
     // no chão, um empurrão mínimo para baixo: o controlador precisa dele para subir degraus
     let dy = -0.02;
     if (!this.noChao) { this.vy -= 18 * dt; dy = this.vy * dt; }
-    this.kcc.computeColliderMovement(this.colisor, { x: this.vx * dt, y: dy, z: this.vz * dt });
+    this.kcc.computeColliderMovement(this.colisor, { x: this.vx * dt, y: dy, z: this.vz * dt }, QUERY_SEM_SENSORES, BATE);
     const mv = this.kcc.computedMovement();
+    // em quem esbarrou neste passo (o jogo decide a reação: desviar, tropeçar ou cair)
+    this.esbarroes.length = 0;
+    for (let i = 0; i < this.kcc.numComputedCollisions(); i++) {
+      const c = this.kcc.computedCollision(i);
+      if (c?.collider && c.collider.collisionGroups() >>> 16 === GRUPO.NPC) this.esbarroes.push({ colisor: c.collider.handle, vel: this.velChao, dx: Math.sin(this.rumo), dz: Math.cos(this.rumo) });
+    }
     let nx = t.x + mv.x, ny = t.y + mv.y, nz = t.z + mv.z;
     const pe = ny - MEIA - RAIO - FOLGA;
     const chao = this.chaoEm(nx, pe + 0.45, nz);
-    if (chao !== null && this.vy <= 0 && pe - chao < (this.noChao ? 0.45 : 0.05)) {
+    // só pisa no que está até um degrau acima (36 cm); mais alto que isso é obstáculo, não chão
+    if (chao !== null && this.vy <= 0 && chao - pe <= DEGRAU && pe - chao < (this.noChao ? 0.45 : 0.05)) {
       // no chão: a cápsula flutua uma folga acima do chão (o controlador precisa disso para
       // deslizar sem travar) e o corpo desenhado pisa exatamente no chão
       ny = chao + MEIA + RAIO + FOLGA;
@@ -100,11 +112,11 @@ export class Jogador {
     }
     this.noAr = this.noChao ? 0 : this.noAr + dt;
     let real = Math.hypot(mv.x, mv.z) / dt;
-    // travou na frente: se for um degrau ou meio-fio baixo, sobe nele (até 45 cm)
+    // travou na frente: se for um degrau ou meio-fio baixo, sobe nele (até 36 cm)
     if (this.noChao && vel > 0.3 && real < vel * 0.5) {
       const ax = nx + Math.sin(this.rumo) * (RAIO + 0.12), az = nz + Math.cos(this.rumo) * (RAIO + 0.12);
       const degrau = this.chaoEm(ax, pe + 0.5, az);
-      if (degrau !== null && degrau - pe > 0.03 && degrau - pe <= 0.46) { ny = degrau + MEIA + RAIO + FOLGA; real = vel; }
+      if (degrau !== null && degrau - pe > 0.03 && degrau - pe <= DEGRAU) { ny = degrau + MEIA + RAIO + FOLGA; real = vel; }
     }
     this.corpo.setNextKinematicTranslation({ x: nx, y: ny, z: nz });
     // bateu de frente na parede: perde a velocidade
@@ -123,7 +135,7 @@ export class Jogador {
   /** altura do chão sob (x, z), olhando de `de` para baixo até 1,1 m; null se não houver */
   private chaoEm(x: number, de: number, z: number): number | null {
     this.raio.origin = { x, y: de, z };
-    const hit = this.mundo.castRay(this.raio, 1.1, true, undefined, grupos(GRUPO.PESSOA, GRUPO.CHAO | GRUPO.PREDIO | GRUPO.CARRO), this.colisor, this.corpo);
+    const hit = this.mundo.castRay(this.raio, 1.1, true, QUERY_SEM_SENSORES, grupos(GRUPO.PESSOA, GRUPO.CHAO | GRUPO.PREDIO | GRUPO.CARRO), this.colisor, this.corpo);
     return hit ? de - hit.timeOfImpact : null;
   }
 

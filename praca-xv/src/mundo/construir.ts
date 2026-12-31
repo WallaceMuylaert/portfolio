@@ -177,7 +177,8 @@ export function construirMundo(mapa: Mapa, R: Rapier, fisica: World, arte = fals
     o.position.set(a.x, 0, a.z); o.rotation.y = i; o.scale.setScalar(s); o.updateMatrix();
     tronco.setMatrixAt(i, o.matrix); copa.setMatrixAt(i, o.matrix);
     copa.setColorAt(i, new Color('#3f6b35').offsetHSL(((i * 13) % 10) / 200 - 0.02, 0, ((i * 7) % 10) / 100 - 0.05));
-    fisica.createCollider(R.ColliderDesc.cylinder(1.5, 0.25).setTranslation(a.x, 1.5, a.z).setCollisionGroups(grupos(GRUPO.PREDIO, GRUPO.CARRO | GRUPO.PESSOA)), estatico);
+    // com os blocos 3D, a colisão das árvores vem dos troncos da própria arte (mundo/colisao.ts)
+    if (!arte) fisica.createCollider(R.ColliderDesc.cylinder(1.5, 0.25).setTranslation(a.x, 1.5, a.z).setCollisionGroups(grupos(GRUPO.PREDIO, GRUPO.CARRO | GRUPO.PESSOA)), estatico);
   });
   tronco.count = copa.count = arvores.length;
   tronco.castShadow = copa.castShadow = true;
@@ -203,6 +204,8 @@ export function construirMundo(mapa: Mapa, R: Rapier, fisica: World, arte = fals
     const ang = Math.atan2(-b.x, -b.z);
     o.position.set(b.x, 0, b.z); o.rotation.y = ang; o.updateMatrix();
     banco.setMatrixAt(i, o.matrix);
+    fisica.createCollider(R.ColliderDesc.cuboid(0.9, 0.38, 0.27).setTranslation(b.x, 0.38, b.z).setRotation({ x: 0, y: Math.sin(ang / 2), z: 0, w: Math.cos(ang / 2) })
+      .setCollisionGroups(grupos(GRUPO.PREDIO, GRUPO.CARRO | GRUPO.PESSOA)), estatico);
   });
   banco.count = bancos.length;
   banco.castShadow = true;

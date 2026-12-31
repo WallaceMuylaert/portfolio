@@ -33,3 +33,28 @@ test('a pé: fica no chão, acelera, para, pula, sobe meio-fio e para na parede'
   assert.ok(j.z > 39 && j.z < 39.5, `parou na parede em z ${j.z}`);
   assert.ok(Math.abs(j.y - 0.04) < 0.01, 'desceu do meio-fio');
 });
+
+test('a pé: não atravessa outras pessoas e avisa em quem esbarrou, com a velocidade', async () => {
+  const { CorposFisicos } = await import('../src/npc/corposFisicos.ts');
+  const R = RAPIER as never as typeof RAPIER;
+  await R.init();
+  for (const correndo of [false, true]) {
+    const w = new R.World({ x: 0, y: -9.81, z: 0 }); w.timestep = 1 / 60;
+    const c = w.createRigidBody(R.RigidBodyDesc.fixed());
+    w.createCollider(R.ColliderDesc.cuboid(100, 0.5, 100).setTranslation(0, -0.46, 0).setCollisionGroups(grupos(GRUPO.CHAO, 0xffff)), c);
+    const npcs = new CorposFisicos(R as never, w, 4);
+    const j = new Jogador(R as never, w, fabricaProcedural(), 0, 0);
+    const pessoa = { eid: 7, x: 0, y: 0.04, z: 8, deitada: false };
+    let esbarrou = 0, velNoEsbarrao = 0;
+    for (let i = 0; i < 240; i++) {
+      npcs.atualizar([pessoa], j.x, j.z);
+      j.andar(1 / 60, { mx: 0, my: 1, correr: correndo, pular: false, freio: false, usar: false, buzina: false, camera: false, desvirar: false, olharX: 0, olharY: 0 }, [0, 1]);
+      for (const t of j.esbarroes) if (npcs.pessoa(t.colisor) === 7) { esbarrou++; velNoEsbarrao = Math.max(velNoEsbarrao, t.vel); }
+      w.step();
+    }
+    assert.ok(j.z < 8 - 0.5, `atravessou a pessoa: z ${j.z}`);
+    assert.ok(esbarrou > 0, 'não avisou do esbarrão');
+    if (correndo) assert.ok(velNoEsbarrao > 4.6, `em disparada derruba: ${velNoEsbarrao}`);
+    else assert.ok(velNoEsbarrao < 4.6, 'andando não derruba');
+  }
+});

@@ -18,9 +18,9 @@ const CLIPES: Record<string, [string, number?]> = {
   parado: ['Idle_Loop'], andar: ['Walk_Loop', 1.15], correr: ['Jog_Fwd_Loop', 3.0], disparar: ['Sprint_Loop', 4.8],
   sentado: ['Sitting_Idle_Loop'], conversar: ['Idle_Talking_Loop'], acenar: ['Interact'], assustado: ['Crouch_Idle_Loop'],
   caido: ['Death01'], agachado: ['Crouch_Idle_Loop'], ajudar: ['Fixing_Kneeling'], comer: ['Interact'], olhar: ['Idle_Loop'],
-  pular: ['Jump_Loop'], dirigir: ['Driving_Loop'],
+  pular: ['Jump_Loop'], dirigir: ['Driving_Loop'], tropecar: ['Hit_Chest'],
 };
-const UMA_VEZ = new Set(['Death01']);
+const UMA_VEZ = new Set(['Death01', 'Hit_Chest']);
 
 function regiaoDoOsso(nome: string): number {
   if (/head|neck/.test(nome)) return REGIAO.PELE;

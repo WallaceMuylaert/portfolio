@@ -67,3 +67,18 @@ test('batida entre dois carros gera força de contato e eles se empurram', async
   assert.ok(maior > 1e4, `força ${maior}`);
   assert.ok(b.corpo.translation().z > 23, 'o carro da frente foi empurrado');
 });
+
+test('a 110 km/h o carro não atravessa uma grade fina (malha de triângulos, 4 cm)', async () => {
+  const mundo = await cenario();
+  const fixo = mundo.createRigidBody(R.RigidBodyDesc.fixed());
+  // grade de 4 cm de espessura e 1,2 m de altura, feita de triângulos como a arte do mapa
+  const z = 40, e = 0.02, x = 6, h = 1.2;
+  const v = new Float32Array([-x, 0, z - e, x, 0, z - e, x, h, z - e, -x, h, z - e, -x, 0, z + e, x, 0, z + e, x, h, z + e, -x, h, z + e]);
+  const i = new Uint32Array([0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 3, 2, 6, 3, 6, 7, 0, 4, 5, 0, 5, 1, 0, 3, 7, 0, 7, 4, 1, 5, 6, 1, 6, 2]);
+  mundo.createCollider(R.ColliderDesc.trimesh(v, i).setCollisionGroups(grupos(GRUPO.CHAO, 0xffff)), fixo);
+  const c = new FisicaCarro(R, mundo, MODELOS[1], 0, 0, 0);
+  c.corpo.setLinvel({ x: 0, y: 0, z: 30 }, true);
+  let zMax = 0;
+  for (let k = 0; k < 120; k++) { c.controlar(1, 0, 0, false, 1 / 60); c.passo(1 / 60); mundo.step(); zMax = Math.max(zMax, c.corpo.translation().z); }
+  assert.ok(zMax < z, `atravessou: chegou a z ${zMax.toFixed(2)}`);
+});

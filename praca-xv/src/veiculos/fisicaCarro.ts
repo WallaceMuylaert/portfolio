@@ -46,7 +46,8 @@ export class FisicaCarro {
     const y = modelo.rodaRaio + SUSPENSAO + my * 0.2;
     const q = { x: 0, y: Math.sin(angulo / 2), z: 0, w: Math.cos(angulo / 2) };
     this.corpo = mundo.createRigidBody(
-      R.RigidBodyDesc.dynamic().setTranslation(x, y, z).setRotation(q).setLinearDamping(0.05).setAngularDamping(0.4).setCanSleep(false),
+      // CCD: em alta velocidade o carro não atravessa grade, poste ou parede fina entre dois passos da física
+      R.RigidBodyDesc.dynamic().setTranslation(x, y, z).setRotation(q).setLinearDamping(0.05).setAngularDamping(0.4).setCanSleep(false).setCcdEnabled(true),
     );
     this.colisor = mundo.createCollider(
       R.ColliderDesc.cuboid(mx, my, mz)

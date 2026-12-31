@@ -17,6 +17,9 @@ export class Blocos {
   private base: string;
   raioCarga: number;
   sombras = true;
+  /** chamados quando um bloco entra e sai: a física cria e remove a colisão dele */
+  aoEntrar: (nome: string, cena: Group) => void = () => {};
+  aoSair: (nome: string) => void = () => {};
   /** chamado quando um bloco termina de carregar (para a tela de carregamento) */
   aoCarregar: (prontos: number, total: number) => void = () => {};
 
@@ -58,6 +61,7 @@ export class Blocos {
         o.updateMatrix();
       });
       g.matrixAutoUpdate = false;
+      this.aoEntrar(b.nome, g);
       b.grupo = g;
       b.estado = 'dentro';
       this.grupo.add(g);
@@ -67,6 +71,7 @@ export class Blocos {
 
   private descarregar(b: Bloco) {
     if (!b.grupo) return;
+    this.aoSair(b.nome);
     this.grupo.remove(b.grupo);
     b.grupo.traverse((o) => { if (o instanceof Mesh) (o.geometry as BufferGeometry).dispose(); });
     b.grupo = undefined;

@@ -147,6 +147,7 @@ export class Humanoide implements Corpo {
   /** troca de animação com mistura suave; `fase` (0 a 1) começa o ciclo num ponto */
   tocar(nome: string, fade = 0.3, fase?: number) {
     if (nome === 'ajudar') nome = 'agachado';
+    if (nome === 'tropecar') nome = 'assustado';
     if (nome === 'pular') nome = 'correr';
     if (nome === 'dirigir') nome = 'sentado';
     if (nome === this.atual) return;

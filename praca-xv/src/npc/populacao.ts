@@ -17,7 +17,7 @@ const I32 = () => new Int32Array(MAX).fill(-1);
 
 // ---------- componentes ----------
 export const Posicao = { x: F(), z: F(), rumo: F() };
-export const Movimento = { vx: F(), vz: F(), velMax: F(), travado: F() };
+export const Movimento = { vx: F(), vz: F(), velMax: F(), travado: F(), tropeco: F() };
 export const Mente = { acao: U8(), destino: I32(), timer: F(), parceiro: I32(), chegou: U8(), tempo: F(), alvoX: F(), alvoZ: F() };
 export const Necess = { energia: F(), fome: F(), social: F(), medo: F(), curiosidade: F() };
 export const Traco = { sociavel: F(), coragem: F(), solidario: F(), pressa: F() };
@@ -84,7 +84,7 @@ export class Populacao {
     const ap = sortearAparencia(r);
     this.aparencias[eid] = ap;
     Posicao.x[eid] = x; Posicao.z[eid] = z; Posicao.rumo[eid] = r() * Math.PI * 2;
-    Movimento.vx[eid] = Movimento.vz[eid] = 0; Movimento.travado[eid] = 0;
+    Movimento.vx[eid] = Movimento.vz[eid] = 0; Movimento.travado[eid] = 0; Movimento.tropeco[eid] = 0;
     const idadeLenta = ap.idade > 65 ? 0.78 : ap.idade > 50 ? 0.9 : 1;
     Traco.pressa[eid] = opcoes.barca ? 0.6 + r() * 0.4 : r() * r();
     Traco.sociavel[eid] = r(); Traco.coragem[eid] = r(); Traco.solidario[eid] = 0.2 + r() * 0.8;
@@ -125,6 +125,33 @@ export class Populacao {
   }
 
   /** o jogador esbarrou: a pessoa reclama e se afasta */
+  /** está caída no chão (atropelada, derrubada) */
+  caida(eid: number) { return hasComponent(this.mundo, eid, Queda); }
+
+  /**
+   * O jogador trombou nesta pessoa a `vel` m/s, indo na direção (dx, dz):
+   * andando ela só abre caminho; correndo ela tropeça; em disparada ela cai no chão.
+   */
+  trombar(eid: number, dx: number, dz: number, vel: number) {
+    if (hasComponent(this.mundo, eid, Queda) || Movimento.travado[eid] > 0) return;
+    Movimento.travado[eid] = 0.8;
+    if (vel >= 4.6) {
+      this.atropelar(eid, dx * vel * 0.9, dz * vel * 0.9);
+      Vida.saude[eid] = Math.min(1, Vida.saude[eid] + 0.05); // um empurrão machuca menos que um carro
+      this.falar(eid, ['Ai! Tá maluco?', 'Ei!', 'Aaai!'][Math.floor(this.r() * 3)]);
+      return;
+    }
+    if (vel >= 2.2) {
+      Movimento.tropeco[eid] = 0.9;
+      Movimento.vx[eid] = dx * vel * 0.7; Movimento.vz[eid] = dz * vel * 0.7;
+      Posicao.rumo[eid] = Math.atan2(-dx, -dz); // vira para quem trombou
+      Necess.medo[eid] = Math.min(1, Necess.medo[eid] + 0.3);
+      this.falar(eid, ['Ô, olha por onde anda!', 'Calma aí!', 'Ei, cuidado!'][Math.floor(this.r() * 3)]);
+      return;
+    }
+    this.esbarrar(eid, dx, dz);
+  }
+
   esbarrar(eid: number, dx: number, dz: number) {
     Movimento.vx[eid] += dx * 1.5; Movimento.vz[eid] += dz * 1.5;
     if (Necess.medo[eid] < 0.2 && this.r() < 0.5) this.falar(eid, ['Ô, olha por onde anda!', 'Ei!', 'Com licença, né?'][Math.floor(this.r() * 3)]);
@@ -278,6 +305,16 @@ export class Populacao {
   }
 
   private mover(eid: number, dt: number, ctx: Contexto) {
+    // tropeçando: anda para trás com o empurrão, sem decidir nada até se equilibrar
+    if (Movimento.tropeco[eid] > 0) {
+      Movimento.tropeco[eid] -= dt;
+      const atrito = Math.exp(-dt * 4);
+      Movimento.vx[eid] *= atrito; Movimento.vz[eid] *= atrito;
+      const nx = Posicao.x[eid] + Movimento.vx[eid] * dt, nz = Posicao.z[eid] + Movimento.vz[eid] * dt;
+      if (this.grade.andavel(nx, nz)) { Posicao.x[eid] = nx; Posicao.z[eid] = nz; }
+      Visual.anim[eid] = 'tropecar'; Visual.ritmo[eid] = 0; Visual.inclinacao[eid] = 0; Visual.y[eid] = 0;
+      return;
+    }
     const x = Posicao.x[eid], z = Posicao.z[eid];
     const acao = Mente.acao[eid];
     let dx = 0, dz = 0, vel = Movimento.velMax[eid], anim = 'andar', parar = false;

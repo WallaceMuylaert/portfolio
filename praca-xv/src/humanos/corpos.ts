@@ -4,7 +4,7 @@ import type { Group, SkinnedMesh } from 'three';
 import type { Aparencia } from './aparencia.ts';
 
 /** animações lógicas que a simulação pede; cada tipo de corpo traduz para os seus clipes */
-export type Anim = 'parado' | 'andar' | 'correr' | 'sentado' | 'conversar' | 'acenar' | 'assustado' | 'caido' | 'agachado' | 'ajudar' | 'comer' | 'olhar' | 'pular' | 'dirigir';
+export type Anim = 'parado' | 'andar' | 'correr' | 'sentado' | 'conversar' | 'acenar' | 'assustado' | 'caido' | 'agachado' | 'ajudar' | 'comer' | 'olhar' | 'pular' | 'dirigir' | 'tropecar';
 
 export interface Corpo {
   readonly raiz: Group;

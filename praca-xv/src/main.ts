@@ -9,7 +9,7 @@ import {
 } from 'three/webgpu';
 import { mix, positionLocal, smoothstep, uniform } from 'three/tsl';
 import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
-import { carregarRapier } from './motor/fisica.ts';
+import { carregarRapier, GRUPO, grupos } from './motor/fisica.ts';
 import { Entrada } from './motor/entrada.ts';
 import { CameraSeguir } from './motor/camera.ts';
 import { Eventos } from './motor/eventos.ts';
@@ -18,6 +18,9 @@ import { construirMundo } from './mundo/construir.ts';
 import { ESBOCO } from './mundo/esboco.ts';
 import type { Mapa } from './mundo/tipos.ts';
 import { Blocos } from './mundo/blocos.ts';
+import { CorposFisicos, type PessoaFisica } from './npc/corposFisicos.ts';
+import { malhaDeColisao } from './mundo/colisao.ts';
+import type { Collider } from '@dimforge/rapier3d-compat';
 import { fabricaProcedural } from './humanos/humanoide.ts';
 import { carregarModeloHumano } from './humanos/modelo.ts';
 import type { FabricaCorpos } from './humanos/corpos.ts';
@@ -108,7 +111,25 @@ async function iniciar() {
   const mundo = construirMundo(mapa, R, fisica, comArte);
   cena.add(mundo.grupo);
   const blocos = mapa.blocos ? new Blocos(mapa.blocos.lista, mapa.blocos.tamanho, `${import.meta.env.BASE_URL}${mapa.blocos.pasta}`, MOVEL ? 340 : 460) : null;
-  if (blocos) { blocos.sombras = !MOVEL; cena.add(blocos.grupo); }
+  const alturasDoChao = new Map<number, number>();
+  if (blocos) {
+    blocos.sombras = !MOVEL;
+    cena.add(blocos.grupo);
+    // cada bloco que entra vira colisão (malha de triângulos) com a forma exata da arte
+    const fixo = fisica.createRigidBody(R.RigidBodyDesc.fixed());
+    const colisores = new Map<string, Collider>();
+    blocos.aoEntrar = (nome, g) => {
+      const { vertices, indices } = malhaDeColisao(g);
+      if (!indices.length) return;
+      alturasDoChao.clear();
+      colisores.set(nome, fisica.createCollider(R.ColliderDesc.trimesh(vertices, indices, R.TriMeshFlags.FIX_INTERNAL_EDGES)
+        .setCollisionGroups(grupos(GRUPO.CHAO, 0xffff)).setFriction(0.9), fixo));
+    };
+    blocos.aoSair = (nome) => {
+      const c = colisores.get(nome);
+      if (c) { fisica.removeCollider(c, false); colisores.delete(nome); }
+    };
+  }
 
   etapa('Criando as pessoas…', 0.35);
   const eventos = new Eventos();
@@ -124,6 +145,33 @@ async function iniciar() {
   const c0 = mundo.grade.maisProximaAndavel((inicio?.x ?? 0) - 12, (inicio?.z ?? 0) + 6, 60);
   const [jx, jz] = mundo.grade.centro(c0);
   const jogador = new Jogador(R, fisica, fabrica, jx, jz);
+
+  // ---------- corpo físico das pessoas perto do jogador e altura do chão onde pisam ----------
+  const corposPessoas = new CorposFisicos(R, fisica, MOVEL ? 16 : 24);
+  const raioChao = new R.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+  const alturas = alturasDoChao;
+  /** altura do chão (calçada, praça, degrau) em (x, z), guardada em células de 50 cm */
+  const alturaChao = (x: number, z: number) => {
+    const k = Math.round(x * 2) * 100003 + Math.round(z * 2);
+    let h = alturas.get(k);
+    if (h === undefined) {
+      raioChao.origin = { x: Math.round(x * 2) / 2, y: 0.9, z: Math.round(z * 2) / 2 };
+      const hit = fisica.castRayAndGetNormal(raioChao, 2, true, 8, grupos(GRUPO.PESSOA, GRUPO.CHAO));
+      h = hit && hit.normal.y > 0.7 ? 0.9 - hit.timeOfImpact : 0;
+      alturas.set(k, h);
+    }
+    return h;
+  };
+  const pessoasFisicas: PessoaFisica[] = [];
+  const atualizarCorposPessoas = () => {
+    pessoasFisicas.length = 0;
+    for (const eid of populacao.vivos) {
+      const x = Posicao.x[eid], z = Posicao.z[eid];
+      if (Math.abs(x - jogador.x) > 24 || Math.abs(z - jogador.z) > 24) continue;
+      pessoasFisicas.push({ eid, x, z, y: alturaChao(x, z) + Visual.y[eid], deitada: populacao.caida(eid) || Visual.anim[eid] === 'sentado' });
+    }
+    corposPessoas.atualizar(pessoasFisicas, jogador.x, jogador.z);
+  };
   cena.add(jogador.humano.raiz);
 
   // três carros estacionados perto do começo, para o jogador usar
@@ -318,8 +366,19 @@ async function iniciar() {
     acumulado += dtReal;
     let passos = 0;
     while (acumulado >= PASSO && passos < 4) {
+      atualizarCorposPessoas();
       if (jogador.carro) jogador.dirigir(PASSO, e);
-      else jogador.andar(PASSO, e, camera.frente());
+      else {
+        jogador.andar(PASSO, e, camera.frente());
+        // esbarrou em alguém: andando a pessoa abre caminho, correndo tropeça, em disparada cai
+        for (const t of jogador.esbarroes) {
+          const eid = corposPessoas.pessoa(t.colisor);
+          if (eid < 0) continue;
+          const caiu = t.vel >= 4.6;
+          populacao.trombar(eid, t.dx, t.dz, t.vel);
+          if (t.vel >= 2.2) eventos.emitir(caiu ? 'atropelamento' : 'buzina', Posicao.x[eid], Posicao.z[eid], caiu ? 0.35 : 0.1, caiu ? 18 : 6, eid);
+        }
+      }
       passoFisica(PASSO);
       acumulado -= PASSO;
       passos++;
@@ -370,7 +429,7 @@ async function iniciar() {
     // pessoas visíveis
     pessoas.length = 0;
     for (const eid of populacao.vivos) {
-      pessoas.push({ eid, x: Posicao.x[eid], z: Posicao.z[eid], y: Visual.y[eid], rumo: Posicao.rumo[eid], anim: Visual.anim[eid], ritmo: Visual.ritmo[eid], inclinacao: Visual.inclinacao[eid], aparencia: populacao.aparencias[eid] });
+      pessoas.push({ eid, x: Posicao.x[eid], z: Posicao.z[eid], y: (Math.abs(Posicao.x[eid] - jogador.x) < 60 && Math.abs(Posicao.z[eid] - jogador.z) < 60 ? alturaChao(Posicao.x[eid], Posicao.z[eid]) : 0) + Visual.y[eid], rumo: Posicao.rumo[eid], anim: Visual.anim[eid], ritmo: Visual.ritmo[eid], inclinacao: Visual.inclinacao[eid], aparencia: populacao.aparencias[eid] });
     }
     multidao.atualizar(dtReal, pessoas, camera.camera, innerWidth);
 
