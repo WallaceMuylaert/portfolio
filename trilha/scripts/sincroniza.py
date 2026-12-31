@@ -76,6 +76,10 @@ def materia(trecho):
     return None
 
 
+def aviso(t):
+    print(f'::warning title=Material do Drive::{t}' if os.environ.get('GITHUB_ACTIONS') else t)
+
+
 def titulo(caminho, reserva):
     from bs4 import BeautifulSoup
     h1 = BeautifulSoup(Path(caminho).read_text(encoding='utf-8'), 'lxml').find('h1')
@@ -109,21 +113,21 @@ def main():
             cid = f'{s}{n}'
             if cid in existentes or 'q' not in p or 'l' not in p:
                 continue
-            if args.simular:
-                novos.append({'id': cid, 's': s, 't': p['l'][1]}); continue
             caminhos = {}
             for lado, (fid, _) in p.items():
                 caminhos[lado] = Path(tmp, f'{cid}-{lado}.html')
                 caminhos[lado].write_text(baixar(f'https://drive.usercontent.google.com/download?id={fid}&export=download'), encoding='utf-8')
             try:
                 l, secoes = drive.aula(caminhos['l']); q = drive.questoes(caminhos['q'])
-            except (SystemExit, AssertionError, KeyError, ValueError) as e:
-                print(f'{cid}: não deu para converter ({e}). Fica de fora.'); continue
+            except (SystemExit, AssertionError, KeyError, ValueError, TypeError) as e:
+                aviso(f'{cid}: não deu para converter ({str(e)[:200]}). Fica de fora.'); continue
             if len(q) < 5 or not secoes:
-                print(f'{cid}: material incompleto. Fica de fora.'); continue
+                aviso(f'{cid}: material incompleto. Fica de fora.'); continue
             t = titulo(caminhos['l'], p['l'][1])
-            drive.grava(f'l-{cid}.gz', l); drive.grava(f'q-{cid}.gz', q)
-            indice['extras'].append({'id': cid, 's': s, 't': t, 'h': secoes})
+            print(f'{cid}: {t}, aula com {len(secoes)} seções e {len(q)} questões')
+            if not args.simular:
+                drive.grava(f'l-{cid}.gz', l); drive.grava(f'q-{cid}.gz', q)
+                indice['extras'].append({'id': cid, 's': s, 't': t, 'h': secoes})
             novos.append({'id': cid, 's': s, 't': t})
 
     resumo = f'{len(arquivos)} arquivos no Drive, {len(novos)} assuntos novos' + (': ' + ', '.join(f"{x['id']} {x['t']}" for x in novos) if novos else '')

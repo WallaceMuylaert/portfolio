@@ -51,26 +51,98 @@ def aula(caminho):
     return {'css': css, 'html': str(m), 'js': js}, titulos
 
 
+def _dados(s):
+    """Os bancos do Drive guardam as questões em JSON (<script type=application/json>) ou numa
+    constante JavaScript (const X = [...] ou {questions: [...]}). Devolve todas as que achar."""
+    d, dec = {}, json.JSONDecoder()
+    for attrs, corpo in re.findall(r'<script([^>]*)>(.*?)</script>', s, re.S):
+        if 'json' in attrs:
+            try:
+                d[(re.search(r'id="([\w-]+)"', attrs) or [None, f'j{len(d)}'])[1]] = json.loads(corpo)
+            except ValueError:
+                pass
+            continue
+        for m in re.finditer(r'const (\w+)\s*=\s*(?=[\[{])', corpo):
+            try:
+                v, _ = dec.raw_decode(corpo, m.end())
+            except ValueError:
+                continue
+            if len(json.dumps(v)) > 3000:
+                d[m[1]] = v
+    return d
+
+
+def _lista(d):
+    """Acha a lista de questões e o que vem junto (textos de apoio)."""
+    qs, aux = None, {}
+    for k, v in d.items():
+        if isinstance(v, list) and v and isinstance(v[0], dict) and qs is None:
+            qs = v
+        elif isinstance(v, dict) and isinstance(v.get('questions'), list):
+            qs, aux = v['questions'], v
+        elif k == 'passages':
+            aux['passages'] = v
+    return qs, aux
+
+
 def questoes(caminho):
-    s = Path(caminho).read_text(encoding='utf-8')
-    bloco = re.search(r'<script[^>]*id="question-data"[^>]*>(.*?)</script>', s, re.S)
-    if not bloco:
-        sys.exit('Não achei os dados das questões (script question-data) em ' + str(caminho))
+    qs, aux = _lista(_dados(Path(caminho).read_text(encoding='utf-8')))
+    if not qs:
+        sys.exit('Não achei os dados das questões em ' + str(caminho))
     saida = []
-    for q in json.loads(bloco[1])['questions']:
-        n = {'b': BANCAS.get(q.get('bank', ''), q.get('bank', '')), 't': q.get('tag') or ''}
+    for q in qs:
+        b = q.get('board') or q.get('bank') or q.get('b') or q.get('style') or q.get('banca_estilo') or ''
+        t = q.get('skill') or q.get('tag') or q.get('tema') or q.get('topic')
+        n = {'b': BANCAS.get(b, b), 't': t if isinstance(t, str) else ''}
+        x = None
+        if isinstance(q.get('text'), int) and aux.get('texts'):
+            T = aux['texts'][q['text']]; x = [T['title'], '\n\n'.join(T['paragraphs'])]
+        if q.get('texto') and q['texto'] in aux.get('passages', {}):
+            T = aux['passages'][q['texto']]; x = [T['titulo'], T['texto']]
         if q.get('context'):
-            n['x'] = ['', q['context']]
-        n['s'] = (q.get('prompt') or q.get('stem') or q.get('question') or '').strip()
-        n['o'] = list(q.get('options') or ['Certo', 'Errado'])
-        n['a'] = q['answer'] if isinstance(q['answer'], int) else {'Certo': 0, 'Errado': 1}.get(q['answer'], 'ABCDE'.find(str(q['answer'])))
-        if n['o'] == ['Certo', 'Errado']:
+            x = ['', q['context']]
+        if x:
+            n['x'] = x
+        st = q.get('stem') or q.get('prompt') or q.get('question') or q.get('enunciado') or q.get('s') or q.get('t') or (q['text'] if isinstance(q.get('text'), str) else '')
+        if q.get('task'):
+            st += '\n\n' + re.sub(r' (?=(?:II|III|IV|V)\. )', '\n', q['task'])
+        if q.get('claim'):
+            st += '\n\n' + q['claim']
+        n['s'] = st.strip()
+        if q.get('asserts'):
+            n['as'] = [[a[1], a[0] == 'C', a[2]] for a in q['asserts']]
+        elif q.get('assertions'):
+            n['as'] = [[a, None, fb] for a, fb in zip(q['assertions'], q.get('assertionFeedback') or [''] * 9)]
+        O, E = [], []
+        for op in q.get('options') or q.get('o') or q.get('alternativas') or ['Certo', 'Errado']:
+            if isinstance(op, str):
+                O.append(op)
+            elif isinstance(op, list):
+                O.append(op[0]); E.append(op[1])
+            else:
+                txt = op.get('label') if op.get('label') in ('Certo', 'Errado') else (op.get('text') or op.get('label'))
+                O.append(txt); E.append(op.get('reason') or op.get('comment') or op.get('why') or '')
+        if not E:
+            E = list(q.get('feedback') or q.get('comments') or q.get('e') or [])
+        if O and all(re.match(r'[A-E]\) ', z) for z in O):
+            O = [z[3:] for z in O]
+        a = next((q[k] for k in ('answer', 'correct', 'key', 'a', 'gabarito') if q.get(k) is not None), None)
+        if isinstance(a, bool):
+            a = 0 if a else 1
+        if isinstance(a, str):
+            a = {'Certo': 0, 'Errado': 1}.get(a, 'ABCDE'.find(a) if len(a) == 1 else -1)
+        w = q.get('explanation') or q.get('reason') or q.get('why') or q.get('note') or q.get('explicacao') or ''
+        if q.get('details'):
+            w = (w + '\n' if w else '') + '\n'.join(f"{d['label']}. {'Correta' if d['truth'] else 'Incorreta'}. {d['reason']}" for d in q['details'])
+        assert n['s'] and isinstance(a, int) and 0 <= a < len(O) and len(set(O)) == len(O), q
+        n['o'], n['a'] = O, a
+        if O == ['Certo', 'Errado']:
             n['ce'] = 1
-        if q.get('comments') and len(q['comments']) == len(n['o']):
-            n['e'] = q['comments']
-        if q.get('reason'):
-            n['w'] = q['reason']
-        assert n['s'] and 0 <= n['a'] < len(n['o']) and (n.get('e') or n.get('w')), q
+        if E and len(E) == len(O) and any(E):
+            n['e'] = E
+        if w and not (n.get('e') and w.strip() == n['e'][a].strip()):
+            n['w'] = w
+        assert n.get('e') or n.get('w'), q
         saida.append(n)
     return saida
 

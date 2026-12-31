@@ -297,7 +297,7 @@ const qHtml=(q,ans,show)=>`${q.x?`<div class="ctx">${q.x[0]?`<b>${esc(q.x[0])}</
 /* errou: por que a frase esta certa ou errada, o trecho da aula mais parecido com ela e o caminho para rever */
 const chaves=t=>new Set((t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-z0-9]{4,}/g)||[]).map(p=>p.slice(0,6)));
 const trecho=(id,q)=>{const F=META.curta[id]?.c;if(!F)return null;const alvo=chaves(q.s+' '+q.w),K=F.map(f=>chaves(f.join(' ')));let m=0,r=null;F.forEach((f,i)=>{let n=0;for(const p of alvo)if(K[i].has(p))n+=1/K.filter(k=>k.has(p)).length;if(n>m){m=n;r=f}});return m>=1?r:null};
-const entenda=(id,q)=>{const f=trecho(id,q);return `<section class="note entenda"><h2>Entenda o erro</h2><p><strong>${q.ce?`A frase está ${q.a?'errada':'certa'}.`:'Por quê?'}</strong> ${esc(q.w||'')}</p>${f?`<h3>Na aula: ${esc(f[0])}</h3><div>${corpo(f[1])}</div>`:META.did[id]?`<h3>A ideia principal</h3><p>${esc(META.did[id][0])}</p>`:''}${META.curta[id]?`<p><a href="#c-${id}">Rever o capítulo ${esc(TOP[id].t)}</a></p>`:''}</section>`};
+const entenda=(id,q)=>{const f=trecho(id,q);return `<section class="note entenda"><h2>Entenda o erro</h2><p><strong>${q.ce?`A frase está ${q.a?'errada':'certa'}.`:'Por quê?'}</strong> ${esc(q.w||q.e?.[q.a]||'')}</p>${f?`<h3>Na aula: ${esc(f[0])}</h3><div>${corpo(f[1])}</div>`:META.did[id]?`<h3>A ideia principal</h3><p>${esc(META.did[id][0])}</p>`:''}${META.curta[id]?`<p><a href="#c-${id}">Rever o capítulo ${esc(TOP[id].t)}</a></p>`:''}</section>`};
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 /* sessão de treino: lista de {t,i} */
 async function sessao(list,{title,back,again,boss,rv}){let vida=VIDAS,dano=0,caiu=0;
