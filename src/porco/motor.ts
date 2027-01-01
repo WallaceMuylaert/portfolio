@@ -1,0 +1,204 @@
+// Regras do placar do Pig Head, sem React e sem navegador: só estado entra e estado sai.
+// Cada ação devolve um estado novo (nada é alterado no lugar), o que deixa o desfazer trivial
+// e permite testar tudo com node --test (tests/porco.test.mjs).
+
+export const META = 100;
+const LIMITE_HISTORICO = 60; // jogadas que dá para desfazer; o resto sai do começo da pilha
+
+export interface Jogador { nome: string; total: number }
+
+export interface Fim {
+  vencedor: string;
+  pontos: number;
+  acumulado: number; // o que ele tinha antes da rodada da vitória
+  rodada: number;
+  porWO: boolean;
+}
+
+// O que dá para desfazer: tudo, menos o próprio histórico.
+type Foto = Omit<Estado, 'historico'>;
+
+export interface Estado {
+  tela: 'preparo' | 'jogo';
+  jogadores: Jogador[];
+  vez: number;
+  rodada: number;
+  ativo: boolean;
+  fim: Fim | null;
+  historico: Foto[];
+}
+
+export type Acao =
+  | { tipo: 'adicionar'; nome: string }
+  | { tipo: 'renomear'; indice: number; nome: string }
+  | { tipo: 'retirar'; indice: number }
+  | { tipo: 'iniciar' }
+  | { tipo: 'somar'; pontos: number }
+  | { tipo: 'parar' }
+  | { tipo: 'pigOut' } // zera só a rodada e passa a vez
+  | { tipo: 'makinBacon' } // zera o total de quem está jogando e passa a vez
+  | { tipo: 'wo' } // quem está na vez sai da partida
+  | { tipo: 'zerarTudo' }
+  | { tipo: 'novaRodada' } // mesmos jogadores, pontos zerados
+  | { tipo: 'maisJogadores' } // depois de um WO que deixou um só: volta ao preparo com ele
+  | { tipo: 'novoJogo' }
+  | { tipo: 'desfazer' };
+
+export const inicial = (): Estado => ({ tela: 'preparo', jogadores: [], vez: 0, rodada: 0, ativo: false, fim: null, historico: [] });
+
+export const podeIniciar = (e: Estado) => e.jogadores.length >= 2;
+export const daVez = (e: Estado): Jogador | undefined => e.jogadores[e.vez];
+export const possivel = (e: Estado) => (daVez(e)?.total ?? 0) + e.rodada;
+
+const limpa = (nome: string) => nome.trim().replace(/\s+/g, ' ').slice(0, 24);
+const foto = ({ historico: _, ...resto }: Estado): Foto => resto;
+const guarda = (e: Estado): Estado => ({ ...e, historico: [...e.historico, foto(e)].slice(-LIMITE_HISTORICO) });
+const proximo = (e: Estado): Estado => ({ ...e, vez: (e.vez + 1) % e.jogadores.length, rodada: 0 });
+const comTotal = (e: Estado, indice: number, total: number) => e.jogadores.map((j, i) => (i === indice ? { ...j, total } : j));
+const zerados = (e: Estado) => e.jogadores.map((j) => ({ ...j, total: 0 }));
+
+function vitoria(e: Estado, acumulado: number): Estado {
+  const j = daVez(e)!;
+  return { ...e, ativo: false, fim: { vencedor: j.nome, pontos: j.total, acumulado, rodada: e.rodada, porWO: false } };
+}
+
+export function joga(e: Estado, a: Acao): Estado {
+  switch (a.tipo) {
+    case 'adicionar': {
+      const nome = limpa(a.nome);
+      return nome ? { ...e, jogadores: [...e.jogadores, { nome, total: 0 }] } : e;
+    }
+    case 'renomear': {
+      const nome = limpa(a.nome);
+      if (!nome || !e.jogadores[a.indice]) return e;
+      return { ...e, jogadores: e.jogadores.map((j, i) => (i === a.indice ? { ...j, nome } : j)) };
+    }
+    case 'retirar':
+      return e.jogadores[a.indice] ? { ...e, jogadores: e.jogadores.filter((_, i) => i !== a.indice) } : e;
+    case 'iniciar':
+      if (!podeIniciar(e)) return e;
+      return { ...e, tela: 'jogo', ativo: true, fim: null, vez: Math.min(e.vez, e.jogadores.length - 1) };
+
+    case 'somar': {
+      if (!e.ativo || !(a.pontos > 0)) return e;
+      const s = guarda(e);
+      const rodada = s.rodada + a.pontos;
+      const acumulado = daVez(s)!.total;
+      // Chegou a 100 no meio da rodada: já venceu, nem precisa parar.
+      if (acumulado + rodada >= META) return vitoria({ ...s, rodada, jogadores: comTotal(s, s.vez, acumulado + rodada) }, acumulado);
+      return { ...s, rodada };
+    }
+    case 'parar': {
+      if (!e.ativo) return e;
+      const s = guarda(e);
+      const acumulado = daVez(s)!.total;
+      const com = { ...s, jogadores: comTotal(s, s.vez, acumulado + s.rodada) };
+      return acumulado + s.rodada >= META ? vitoria(com, acumulado) : proximo(com);
+    }
+    case 'pigOut':
+      return e.ativo ? proximo(guarda(e)) : e;
+    case 'makinBacon': {
+      if (!e.ativo) return e;
+      const s = guarda(e);
+      return proximo({ ...s, jogadores: comTotal(s, s.vez, 0) });
+    }
+    case 'wo': {
+      if (!e.ativo || e.jogadores.length === 0) return e;
+      const s = guarda(e);
+      const jogadores = s.jogadores.filter((_, i) => i !== s.vez);
+      if (jogadores.length === 1) {
+        const [v] = jogadores;
+        return { ...s, jogadores, vez: 0, rodada: 0, ativo: false, fim: { vencedor: v.nome, pontos: v.total, acumulado: v.total, rodada: 0, porWO: true } };
+      }
+      return { ...s, jogadores, vez: s.vez >= jogadores.length ? 0 : s.vez, rodada: 0 };
+    }
+    case 'zerarTudo':
+      if (e.tela !== 'jogo') return e;
+      return { ...guarda(e), jogadores: zerados(e), vez: 0, rodada: 0, ativo: true, fim: null };
+    case 'novaRodada':
+      return { ...e, jogadores: zerados(e), vez: 0, rodada: 0, ativo: e.jogadores.length >= 2, fim: null, historico: [] };
+    case 'maisJogadores':
+      return { ...e, tela: 'preparo', jogadores: zerados(e), vez: 0, rodada: 0, ativo: false, fim: null, historico: [] };
+    case 'novoJogo':
+      return inicial();
+    case 'desfazer': {
+      const anterior = e.historico.at(-1);
+      return anterior ? { ...anterior, historico: e.historico.slice(0, -1) } : e;
+    }
+  }
+}
+
+// Guardar no aparelho: versão no formato, para poder mudar o estado no futuro sem perder partidas.
+const VERSAO = 1;
+
+export function salva(e: Estado): string {
+  return JSON.stringify({ v: VERSAO, ...foto(e), historico: e.historico.slice(-20) });
+}
+
+export function carrega(texto: string | null): Estado {
+  if (!texto) return inicial();
+  try {
+    const d = JSON.parse(texto);
+    const ok = (x: unknown): x is Jogador => !!x && typeof (x as Jogador).nome === 'string' && Number.isFinite((x as Jogador).total);
+    if (d?.v !== VERSAO || !Array.isArray(d.jogadores) || !d.jogadores.every(ok)) return inicial();
+    const base = inicial();
+    const e: Estado = {
+      ...base,
+      tela: d.tela === 'jogo' && d.jogadores.length > 0 ? 'jogo' : 'preparo',
+      jogadores: d.jogadores.map((j: Jogador) => ({ nome: j.nome, total: j.total })),
+      vez: Number.isInteger(d.vez) && d.vez >= 0 && d.vez < d.jogadores.length ? d.vez : 0,
+      rodada: Number.isFinite(d.rodada) && d.rodada >= 0 ? d.rodada : 0,
+      ativo: d.ativo === true,
+      fim: d.fim && typeof d.fim.vencedor === 'string' ? d.fim : null,
+      historico: Array.isArray(d.historico) ? d.historico : [],
+    };
+    return e;
+  } catch {
+    return inicial();
+  }
+}
+
+// Pontos de cada posição. "duplo" é quando os dois porquinhos caem na mesma posição.
+export interface Posicao { id: string; nome: string; pontos: number; duplo?: boolean }
+export const POSICOES: Posicao[] = [
+  { id: 'sider', nome: 'Sider', pontos: 1 },
+  { id: 'trotter', nome: 'Trotter · Razorback', pontos: 5 },
+  { id: 'snouter', nome: 'Snouter', pontos: 10 },
+  { id: 'jowler', nome: 'Leaning Jowler', pontos: 15 },
+  { id: 'trotter', nome: 'Duplo Trotter · Razorback', pontos: 20, duplo: true },
+  { id: 'snouter', nome: 'Duplo Snouter', pontos: 40, duplo: true },
+  { id: 'jowler', nome: 'Duplo Jowler', pontos: 60, duplo: true },
+];
+
+// Como cada porquinho caiu. De lado conta se a pinta ficou para cima ou para baixo.
+export type Pose = 'ladoPinta' | 'ladoLiso' | 'trotter' | 'razorback' | 'snouter' | 'jowler';
+export const POSES: { id: Pose; nome: string; dica: string; pontos: number }[] = [
+  { id: 'ladoPinta', nome: 'De lado, pinta para cima', dica: 'Deitado de lado, com a pinta à vista', pontos: 0 },
+  { id: 'ladoLiso', nome: 'De lado, pinta para baixo', dica: 'Deitado de lado, sem ver a pinta', pontos: 0 },
+  { id: 'trotter', nome: 'Trotter', dica: 'Em pé, nas quatro patas', pontos: 5 },
+  { id: 'razorback', nome: 'Razorback', dica: 'De costas, patas para cima', pontos: 5 },
+  { id: 'snouter', nome: 'Snouter', dica: 'Apoiado no focinho e nas patas da frente', pontos: 10 },
+  { id: 'jowler', nome: 'Leaning Jowler', dica: 'Apoiado no focinho, na orelha e numa pata', pontos: 15 },
+];
+const valor = (p: Pose) => POSES.find((x) => x.id === p)!.pontos;
+const deLado = (p: Pose) => p === 'ladoPinta' || p === 'ladoLiso';
+
+export type Lance =
+  | { tipo: 'pontos'; pontos: number; nome: string }
+  | { tipo: 'pigOut'; nome: string }
+  | { tipo: 'makinBacon'; nome: string };
+
+// A jogada a partir das duas quedas. "encostados" é quando um porquinho cai tocando o outro.
+export function pontua(a: Pose, b: Pose, encostados = false): Lance {
+  if (encostados) return { tipo: 'makinBacon', nome: "Makin' Bacon" };
+  if (deLado(a) && deLado(b)) return a === b ? { tipo: 'pontos', pontos: 1, nome: 'Sider' } : { tipo: 'pigOut', nome: 'Pig Out' };
+  if (deLado(a) || deLado(b)) {
+    const outro = deLado(a) ? b : a;
+    return { tipo: 'pontos', pontos: valor(outro), nome: POSES.find((x) => x.id === outro)!.nome };
+  }
+  if (a === b) return { tipo: 'pontos', pontos: valor(a) * 4, nome: `Duplo ${POSES.find((x) => x.id === a)!.nome}` };
+  return { tipo: 'pontos', pontos: valor(a) + valor(b), nome: 'Combinação' };
+}
+
+// Transforma o lance na ação do placar.
+export const acaoDoLance = (l: Lance): Acao => (l.tipo === 'pontos' ? { tipo: 'somar', pontos: l.pontos } : { tipo: l.tipo });

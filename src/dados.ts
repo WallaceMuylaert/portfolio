@@ -49,7 +49,7 @@ const TOPICOS: [IdTopico, DadosCaso[]][] = [
   ['educacao', [{ imagem: trilha, pequena: trilhaP, links: ['/trilha/'] }, { links: ['https://myteacherapp.com.br/'] }]],
   ['gestao', [{}]],
   ['juridico', [{ imagem: fragosori, pequena: fragosoriP, links: ['https://fragosori.com.br/'] }]],
-  ['diversao', [{ imagem: tributo, pequena: tributoP, links: ['/tributo/'] }]],
+  ['diversao', [{ imagem: tributo, pequena: tributoP, links: ['/tributo/'] }, { links: ['/porco'] }]],
 ];
 
 export const PUBLICOS: IdPublico[] = ['escritorios', 'escolas', 'clinicas', 'restaurantes'];

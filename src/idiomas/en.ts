@@ -393,6 +393,11 @@ const en: Textos = {
         feito: 'A karaoke that listens to your voice, compares it with the melody and scores the notes you hit. Up to 4 people sing together, and the phone becomes a microphone.',
         alt: 'Tributo karaoke home screen',
         links: ['Sing (in Portuguese)'],
+      }, {
+        nome: 'Pig Head',
+        dor: 'In the pig dice game, someone always asks what each landing is worth and loses count on paper.',
+        feito: 'A phone scoreboard: tap how each pig landed and it does the math, with doubles, Pig Out, undo and the screen kept awake during the game.',
+        links: ['Play (in Portuguese)'],
       }],
     },
   },

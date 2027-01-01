@@ -420,6 +420,11 @@ const pt = {
         feito: 'Um karaokê que ouve a sua voz, compara com a melodia e pontua pelas notas que você acertou. Até 4 pessoas cantam juntas, e o celular vira microfone.',
         alt: 'Tela inicial do karaokê Tributo',
         links: ['Cantar'],
+      }, {
+        nome: 'Pig Head',
+        dor: 'No jogo dos porquinhos, toda hora alguém pergunta quanto vale cada queda e perde a conta no papel.',
+        feito: 'Um placar para o celular: você toca em como cada porquinho caiu e ele faz a conta, com duplos, Pig Out, desfazer e a tela sempre acesa durante a partida.',
+        links: ['Jogar'],
       }],
     },
   } as Record<IdTopico, TextoTopico>,

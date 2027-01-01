@@ -16,7 +16,7 @@ const LINKS = [
   ['/#experiencia', 'historia'],
 ] as const;
 
-function BotaoTema() {
+export function BotaoTema() {
   const { t } = useIdioma();
   const claro = useClaro();
   const nome = claro ? t.topo.escuro : t.topo.claro;
