@@ -11,6 +11,8 @@ import { attribute, float, mix, positionLocal, smoothstep, texture, uniform } fr
 import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
 import { carregarRapier, GRUPO, grupos } from './motor/fisica.ts';
 import { alvoDaSombra, corDoSol, solDaHora } from './mundo/luz.ts';
+import { PERFIS, escolhaSalva, nivelDoDegrau, proxima, salvarEscolha, type Escolha, type Nivel } from './motor/graficos.ts';
+import { montarPos, type Pos } from './motor/posProcesso.ts';
 import { Entrada } from './motor/entrada.ts';
 import { CameraSeguir } from './motor/camera.ts';
 import { Eventos } from './motor/eventos.ts';
@@ -109,9 +111,13 @@ async function iniciar() {
   // Mostra na tela uma vez, para dar para mandar a foto e corrigir
   type DispositivoGPU = { addEventListener(t: string, f: (e: { error?: { message?: string } }) => void): void };
   const dispositivo = (renderer.backend as unknown as { device?: DispositivoGPU }).device;
+  // pós-processamento dos níveis Máximo e Ultra (montado quando o nível pede)
+  let pos: Pos | null = null, posAtivo = false, posFalhou = false;
   let erroMostrado = false;
   dispositivo?.addEventListener('uncapturederror', (ev) => {
     console.error('Erro da placa de vídeo:', ev.error?.message);
+    // com pós-processamento ligado, o erro provavelmente é dele: desliga e segue desenhando simples
+    if (posAtivo) { posFalhou = true; return; }
     if (erroMostrado) return;
     erroMostrado = true;
     const el = document.createElement('div');
@@ -149,9 +155,9 @@ async function iniciar() {
   const hemi = new HemisphereLight('#dfeefa', '#6b6156', 0.7);
   const sol = new DirectionalLight('#fff1da', 3.2);
   sol.castShadow = true;
-  const tamSombra = MOVEL ? 1024 : 2048;
+  let tamSombra = MOVEL ? 1024 : 2048;
   sol.shadow.mapSize.set(tamSombra, tamSombra);
-  const area = MOVEL ? 45 : 70;
+  let area = MOVEL ? 45 : 70;
   Object.assign(sol.shadow.camera, { left: -area, right: area, top: area, bottom: -area, near: 1, far: 400 });
   sol.shadow.bias = -0.0004;
   sol.shadow.normalBias = 0.04;
@@ -256,13 +262,35 @@ async function iniciar() {
   // ---------- desempenho: mede cada quadro e ajusta a qualidade para ficar na meta ----------
   const medidor = new Medidor(), ultimoSegundo = new Medidor(90);
   const governador = new Governador(MOVEL ? 1 : 0);
-  governador.aoMudar = (d) => {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, d.resolucao));
-    populacao.fatorGente = d.gente;
-    multidao.maxBonecos = d.bonecos;
-    medidor.qualidade = governador.degrau;
+  // nível de gráfico: o escolhido no botão, ou o do governador no automático
+  let escolha: Escolha = escolhaSalva();
+  let nivelAtual: Nivel | null = null, distanciaNevoa = 1;
+  const aplicarNivel = (n: Nivel) => {
+    if (n === nivelAtual) return;
+    nivelAtual = n;
+    const p = PERFIS[n];
+    renderer.setPixelRatio(Math.min(devicePixelRatio, p.resolucao));
+    populacao.fatorGente = p.gente;
+    multidao.maxBonecos = p.bonecos;
+    distanciaNevoa = p.distancia;
+    blocos?.materiais.nitidez(p.nitidez);
+    // sombra: mapa novo do tamanho do nível (o velho é jogado fora e refeito no próximo quadro)
+    if (p.sombra !== tamSombra || p.sombraArea !== area) {
+      tamSombra = p.sombra; area = p.sombraArea;
+      sol.shadow.mapSize.set(tamSombra, tamSombra);
+      sol.shadow.map?.dispose(); (sol.shadow as { map: unknown }).map = null;
+      Object.assign(sol.shadow.camera, { left: -area, right: area, top: area, bottom: -area });
+      sol.shadow.camera.updateProjectionMatrix();
+    }
+    pos?.descartar(); pos = null;
+    if (!semVideo && !posFalhou) pos = montarPos(renderer as WebGPURenderer, cena, camera.camera, p);
+    const b = document.getElementById('b-grafico');
+    if (b) b.textContent = escolha === 'auto' ? 'Auto' : p.curto;
   };
-  governador.aoMudar(DEGRAUS[governador.degrau], governador.degrau);
+  governador.aoMudar = (_d, i) => {
+    medidor.qualidade = i;
+    if (escolha === 'auto') aplicarNivel(nivelDoDegrau(i));
+  };
   let relogioGovernador = 0;
   const medir = new URLSearchParams(location.search).has('medir');
   (globalThis as Record<string, unknown>).desempenho = () => medidor.relatorio(memoriaJsMB());
@@ -387,6 +415,7 @@ async function iniciar() {
   };
 
   const camera = new CameraSeguir(R, fisica, innerWidth / innerHeight);
+  aplicarNivel(escolha === 'auto' ? nivelDoDegrau(governador.degrau) : escolha);
   camera.yaw = Math.atan2(jx - (inicio?.x ?? 0), jz - (inicio?.z ?? 0));
   const entrada = new Entrada(tela);
   entrada.aoInteragir = () => audio.iniciar();
@@ -427,6 +456,14 @@ async function iniciar() {
   const mostrarAjuda = (v: boolean) => ($('ajuda').style.display = v ? 'grid' : 'none');
   $('jogar').onclick = () => { audio.iniciar(); mostrarAjuda(false); };
   $('b-ajuda').onclick = () => mostrarAjuda(true);
+  // botão de gráfico: Auto → Baixo → Médio → Máximo → Ultra → Auto (fica guardado no aparelho)
+  $('b-grafico').onclick = () => {
+    escolha = proxima(escolha);
+    salvarEscolha(escolha);
+    nivelAtual = null;
+    aplicarNivel(escolha === 'auto' ? nivelDoDegrau(governador.degrau) : escolha);
+    mostrarAviso(escolha === 'auto' ? 'Gráfico automático: ajusta sozinho pelo aparelho' : `Gráfico ${PERFIS[escolha].rotulo}${escolha === 'ultra' ? ': o mais bonito, pede aparelho forte' : ''}`, 2.5);
+  };
   $('b-som').onclick = () => { audio.iniciar(); $('b-som').style.opacity = audio.alternar() ? '1' : '0.45'; };
   const historicos = mapa.lugares.filter((l) => l.tipo === 'historico' || l.tipo === 'barca');
   const totalCaderno = historicos.filter((l) => HISTORIA[l.nome ?? '']).length;
@@ -842,7 +879,7 @@ async function iniciar() {
     medidor.quadro(dtReal * 1000, tSim); ultimoSegundo.quadro(dtReal * 1000, tSim);
     relogioGovernador += dtReal;
     if (relogioGovernador >= 1) {
-      governador.passo(relogioGovernador, ultimoSegundo.relatorio().p95QuadroMs);
+      if (escolha === 'auto') governador.passo(relogioGovernador, ultimoSegundo.relatorio().p95QuadroMs);
       relogioGovernador = 0; ultimoSegundo.zerar();
       if (medir) {
         const r = medidor.relatorio(memoriaJsMB());
@@ -1020,9 +1057,16 @@ async function iniciar() {
     }
     if (debug && !medir) {
       const info = renderer.info.render as { drawCalls?: number; calls?: number; triangles?: number };
-      $('debug').textContent = `${fps} fps · ${backend}${simd ? ' · SIMD' : ''}\npessoas ${populacao.vivos.length} (alvo ${populacao.alvo})\ncarros ${trafego.carros.length}\nsimulação ${tSim.toFixed(1)} ms · quadro p95 ${medidor.relatorio().p95QuadroMs.toFixed(1)} ms · qualidade ${DEGRAUS[governador.degrau].nome}\ndesenhos ${info.drawCalls ?? info.calls ?? '?'} · triângulos ${info.triangles ?? '?'}\nblocos ${blocos?.prontos() ?? 0} · hora ${hora.toFixed(2)}\nações ${resumoAcoes()}\neventos ${Object.entries(eventos.contagem).filter(([, n]) => n).map(([t, n]) => `${t} ${n}`).join(', ') || 'nenhum'}\njogador ${jogador.carro ? 'dirigindo' : 'a pé'} · multidão perto ${multidao.contagem.perto} · longe ${multidao.contagem.longe}\n${jogador.x.toFixed(0)}, ${jogador.z.toFixed(0)}`;
+      $('debug').textContent = `${fps} fps · ${backend}${simd ? ' · SIMD' : ''}\npessoas ${populacao.vivos.length} (alvo ${populacao.alvo})\ncarros ${trafego.carros.length}\nsimulação ${tSim.toFixed(1)} ms · quadro p95 ${medidor.relatorio().p95QuadroMs.toFixed(1)} ms · gráfico ${escolha === 'auto' ? 'auto/' : ''}${nivelAtual ? PERFIS[nivelAtual].rotulo : '?'}${pos ? ' + efeitos' : ''}\ndesenhos ${info.drawCalls ?? info.calls ?? '?'} · triângulos ${info.triangles ?? '?'}\nblocos ${blocos?.prontos() ?? 0} · hora ${hora.toFixed(2)}\nações ${resumoAcoes()}\neventos ${Object.entries(eventos.contagem).filter(([, n]) => n).map(([t, n]) => `${t} ${n}`).join(', ') || 'nenhum'}\njogador ${jogador.carro ? 'dirigindo' : 'a pé'} · multidão perto ${multidao.contagem.perto} · longe ${multidao.contagem.longe}\n${jogador.x.toFixed(0)}, ${jogador.z.toFixed(0)}`;
     }
-    renderer.render(cena, camera.camera);
+    if (pos && !posFalhou) {
+      posAtivo = true;
+      try { pos.render(); } catch (e) { console.warn('pós-processamento falhou, desligado:', e); posFalhou = true; }
+    } else {
+      if (posFalhou && pos) { pos.descartar(); pos = null; mostrarAviso('Efeitos de tela desligados neste aparelho', 3); }
+      posAtivo = false;
+      renderer.render(cena, camera.camera);
+    }
   };
 
   // dia e noite: sol gira, céu e luzes mudam, postes acendem
@@ -1045,7 +1089,7 @@ async function iniciar() {
     corZenite.value.copy(corNoite).lerp(corZeniteDia, dia).lerp(corChuva, nublado * 0.85 * Math.max(0.3, dia));
     // chuva: o horizonte some mais perto
     const nevoa = cena.fog as Fog;
-    nevoa.near = 140 - 100 * nublado; nevoa.far = (MOVEL ? 360 : 560) - (MOVEL ? 170 : 300) * nublado;
+    nevoa.near = (140 - 100 * nublado) * distanciaNevoa; nevoa.far = ((MOVEL ? 360 : 560) - (MOVEL ? 170 : 300) * nublado) * distanciaNevoa;
     cena.environmentIntensity = 0.15 + 0.85 * dia;
     const noite = dia < 0.35;
     const intensidade = noite ? 2.2 : 0;

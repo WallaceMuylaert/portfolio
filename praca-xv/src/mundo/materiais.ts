@@ -105,6 +105,9 @@ export class Materiais {
   readonly luzes: MeshStandardMaterial[] = [];
   /** fachadas com janelas que acendem à noite */
   readonly janelas: MeshStandardMaterial[] = [];
+  /** nitidez das texturas vistas de lado (chão e fachadas ao longe): filtro anisotrópico do nível de gráfico */
+  nitidez(n: number) { for (const t of Object.values(this.tex)) if (t.anisotropy !== n) { t.anisotropy = n; t.needsUpdate = true; } this.anisotropia = n; }
+  private anisotropia = 4;
   /** acende as janelas (0 de dia, 1 à noite) */
   noite(k: number) { for (const m of this.janelas) m.emissiveIntensity = k * 1.4; }
   private acesas(m: MeshStandardMaterial, nome: string, vidro: [number, number, number, number], semente: number) {
@@ -115,7 +118,7 @@ export class Materiais {
     return m;
   }
 
-  private t(nome: string, d: Desenho, rep = 1) { return (this.tex[nome] ??= textura(d, 128, rep)); }
+  private t(nome: string, d: Desenho, rep = 1) { const t = (this.tex[nome] ??= textura(d, 128, rep)); t.anisotropy = this.anisotropia; return t; }
 
   /** material para o nome da malha (a parte antes de "__") */
   /** chão molhado: piso mais escuro e brilhante (reflete o céu), na medida da chuva (0 a 1) */
