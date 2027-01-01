@@ -34,6 +34,7 @@ import { Interpolador, type Pose } from './motor/interpolacao.ts';
 import { Semaforos } from './veiculos/semaforos.ts';
 import { contatoComCarro } from './veiculos/contatoPessoa.ts';
 import { RouboCarro, portaDoMotorista } from './jogador/roubo.ts';
+import { pilotar } from './humanos/piloto.ts';
 import { Fumaca } from './veiculos/fumaca.ts';
 import { VisualSemaforos } from './veiculos/visualSemaforos.ts';
 import { VisualChuva } from './mundo/visualChuva.ts';
@@ -893,16 +894,22 @@ async function iniciar() {
       }, c.freando, aLado, aFrente);
     }
 
-    // na moto e na bicicleta o piloto aparece, sentado no banco e inclinando junto
-    if (jogador.carro?.fisica.modelo.duasRodas) {
+    // quem dirige aparece pilotando: quadril no selim/banco, mãos nas pegas ou no volante, pés
+    // nos pedais (que giram) ou nas pedaleiras; parado, um pé no chão; tudo inclinando junto
+    if (jogador.carro) {
       const h = jogador.humano, v = jogador.carro.visual;
+      const ossos = h.partesVivas?.().ossos;
       v.raiz.updateMatrixWorld(true);
-      v.assento.getWorldPosition(h.raiz.position);
-      v.assento.getWorldQuaternion(h.raiz.quaternion);
-      h.raiz.position.y -= 0.42;
       h.raiz.visible = true;
       h.tocar('dirigir', 0.2);
       h.atualizar(dtReal);
+      if (v.pontos && ossos) pilotar(h.raiz, ossos, v.pontos);
+      else {
+        v.assento.getWorldPosition(h.raiz.position);
+        v.assento.getWorldQuaternion(h.raiz.quaternion);
+        h.raiz.position.y -= 0.42;
+        h.raiz.visible = !!jogador.carro.fisica.modelo.duasRodas;
+      }
     }
 
     // pessoas visíveis

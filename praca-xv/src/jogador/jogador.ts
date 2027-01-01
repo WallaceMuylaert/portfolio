@@ -1,6 +1,7 @@
 // O jogador: anda com um controlador de personagem cinemático do Rapier (desliza nas paredes,
 // sobe degraus, gruda no chão) e usa o mesmo corpo humano e as mesmas animações dos NPCs.
 // Perto de um carro livre, pode entrar e dirigir; ao sair, desce pela porta do motorista.
+import { soltarPiloto } from '../humanos/piloto.ts';
 import type { World, KinematicCharacterController, Collider, RigidBody } from '@dimforge/rapier3d-compat';
 import type { Rapier } from '../motor/fisica.ts';
 import { GRUPO, grupos } from '../motor/fisica.ts';
@@ -243,8 +244,9 @@ export class Jogador {
     this.carro = c;
     c.ia = null;
     c.estacionado = false;
-    // no carro o motorista some (fica dentro); na moto e na bicicleta ele aparece no banco
-    this.humano.raiz.visible = !!c.fisica.modelo.duasRodas;
+    // aparece pilotando: no selim/banco da moto e da bicicleta, ao volante (vidro claro) no carro
+    this.humano.raiz.visible = true;
+    if (!c.fisica.modelo.duasRodas) c.visual.mostrarMotorista(true);
     this.colisor.setEnabled(false);
   }
 
@@ -260,6 +262,9 @@ export class Jogador {
     this.corpo.setTranslation({ x: this.x, y: MEIA + RAIO + 0.1, z: this.z }, true);
     this.corpo.setNextKinematicTranslation({ x: this.x, y: MEIA + RAIO + 0.1, z: this.z });
     this.colisor.setEnabled(true);
+    c.visual.mostrarMotorista(false);
+    const ossos = this.humano.partesVivas?.().ossos;
+    if (ossos) soltarPiloto(ossos);
     this.humano.raiz.visible = true;
     this.humano.raiz.quaternion.identity();
     this.rumo = rumo;
