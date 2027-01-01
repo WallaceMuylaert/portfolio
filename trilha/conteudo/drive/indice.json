@@ -1834,6 +1834,47 @@
     "Revisão de prova",
     "Fontes"
    ]
+  },
+  {
+   "id": "adm11",
+   "s": "adm",
+   "t": "Decreto-Lei RJ 220/1975 (Estatuto)",
+   "h": [
+    "Âmbito e leitura para prova",
+    "Provimento, investidura, exercício e vacância",
+    "Férias, licenças e direito de petição",
+    "Deveres, responsabilidades e sanções",
+    "Apuração e prescrição disciplinar",
+    "Revisão ativa",
+    "Fontes"
+   ]
+  },
+  {
+   "id": "con11",
+   "s": "con",
+   "t": "Funções essenciais à Justiça",
+   "h": [
+    "Onde o tema aparece na Constituição",
+    "Ministério Público",
+    "Conselho Nacional do Ministério Público",
+    "Advocacia pública, advocacia e Defensoria",
+    "Revisão ativa",
+    "Fontes"
+   ]
+  },
+  {
+   "id": "inf11",
+   "s": "inf",
+   "t": "Arquivos, pastas e programas",
+   "h": [
+    "Arquivo, pasta, caminho e metadados",
+    "Formato, extensão e programa associado",
+    "Operações e efeitos no Windows",
+    "Operações equivalentes no GNU/Linux",
+    "Programas, processos, sincronização e cópias",
+    "Revisão de prova",
+    "Fontes"
+   ]
   }
  ],
  "simulados": [
@@ -1889,6 +1930,27 @@
   }
  ],
  "novidades": [
+  {
+   "d": "2027-01-01",
+   "t": "Assuntos novos do Drive.",
+   "itens": [
+    {
+     "id": "adm11",
+     "s": "adm",
+     "t": "Decreto-Lei RJ 220/1975 (Estatuto)"
+    },
+    {
+     "id": "con11",
+     "s": "con",
+     "t": "Funções essenciais à Justiça"
+    },
+    {
+     "id": "inf11",
+     "s": "inf",
+     "t": "Arquivos, pastas e programas"
+    }
+   ]
+  },
   {
    "d": "2026-12-31",
    "t": "Chegou o material completo do Drive: a aula inteira e 50 questões em cada capítulo, e 10 simulados das bancas.",
