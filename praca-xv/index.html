@@ -30,8 +30,12 @@
     #relogio b { font-size: 18px; display: block; }
     #topo .direita { margin-left: auto; display: flex; gap: 6px; pointer-events: auto; }
     .redondo { width: 40px; height: 40px; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--texto); cursor: pointer; }
-    #aviso { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); padding: 8px 14px; font-size: 14px; display: none; z-index: 5; white-space: nowrap; }
-    #velocimetro { position: fixed; right: 14px; bottom: 14px; padding: 8px 14px; font-size: 13px; text-align: right; display: none; z-index: 5; }
+    /* folga embaixo: a barra do sistema (safe area) e, na prévia do Netlify, a barra de colaboração
+       dele (não dá para tirar pelo código; ela fica por cima dos últimos ~60 px da tela) */
+    :root { --folga-baixo: env(safe-area-inset-bottom, 0px); }
+    body.previa { --folga-baixo: calc(env(safe-area-inset-bottom, 0px) + 64px); }
+    #aviso { position: fixed; left: 50%; bottom: calc(150px + var(--folga-baixo)); transform: translateX(-50%); padding: 8px 14px; font-size: 14px; display: none; z-index: 5; white-space: nowrap; }
+    #velocimetro { position: fixed; right: 14px; bottom: calc(14px + var(--folga-baixo)); padding: 8px 14px; font-size: 13px; text-align: right; display: none; z-index: 5; }
     #velocimetro b { font-size: 28px; display: block; line-height: 1; }
     #velocimetro .vida { margin-top: 6px; height: 5px; width: 74px; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; margin-left: auto; }
     #vida-carro { display: block; height: 100%; width: 100%; background: #5fd17a; transition: width .3s; }
@@ -43,7 +47,7 @@
     #falas { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
     .fala { position: absolute; transform: translate(-50%, -100%); background: #fff; color: #1a1a1a; border-radius: 10px; padding: 4px 9px; font-size: 13px; font-weight: 600; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
     .fala::after { content: ''; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-top-color: #fff; border-bottom: 0; }
-    #botoes { position: fixed; right: 12px; bottom: max(14px, env(safe-area-inset-bottom)); display: none; grid-template-columns: repeat(2, 64px); grid-template-areas: "usar buzina" "correr pular"; gap: 10px; z-index: 6; }
+    #botoes { position: fixed; right: 12px; bottom: calc(14px + var(--folga-baixo)); display: none; grid-template-columns: repeat(2, 64px); grid-template-areas: "usar buzina" "correr pular"; gap: 10px; z-index: 6; }
     /* cada botão tem lugar fixo: o polegar acha o Pular sempre no mesmo canto */
     #botoes button[data-acao=usar] { grid-area: usar; } #botoes button[data-acao=buzina] { grid-area: buzina; }
     #botoes button[data-acao=correr], #botoes button[data-acao=desvirar] { grid-area: correr; } #botoes button[data-acao=pular] { grid-area: pular; }
@@ -54,7 +58,7 @@
     #joy { position: fixed; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); opacity: 0; pointer-events: none; z-index: 6; }
     #joy-pino { position: absolute; left: 30px; top: 30px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.55); }
     /* só a marca do mapa fica na tela (a licença ODbL pede); o resto dos créditos fica na ajuda */
-    #creditos { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(2px, env(safe-area-inset-bottom)); font-size: 9px; opacity: .5; z-index: 5; pointer-events: auto; text-shadow: 0 0 3px rgba(0,0,0,.6); color: #fff; }
+    #creditos { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(2px + var(--folga-baixo)); font-size: 9px; opacity: .5; z-index: 5; pointer-events: auto; text-shadow: 0 0 3px rgba(0,0,0,.6); color: #fff; }
     #creditos a { color: inherit; text-decoration: none; }
     #creditos-ajuda { font-size: 12px; opacity: .8; margin: 10px 0 0; }
     #creditos-ajuda a { color: inherit; }
@@ -74,6 +78,7 @@
   </style>
 </head>
 <body>
+  <script>if (/deploy-preview|--/.test(location.hostname)) document.body.classList.add('previa');</script>
   <canvas id="tela"></canvas>
   <div id="carregando"><div class="caixa">
     <h1>Praça Viva</h1>

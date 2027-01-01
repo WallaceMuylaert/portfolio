@@ -42,7 +42,6 @@ import { Movimento } from './npc/populacao.ts';
 import { dialogo, dialogoAberto } from './ui/dialogo.ts';
 import type { Dono } from './justica/justica.ts';
 import { modeloPorNome } from './veiculos/fisicaCarro.ts';
-import { pontoNaLinha } from './mundo/geo.ts';
 import { Medidor, Governador, DEGRAUS, memoriaJsMB } from './motor/desempenho.ts';
 import { malhaDeColisao } from './mundo/colisao.ts';
 import type { Collider } from '@dimforge/rapier3d-compat';
@@ -320,7 +319,7 @@ async function iniciar() {
   // vitrine: um de cada veículo estacionado perto do começo. A faixa vira faixa de estacionamento
   // (o trânsito não entra e não empurra os parados) e o lugar de cada um fica fora do caminho
   // das pessoas (ninguém atravessa a lataria)
-  for (const p of estacionarVitrine(mundo.rede.faixas, jx, jz, (x, z, ang, m) => trafego.estacionar(x, z, ang, m), (f) => larguraDaFaixa(mundo.rede, f))) {
+  for (const p of estacionarVitrine(mundo.rede.faixas, jx, jz, (x, z, ang, m) => trafego.estacionar(x, z, ang, m), (f) => larguraDaFaixa(mundo.rede, f), { livre: (x, z, ang, m) => trafego.livre(x, z, ang, m, 0.8) })) {
     trafego.faixasEstacionamento.add(p.faixa);
     const sx = Math.sin(p.angulo), cx = Math.cos(p.angulo), mx = p.m.meio[0] + 0.35, mz = p.m.meio[2] + 0.35;
     const canto = (a: number, b: number): [number, number] => [p.x + cx * a + sx * b, p.z - sx * a + cx * b];
@@ -332,14 +331,11 @@ async function iniciar() {
   // a viatura da polícia (do Estado) fica parada perto do Palácio Tiradentes; os guardas saem dela
   const viatura = (() => {
     const alvo = mapa.lugares.find((l) => /tiradentes/i.test(l.nome ?? '')) ?? { x: jx + 40, z: jz };
-    let melhor: { x: number; z: number; a: number } | null = null, dMin = Infinity;
-    for (const f of mundo.rede.faixas) for (let s = 2; s < f.comprimento - 2; s += 3) {
-      const p = pontoNaLinha(f.pontos, s), d = Math.hypot(p.x - alvo.x, p.z - alvo.z);
-      if (d < dMin) { dMin = d; melhor = { x: p.x + p.dz * 1.2, z: p.z - p.dx * 1.2, a: Math.atan2(p.dx, p.dz) }; }
-    }
-    if (!melhor) return null;
+    // a vaga mais perto do palácio que esteja livre (antes ela caía em cima da bicicleta da vitrine)
     const base = modeloPorNome('Guanabara')!;
-    const c = trafego.estacionar(melhor.x, melhor.z, melhor.a, { ...base, nome: 'Patrulha', tipo: 'viatura da polícia', trafego: 0 }, '#f2f2f2');
+    const melhor = trafego.vagaLivrePerto(mundo.rede.faixas, alvo.x, alvo.z, base);
+    if (!melhor) return null;
+    const c = trafego.estacionar(melhor.x, melhor.z, melhor.angulo, { ...base, nome: 'Patrulha', tipo: 'viatura da polícia', trafego: 0 }, '#f2f2f2');
     // faixa azul e giroflex: desenho próprio, sem brasão de nenhuma polícia de verdade
     const azul = new MeshStandardNodeMaterial({ color: '#1f3f8f', roughness: 0.5 });
     const luz = new MeshStandardNodeMaterial({ color: '#c02020', emissive: '#ff2a2a', emissiveIntensity: 1.5 });
