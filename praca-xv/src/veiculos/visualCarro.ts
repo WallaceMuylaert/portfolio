@@ -1,9 +1,10 @@
 // Veículos desenhados por código, um desenho para cada estilo (todos inventados para o jogo):
 // compacto, sedã, táxi, picape, van, ônibus, moto e bicicleta. Rodas giram e esterçam pela física;
 // a carroceria balança nas curvas e freadas; moto e bicicleta inclinam para dentro da curva.
-import { BufferAttribute, BoxGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, Object3D, TorusGeometry, type BufferGeometry, type Material } from 'three';
+import { BufferAttribute, BoxGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, Object3D, TorusGeometry, Vector3, type BufferGeometry, type Material } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { centroRodaParada, type ModeloCarro } from './fisicaCarro.ts';
+import type { PontosDoVeiculo } from '../humanos/piloto.ts';
 
 const vidro = new MeshStandardMaterial({ color: '#1c2a33', roughness: 0.1, metalness: 0.4 });
 const pneu = new MeshStandardMaterial({ color: '#151515', roughness: 0.9 });
@@ -13,6 +14,9 @@ const cromo = new MeshStandardMaterial({ color: '#c8ccd2', roughness: 0.25, meta
 const farol = new MeshStandardMaterial({ color: '#fffbe8', emissive: '#fff2c4', emissiveIntensity: 0.4 });
 const lanterna = new MeshStandardMaterial({ color: '#8a1010', emissive: '#ff2a1a', emissiveIntensity: 0.3 });
 const branco = new MeshStandardMaterial({ color: '#f2f2ee', roughness: 0.5 });
+/** vidro do carro de quem joga: deixa ver o motorista lá dentro */
+const vidroClaro = new MeshStandardMaterial({ color: '#1c2a33', roughness: 0.08, metalness: 0.3, transparent: true, opacity: 0.38, depthWrite: false });
+const forro = new MeshStandardMaterial({ color: '#2b2a2e', roughness: 0.85 });
 
 /** caixa com a malha dividida em pedaços de ~45 cm: assim a lataria amassa onde bateu */
 const seg = (d: number) => Math.max(1, Math.min(8, Math.round(d / 0.45)));
@@ -20,6 +24,24 @@ const caixa = (l: number, a: number, c: number, x = 0, y = 0, z = 0) => new BoxG
 /** ruído fixo pela posição (o mesmo ponto em duas faces amassa igual: sem rasgar a malha) */
 const ruido = (x: number, y: number, z: number) => { const h = Math.sin(Math.round(x * 12) * 12.9898 + Math.round(y * 12) * 78.233 + Math.round(z * 12) * 37.719) * 43758.5453; return h - Math.floor(h); };
 const tubo = (r: number, comp: number, x: number, y: number, z: number, rx = 0, rz = 0) => new CylinderGeometry(r, r, comp, 8).rotateX(rx).rotateZ(rz).translate(x, y, z);
+type P3 = readonly [number, number, number];
+/** tubo reto de `a` até `b` */
+const tuboEntre = (r: number, a: P3, b: P3, lados = 6) => {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], comp = Math.hypot(dx, dy, dz);
+  const o = new Object3D();
+  o.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+  o.lookAt(b[0], b[1], b[2]); o.rotateX(Math.PI / 2); o.updateMatrix();
+  return new CylinderGeometry(r, r, comp, lados).applyMatrix4(o.matrix);
+};
+const ponto = (x: number, y: number, z: number, pai: Object3D) => { const o = new Object3D(); o.position.set(x, y, z); pai.add(o); return o; };
+/** voltas da roda por volta do pedal (relação de marcha média de bicicleta urbana) */
+export const RELACAO_PEDAL = 2.4;
+/** pedivela parado: pedal direito à frente e no alto, pronto para sair (ângulo do pedivela) */
+const PEDAL_PRONTO = -2.1;
+/** abaixo desta velocidade (m/s, ~1 km/h) quem pilota põe o pé no chão */
+export const VEL_APOIO = 0.28;
+/** quanto o volante gira por radiano de esterço das rodas */
+const VOLANTE_RELACAO = 2.6;
 
 export class VisualCarro {
   readonly raiz = new Group();
@@ -40,6 +62,31 @@ export class VisualCarro {
   private foraDaLataria = 0;
   /** porta do motorista (lado esquerdo), com a dobradiça na frente: abre no roubo */
   readonly porta: Group | null = null;
+  /** maçaneta da porta do motorista (anda com a porta): onde a mão pega no roubo */
+  readonly macaneta: Object3D | null = null;
+  /** guidão de moto e bicicleta: gira com o esterço em volta do eixo da direção (garfo, guidão e pegas juntos) */
+  readonly guidao: Group | null = null;
+  /** pedivela da bicicleta: gira com a velocidade; os pedais ficam sempre nivelados */
+  readonly pedivela: Group | null = null;
+  /** onde quem pilota encosta (selim, pegas, pedais); nos carros só depois de `mostrarMotorista` */
+  pontos: PontosDoVeiculo | null = null;
+  /** 0 andando, 1 parado (quem pilota moto ou bicicleta põe o pé no chão) */
+  apoio = 0;
+  /** ângulo do pedivela (rad) */
+  anguloPedal = 0;
+  /** eixo da direção no espaço da carroceria (do eixo da roda da frente para o alto da caixa de direção) */
+  private eixoDirecao = new Vector3(0, 1, 0);
+  private pedais: Object3D[] = [];
+  private assentoBase = new Vector3();
+  /** quanto o quadril sai do selim para a frente e para baixo quando apoia o pé (bicicleta) */
+  private deslize: [number, number] = [0, 0];
+  private chaoPe: Object3D | null = null;
+  /** vidros por onde se vê quem dirige (ficam claros com o motorista à mostra) */
+  private vidrosCabine: Mesh[] = [];
+  private interior: Group | null = null;
+  private volante: Group | null = null;
+  private medidasCabine: { x: number; y: number; z: number; frente: number; piso: number; fundo: number; inclVolante: number; largura: number } | null = null;
+  private pontosCarro: PontosDoVeiculo | null = null;
 
   constructor(m: ModeloCarro, cor: string) {
     this.duasRodas = !!m.duasRodas;
@@ -51,6 +98,7 @@ export class VisualCarro {
       const mesh = new Mesh(Array.isArray(g) ? mergeGeometries(g) : g, mat);
       mesh.castShadow = sombra;
       this.carroceria.add(mesh);
+      if (mat === vidro) this.vidrosCabine.push(mesh);
       return mesh;
     };
     const [mx, my, mz] = m.meio;
@@ -70,7 +118,9 @@ export class VisualCarro {
       chapa.castShadow = true;
       porta.add(chapa, janela, macaneta);
       this.carroceria.add(porta);
+      this.vidrosCabine.push(janela);
       (this as { porta: Group | null }).porta = porta;
+      (this as { macaneta: Object3D | null }).macaneta = ponto(0.06, fundo + alt * 0.42, -comp * 0.78, porta);
     }
     // rodas
     const largura = m.estilo === 'bike' ? 0.05 : m.estilo === 'moto' ? 0.14 : m.estilo === 'onibus' ? 0.32 : 0.24;
@@ -104,6 +154,7 @@ export class VisualCarro {
     const corpo = (topo: number) => caixa(L, topo - fundo, mz * 2, 0, (topo + fundo) / 2, 0);
     // altura do piso da cabine (onde começa o vidro)
     const piso = my * 0.6;
+    let cabine = { frente: mz * 0.42, quadril: piso - 0.4, recuo: 0.85, incl: 0.45 };
     const vidroCabine = (alt: number, comp: number, z: number, recuoTeto = 0.92) => {
       add(caixa(L * 0.9, alt, comp, 0, piso + alt / 2, z), vidro);
       add(caixa(L * 0.92, 0.06, comp * recuoTeto, 0, piso + alt + 0.03, z), p);
@@ -112,10 +163,12 @@ export class VisualCarro {
       case 'hatch':
         add([corpo(my * 0.4), caixa(L * 0.98, my * 0.25, mz * 0.6, 0, my * 0.48, mz * 0.68)], p);
         vidroCabine(my * 1.0, mz * 1.25, -mz * 0.3, 0.95);
+        cabine = { frente: mz * 0.325, quadril: piso - 0.4, recuo: 0.85, incl: 0.45 };
         break;
       case 'picape':
         add([corpo(my * 0.4), caixa(L * 0.98, my * 0.3, mz * 0.62, 0, my * 0.5, mz * 0.66)], p);
         vidroCabine(my * 1.0, mz * 0.7, mz * 0.05);
+        cabine = { frente: mz * 0.4, quadril: piso - 0.4, recuo: 0.85, incl: 0.45 };
         // caçamba aberta: laterais e tampa
         add([caixa(0.06, my * 0.55, mz * 0.9, mx - 0.03, piso + my * 0.2, -mz * 0.52), caixa(0.06, my * 0.55, mz * 0.9, -mx + 0.03, piso + my * 0.2, -mz * 0.52),
           caixa(L, my * 0.55, 0.06, 0, piso + my * 0.2, -mz + 0.03)], p);
@@ -125,13 +178,19 @@ export class VisualCarro {
       case 'van':
         add([corpo(my * 0.65), caixa(L, my * 0.6, mz * 1.85, 0, my * 0.95, -mz * 0.07)], p);
         // faixa de janelas e para-brisa
-        add([caixa(L * 1.01, my * 0.42, mz * 1.6, 0, my * 0.95, -mz * 0.12), caixa(L * 0.92, my * 0.5, 0.05, 0, my * 0.9, mz * 0.93)], vidro);
+        add(caixa(L * 1.01, my * 0.42, mz * 1.6, 0, my * 0.95, -mz * 0.12), vidro);
+        this.vidrosCabine.pop(); // as janelas do salão ficam escuras (lá atrás não tem ninguém)
+        add(caixa(L * 0.92, my * 0.5, 0.05, 0, my * 0.9, mz * 0.93), vidro);
+        cabine = { frente: mz * 0.9, quadril: my * 0.74 - 0.38, recuo: 0.8, incl: 0.6 };
         add(caixa(L * 1.01, 0.12, mz * 2.01, 0, my * 0.45, 0), branco);
         break;
       case 'onibus': {
         add(corpo(my), p);
         // janelas dos dois lados, para-brisa grande, letreiro e porta
-        add([caixa(L * 1.01, my * 0.55, mz * 1.75, 0, my * 0.45, -mz * 0.05), caixa(L * 0.92, my * 0.75, 0.05, 0, my * 0.25, mz + 0.01)], vidro);
+        add(caixa(L * 1.01, my * 0.55, mz * 1.75, 0, my * 0.45, -mz * 0.05), vidro);
+        this.vidrosCabine.pop(); // janelas dos passageiros continuam escuras
+        add(caixa(L * 0.92, my * 0.75, 0.05, 0, my * 0.25, mz + 0.01), vidro);
+        cabine = { frente: mz - 0.05, quadril: -my * 0.125 - 0.05, recuo: 1.0, incl: 1.0 };
         add(caixa(L * 0.8, my * 0.16, 0.06, 0, my * 0.85, mz + 0.02), new MeshStandardMaterial({ color: '#111', emissive: '#ffb020', emissiveIntensity: 0.6 }));
         add(caixa(L * 1.015, my * 0.14, mz * 2.01, 0, -my * 0.2, 0), branco);
         add(caixa(0.05, my * 0.45 - fundo, 1.1, mx + 0.01, (my * 0.45 + fundo) / 2, mz * 0.72), vidro);
@@ -141,12 +200,15 @@ export class VisualCarro {
       default: // sedã e táxi
         add([corpo(my * 0.4), caixa(L * 0.98, my * 0.25, mz * 0.7, 0, my * 0.48, mz * 0.62), caixa(L * 0.98, my * 0.25, mz * 0.5, 0, my * 0.48, -mz * 0.72)], p);
         vidroCabine(my * 0.95, mz * 1.0, -mz * 0.08);
+        cabine = { frente: mz * 0.42, quadril: piso - 0.4, recuo: 0.85, incl: 0.45 };
         if (m.estilo === 'taxi') {
           // táxi do Rio: faixa azul na lateral e luminoso no teto
           add(caixa(L * 1.01, 0.14, mz * 1.6, 0, my * 0.1, 0), new MeshStandardMaterial({ color: '#1f4fa3', roughness: 0.5 }));
           add(caixa(0.5, 0.14, 0.2, 0, piso + my * 0.95 + 0.13, -mz * 0.08), new MeshStandardMaterial({ color: '#ffffff', emissive: '#fff6c0', emissiveIntensity: 0.5 }));
         }
     }
+    // lugar do motorista (lado esquerdo): o interior só é montado quando alguém dirige à mostra
+    this.medidasCabine = { x: mx * 0.42, y: cabine.quadril, z: cabine.frente - cabine.recuo, frente: cabine.frente, piso, fundo, inclVolante: cabine.incl, largura: L };
     const altF = m.estilo === 'onibus' ? -my * 0.55 : my * 0.2, altT = m.estilo === 'onibus' ? -my * 0.5 : my * 0.25;
     for (const lado of [1, -1]) {
       add(caixa(0.3, 0.12, 0.05, lado * (mx - 0.25), altF, mz + 0.01), farol, false);
@@ -154,38 +216,131 @@ export class VisualCarro {
     }
   }
 
-  /** moto: quadro, tanque, banco, guidão, escapamento e farol */
-  private moto(m: ModeloCarro, add: (g: BufferGeometry | BufferGeometry[], mat: Material, sombra?: boolean) => Mesh) {
-    const [, my, mz] = m.meio, e = m.entreEixos, cy = -my * 0.35;
-    add([caixa(0.26, 0.22, 0.55, 0, cy + 0.42, 0.12), caixa(0.2, 0.16, 0.42, 0, cy + 0.12, -0.05)], this.pintura); // tanque e carenagem
-    add([caixa(0.24, 0.08, 0.6, 0, cy + 0.5, -0.32), caixa(0.1, 0.3, 0.5, 0, cy + 0.12, -0.05)], preto); // banco e motor
-    add([tubo(0.025, 0.75, 0, cy + 0.3, e - 0.08, 0.35), tubo(0.025, 0.75, 0.09, cy + 0.3, e - 0.08, 0.35)], cromo); // garfo
-    add(tubo(0.018, 0.62, 0, cy + 0.68, e - 0.18, 0, Math.PI / 2), cromo); // guidão
-    add(tubo(0.04, 0.6, 0.15, cy + 0.12, -0.45, Math.PI / 2 - 0.15), cromo); // escapamento
-    add(caixa(0.14, 0.1, 0.06, 0, cy + 0.55, e - 0.02), farol, false);
-    add(caixa(0.12, 0.06, 0.04, 0, cy + 0.48, -mz + 0.02), this.lanternas, false);
-    add(caixa(0.2, 0.04, 0.5, 0, cy + 0.32, -e + 0.05), this.pintura); // para-lama de trás
-    this.assento.position.set(0, cy + 0.5, -0.32);
+  /**
+   * Guidão (moto e bicicleta): grupo preso no eixo da roda da frente que gira em volta do eixo
+   * da direção (a linha do garfo até o alto da caixa de direção, inclinada como na vida real).
+   * `alto`: alto da caixa de direção. Devolve o grupo e uma função que põe pontos dentro dele
+   * a partir de coordenadas da carroceria.
+   */
+  private montarGuidao(frente: P3, alto: P3) {
+    const g = new Group();
+    g.position.set(...frente);
+    this.carroceria.add(g);
+    this.eixoDirecao.set(alto[0] - frente[0], alto[1] - frente[1], alto[2] - frente[2]).normalize();
+    (this as { guidao: Group | null }).guidao = g;
+    const rel = (q: P3): P3 => [q[0] - frente[0], q[1] - frente[1], q[2] - frente[2]];
+    const malha = (geo: BufferGeometry | BufferGeometry[], mat: Material) => {
+      const m = new Mesh(Array.isArray(geo) ? mergeGeometries(geo) : geo, mat);
+      m.castShadow = true;
+      g.add(m);
+      return m;
+    };
+    return { g, rel, malha };
   }
 
-  /** bicicleta: quadro de tubos, selim, guidão */
-  private bike(m: ModeloCarro, add: (g: BufferGeometry | BufferGeometry[], mat: Material, sombra?: boolean) => Mesh) {
-    const [, my] = m.meio, e = m.entreEixos, cy = -my * 0.35;
-    const t = (r: number, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => {
-      const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, comp = Math.hypot(dx, dy, dz);
-      const g = new CylinderGeometry(r, r, comp, 6);
-      const o = new Object3D();
-      o.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-      o.lookAt(x1, y1, z1); o.rotateX(Math.PI / 2); o.updateMatrix();
-      return g.applyMatrix4(o.matrix);
-    };
-    const pedal = [0, cy + 0.02, -0.02] as const, selim = [0, cy + 0.55, -0.18] as const, cabeca = [0, cy + 0.52, e - 0.12] as const;
+  /** pontos de quem pilota moto ou bicicleta, e o lugar do pé no chão */
+  private pontosDuasRodas(assento: P3, pegas: [Object3D, Object3D], pes: [Object3D, Object3D], tronco: number, chaoPe: P3, deslize: [number, number]) {
+    this.assento.position.set(...assento);
+    this.assentoBase.set(...assento);
+    this.deslize = deslize;
+    // o pé no chão fica no espaço da física (não inclina com o veículo); a altura do chão vem das rodas
+    this.chaoPe = ponto(...chaoPe, this.raiz);
+    this.pontos = { assento: this.assento, pegas, pes, tronco, chao: this.chaoPe, apoio: 0 };
+  }
+
+  /** moto: quadro, tanque, banco, motor, escapamento; garfo, guidão e farol giram com a direção */
+  private moto(m: ModeloCarro, add: (g: BufferGeometry | BufferGeometry[], mat: Material, sombra?: boolean) => Mesh) {
+    const [, my, mz] = m.meio, e = m.entreEixos, r = m.rodaRaio, eixo = centroRodaParada(my), chao = eixo - r;
+    // caixa de direção com 25° de cáster (do eixo da roda da frente, para cima e para trás)
+    const k = Math.tan((25 * Math.PI) / 180);
+    const naDirecao = (alt: number): P3 => [0, chao + alt, e - (alt - r) * k];
+    const dirBaixo = naDirecao(0.7), dirAlto = naDirecao(0.95);
+    const assento: P3 = [0, chao + 0.9, -0.3];
+    add([caixa(0.24, 0.2, 0.46, 0, chao + 0.9, 0.13), caixa(0.2, 0.1, 0.32, 0, chao + 0.78, -0.86), caixa(0.2, 0.04, 0.46, 0, chao + 0.69, -e + 0.02)], this.pintura); // tanque, rabeta, para-lama de trás
+    add([caixa(0.26, 0.09, 0.58, 0, chao + 0.775, -0.4), caixa(0.24, 0.3, 0.42, 0, chao + 0.43, 0.02)], preto); // banco e motor
     add([
-      t(0.018, ...pedal, ...selim), t(0.018, ...pedal, ...cabeca), t(0.016, ...selim, ...cabeca),
-      t(0.012, ...pedal, 0, cy, -e), t(0.012, ...selim, 0, cy, -e), t(0.016, ...cabeca, 0, cy, e),
+      tuboEntre(0.03, dirAlto, [0, chao + 0.62, -0.2]), tuboEntre(0.028, dirBaixo, [0, chao + 0.32, 0.12]), // quadro
+      tuboEntre(0.02, [0.09, chao + 0.62, -0.2], [0.09, eixo, -e]), tuboEntre(0.02, [-0.09, chao + 0.62, -0.2], [-0.09, eixo, -e]), // balança
+      tuboEntre(0.04, [-0.15, chao + 0.3, 0.05], [-0.15, chao + 0.4, -0.7]), // escapamento (lado direito)
+      tuboEntre(0.012, [0.12, chao + 0.3, -0.02], [0.21, chao + 0.3, -0.02]), tuboEntre(0.012, [-0.12, chao + 0.3, -0.02], [-0.21, chao + 0.3, -0.02]), // pedaleiras
+    ], cromo);
+    add(caixa(0.12, 0.06, 0.04, 0, chao + 0.8, -mz + 0.02), this.lanternas, false);
+    // direção: garfo, mesas, guidão com manoplas, farol e para-lama da frente
+    const { rel, malha, g } = this.montarGuidao([0, eixo, e], dirAlto);
+    const topoGuidao: P3 = [0, dirAlto[1] + 0.07, dirAlto[2] - 0.05];
+    const pegaE: P3 = [0.33, topoGuidao[1] + 0.02, topoGuidao[2] - 0.09], pegaD: P3 = [-0.33, pegaE[1], pegaE[2]];
+    malha([
+      tuboEntre(0.026, rel([0.09, eixo, e]), rel([0.09, dirAlto[1], dirAlto[2]])), tuboEntre(0.026, rel([-0.09, eixo, e]), rel([-0.09, dirAlto[1], dirAlto[2]])),
+      tuboEntre(0.016, rel(dirAlto), rel(topoGuidao)), tuboEntre(0.014, rel([0.24, pegaE[1], pegaE[2] + 0.03]), rel([-0.24, pegaE[1], pegaE[2] + 0.03])),
+      tuboEntre(0.014, rel([0.24, pegaE[1], pegaE[2] + 0.03]), rel([0.27, pegaE[1], pegaE[2]])), tuboEntre(0.014, rel([-0.24, pegaE[1], pegaE[2] + 0.03]), rel([-0.27, pegaE[1], pegaE[2]])),
+    ], cromo);
+    malha([caixa(0.26, 0.05, 0.12, ...rel(dirBaixo)), caixa(0.26, 0.05, 0.12, ...rel(dirAlto)),
+      tuboEntre(0.02, rel([0.27, pegaE[1], pegaE[2]]), rel([0.38, pegaE[1], pegaE[2]])), tuboEntre(0.02, rel([-0.27, pegaE[1], pegaE[2]]), rel([-0.38, pegaE[1], pegaE[2]]))], preto);
+    malha(caixa(0.16, 0.04, 0.5, ...rel([0, eixo + r + 0.06, e + 0.02])), this.pintura);
+    const luz = malha(caixa(0.15, 0.12, 0.08, ...rel([0, dirAlto[1] - 0.06, dirAlto[2] + 0.12])), farol);
+    luz.castShadow = false;
+    const pegas: [Object3D, Object3D] = [ponto(...rel(pegaE), g), ponto(...rel(pegaD), g)];
+    // a planta do pé pisa na pedaleira, um pouco para fora do quadro
+    const pes: [Object3D, Object3D] = [ponto(0.17, chao + 0.315, -0.02, this.carroceria), ponto(-0.17, chao + 0.315, -0.02, this.carroceria)];
+    this.pontosDuasRodas(assento, pegas, pes, 0.42, [0.36, chao, -0.15], [0.03, 0.02]);
+  }
+
+  /** bicicleta urbana: quadro de tubos, selim, pedivela que gira, guidão com garfo que esterça */
+  private bike(m: ModeloCarro, add: (g: BufferGeometry | BufferGeometry[], mat: Material, sombra?: boolean) => Mesh) {
+    const [, my] = m.meio, e = m.entreEixos, r = m.rodaRaio, eixo = centroRodaParada(my), chao = eixo - r;
+    // movimento central a 29 cm do chão, um pouco atrás do meio (como numa bicicleta de verdade)
+    const mc: P3 = [0, chao + 0.29, -0.07];
+    // caixa de direção a 72° (do eixo da roda da frente para cima e para trás); tubo do selim a 73°
+    const kd = 1 / Math.tan((72 * Math.PI) / 180), ts = (73 * Math.PI) / 180;
+    const naDirecao = (alt: number): P3 => [0, chao + alt, e - (alt - r) * kd];
+    const noSelim = (d: number): P3 => [0, mc[1] + d * Math.sin(ts), mc[2] - d * Math.cos(ts)];
+    const dirBaixo = naDirecao(0.76), dirAlto = naDirecao(0.92), topoQuadro = noSelim(0.5), selim = noSelim(0.71);
+    add([
+      tuboEntre(0.019, mc, topoQuadro), tuboEntre(0.021, mc, dirBaixo), tuboEntre(0.017, topoQuadro, dirAlto), tuboEntre(0.024, dirBaixo, dirAlto),
+      ...[1, -1].flatMap((l) => [tuboEntre(0.011, [l * 0.03, mc[1], mc[2]], [l * 0.06, eixo, -e]), tuboEntre(0.01, [l * 0.025, topoQuadro[1] - 0.02, topoQuadro[2]], [l * 0.06, eixo, -e])]),
+      caixa(0.06, 0.012, 0.42, 0, eixo + r + 0.05, -e + 0.04), // para-lama de trás
     ], this.pintura);
-    add([caixa(0.12, 0.04, 0.22, 0, cy + 0.6, -0.2), tubo(0.012, 0.5, 0, cy + 0.66, e - 0.15, 0, Math.PI / 2)], preto);
-    this.assento.position.set(0, cy + 0.6, -0.2);
+    // canote e selim (largo atrás, estreito na frente)
+    add([tuboEntre(0.013, topoQuadro, selim), caixa(0.15, 0.045, 0.13, 0, selim[1] + 0.02, selim[2] - 0.03), caixa(0.07, 0.04, 0.14, 0, selim[1] + 0.02, selim[2] + 0.09)], preto);
+    // pedivela: eixo, coroa do lado direito, dois braços de 17 cm e os pedais (que ficam nivelados)
+    const pv = new Group();
+    pv.position.set(...mc);
+    this.carroceria.add(pv);
+    (this as { pedivela: Group | null }).pedivela = pv;
+    const pecasPv = [tuboEntre(0.012, [0.085, 0, 0], [-0.085, 0, 0]), new TorusGeometry(0.09, 0.008, 4, 20).rotateY(Math.PI / 2).translate(-0.06, 0, 0)];
+    const pes: Object3D[] = [];
+    for (const [lado, x] of [[1, 0.085], [-1, -0.085]] as const) {
+      // braço esquerdo para cima, direito para baixo (ângulo 0)
+      const y = lado * 0.17;
+      pecasPv.push(tuboEntre(0.011, [x, 0, 0], [x, y, 0]));
+      const pedal = new Group();
+      pedal.position.set(x, y, 0);
+      pv.add(pedal);
+      const corpo = new Mesh(mergeGeometries([caixa(0.09, 0.022, 0.07, lado * 0.055, 0, 0), tuboEntre(0.007, [0, 0, 0], [lado * 0.01, 0, 0])]), preto);
+      corpo.castShadow = true;
+      pedal.add(corpo);
+      this.pedais.push(pedal);
+      pes.push(ponto(lado * 0.06, 0.012, 0, pedal));
+    }
+    const mPv = new Mesh(mergeGeometries(pecasPv), cromo);
+    mPv.castShadow = true;
+    pv.add(mPv);
+    // direção: garfo até o eixo da frente, avanço e guidão com pegas
+    const { rel, malha, g } = this.montarGuidao([0, eixo, e], dirAlto);
+    const avanco: P3 = [0, dirAlto[1] + 0.12, dirAlto[2] - 0.02];
+    const pegaE: P3 = [0.28, avanco[1] + 0.02, avanco[2] - 0.06], pegaD: P3 = [-0.28, pegaE[1], pegaE[2]];
+    malha([
+      tuboEntre(0.012, rel([0.045, eixo, e]), rel([0.03, dirBaixo[1], dirBaixo[2]])), tuboEntre(0.012, rel([-0.045, eixo, e]), rel([-0.03, dirBaixo[1], dirBaixo[2]])),
+      tuboEntre(0.014, rel(dirAlto), rel(avanco)),
+      tuboEntre(0.011, rel([0.2, avanco[1], avanco[2]]), rel([-0.2, avanco[1], avanco[2]])),
+      tuboEntre(0.011, rel([0.2, avanco[1], avanco[2]]), rel([0.24, pegaE[1], pegaE[2] + 0.02])), tuboEntre(0.011, rel([-0.2, avanco[1], avanco[2]]), rel([-0.24, pegaE[1], pegaE[2] + 0.02])),
+    ], this.pintura);
+    malha([tuboEntre(0.017, rel([0.235, pegaE[1], pegaE[2] + 0.015]), rel([0.33, pegaE[1], pegaE[2] - 0.01])), tuboEntre(0.017, rel([-0.235, pegaE[1], pegaE[2] + 0.015]), rel([-0.33, pegaE[1], pegaE[2] - 0.01])),
+      caixa(0.06, 0.012, 0.36, ...rel([0, eixo + r + 0.05, e - 0.02]))], preto);
+    const pegas: [Object3D, Object3D] = [ponto(...rel(pegaE), g), ponto(...rel(pegaD), g)];
+    // o quadril (osso da bacia) fica uns 8 cm acima do selim
+    const assento: P3 = [0, selim[1] + 0.045 + 0.08, selim[2] + 0.01];
+    this.pontosDuasRodas(assento, pegas, [pes[0], pes[1]], 0.62, [0.34, chao, assento[2] + 0.2], [0.1, 0.12]);
   }
 
   /**
@@ -194,12 +349,40 @@ export class VisualCarro {
    */
   atualizar(dt: number, velocidade: number, esterco: number, raio: number, rodas: (i: number) => [number, number, number], freando: boolean, acelLateral = 0, acelFrente = 0) {
     this.giro += (velocidade / raio) * dt;
+    const frente = this.duasRodas ? 1 : 2;
+    let chao = 0;
     if (this.duasRodas) {
-      // inclina para dentro da curva como na vida real: ângulo cujo seno é a aceleração lateral sobre g
-      const alvo = Math.max(-0.7, Math.min(0.7, Math.atan2(-acelLateral, 9.81)));
+      // parado, quem pilota apoia o pé esquerdo no chão (desce devagar, sobe rápido ao sair)
+      const alvoApoio = Math.abs(velocidade) < VEL_APOIO ? 1 : 0;
+      this.apoio += (alvoApoio - this.apoio) * Math.min(1, dt * (alvoApoio ? 3 : 8));
+      // inclina para dentro da curva como na vida real: ângulo cujo seno é a aceleração lateral
+      // sobre g; parado, deita um pouco para a esquerda, para o lado do pé no chão
+      const alvo = Math.max(-0.7, Math.min(0.7, Math.atan2(-acelLateral, 9.81))) * (1 - this.apoio) - 0.1 * this.apoio;
       this.inclinacao += (alvo - this.inclinacao) * Math.min(1, dt * 5);
-      this.base.rotation.z = this.inclinacao;
+      // gira em volta do ponto em que os pneus tocam o chão (e não do meio do quadro, que
+      // levantava as rodas e as jogava para o lado nas curvas)
+      chao = Math.min(rodas(0)[1], rodas(1)[1]) - raio;
+      const th = this.inclinacao;
+      this.base.rotation.z = th;
+      this.base.position.set(chao * Math.sin(th), chao * (1 - Math.cos(th)), 0);
       this.carroceria.rotation.set(0, 0, 0);
+      if (this.chaoPe) this.chaoPe.position.y = chao;
+      this.assento.position.set(this.assentoBase.x, this.assentoBase.y - this.deslize[1] * this.apoio, this.assentoBase.z + this.deslize[0] * this.apoio);
+      if (this.pontos) { this.pontos.apoio = this.apoio; this.pontos.giroTronco = esterco * 0.6; }
+      // guidão esterça em volta do eixo da direção (o mesmo da roda da frente)
+      this.guidao?.quaternion.setFromAxisAngle(this.eixoDirecao, esterco);
+      if (this.pedivela) {
+        if (this.apoio < 0.5) {
+          // pedala com a roda de trás (para trás a catraca solta e o pedal não gira)
+          if (velocidade > 0) this.anguloPedal += (velocidade / raio / RELACAO_PEDAL) * dt;
+        } else {
+          // parado: leva o pedal direito para a frente e para cima, pronto para sair
+          const falta = Math.atan2(Math.sin(PEDAL_PRONTO - this.anguloPedal), Math.cos(PEDAL_PRONTO - this.anguloPedal));
+          this.anguloPedal += falta * Math.min(1, dt * 4);
+        }
+        this.pedivela.rotation.x = this.anguloPedal;
+        for (const p of this.pedais) p.rotation.x = -this.anguloPedal;
+      }
     } else {
       // balanço visual da carroceria pela aceleração (mola-amortecedor simples)
       const alvoRol = Math.max(-0.07, Math.min(0.07, acelLateral * 0.009));
@@ -207,14 +390,17 @@ export class VisualCarro {
       this.rolagem += (alvoRol - this.rolagem) * Math.min(1, dt * 6);
       this.arfagem += (alvoArf - this.arfagem) * Math.min(1, dt * 6);
       this.carroceria.rotation.set(this.arfagem, 0, this.rolagem);
+      // volante gira com o esterço (para a esquerda, o alto do volante vai para a esquerda)
+      if (this.volante) this.volante.rotation.z = -esterco * VOLANTE_RELACAO;
     }
-    const frente = this.duasRodas ? 1 : 2;
+    void chao;
     for (let i = 0; i < this.rodas.length; i++) {
       const [x, y, z] = rodas(i);
       const r = this.rodas[i];
       // a roda fica um dedo para fora da lataria, como num carro de verdade (a física não muda)
       r.position.set(x === 0 ? 0 : x + Math.sign(x) * this.foraDaLataria, y, z);
-      r.rotation.y = i < frente ? esterco : 0;
+      if (i < frente && this.duasRodas) r.quaternion.setFromAxisAngle(this.eixoDirecao, esterco);
+      else r.rotation.y = i < frente ? esterco : 0;
       r.children[0].rotation.x = this.giro;
     }
     this.lanternas.emissiveIntensity = freando ? 2.5 : 0.3;
@@ -262,6 +448,49 @@ export class VisualCarro {
       }
       if (mexeu) { pos.needsUpdate = true; m.geometry.computeVertexNormals(); }
     }
+  }
+
+  /**
+   * Mostra (ou esconde) quem dirige o carro: vidros ficam claros e aparecem bancos, painel e
+   * volante (montados só na primeira vez, e só neste carro). Com o motorista à mostra,
+   * `pontos` diz onde ele senta, segura o volante e pisa.
+   */
+  mostrarMotorista(sim: boolean) {
+    const c = this.medidasCabine;
+    if (!c) return;
+    if (sim && !this.interior) {
+      const g = new Group();
+      const pecas = [
+        caixa(c.largura * 0.86, 0.16, 0.32, 0, c.piso - 0.05, c.frente - 0.2), // painel
+        caixa(0.46, 0.09, 0.5, c.x, c.y - 0.1, c.z + 0.05), // assento do banco
+      ];
+      // encostos e apoios de cabeça (o do passageiro também, menos no ônibus)
+      for (const x of c.largura > 2.2 ? [c.x] : [c.x, -c.x]) {
+        pecas.push(new BoxGeometry(0.46, 0.62, 0.1).rotateX(-0.18).translate(x, c.y + 0.24, c.z - 0.2), caixa(0.24, 0.16, 0.08, x, c.y + 0.66, c.z - 0.3));
+      }
+      const fixo = new Mesh(mergeGeometries(pecas), forro);
+      g.add(fixo);
+      // volante: inclinado com o alto para o motorista; a coluna vai até o painel
+      const base = new Group();
+      base.position.set(c.x, c.y + 0.42, c.frente - 0.42);
+      base.rotation.x = -c.inclVolante;
+      const giro = new Group();
+      giro.add(new Mesh(mergeGeometries([new TorusGeometry(0.185, 0.02, 6, 20), caixa(0.3, 0.03, 0.02), caixa(0.03, 0.12, 0.02, 0, -0.06), tubo(0.03, 0.3, 0, 0, 0.15, Math.PI / 2)]), preto));
+      base.add(giro);
+      g.add(base);
+      this.carroceria.add(g);
+      this.interior = g;
+      this.volante = giro;
+      // mãos no volante "dez para as duas"; pés nos pedais, no assoalho à frente
+      const a = Math.PI / 6, rv = 0.185;
+      const pegas: [Object3D, Object3D] = [ponto(rv * Math.cos(a), rv * Math.sin(a), 0, giro), ponto(-rv * Math.cos(a), rv * Math.sin(a), 0, giro)];
+      const pes: [Object3D, Object3D] = [ponto(c.x + 0.12, c.y - 0.14, c.frente - 0.14, g), ponto(c.x - 0.1, c.y - 0.14, c.frente - 0.12, g)];
+      const assento = ponto(c.x, c.y, c.z, g);
+      this.pontosCarro = { assento, pegas, pes };
+    }
+    if (this.interior) this.interior.visible = sim;
+    for (const v of this.vidrosCabine) v.material = sim ? vidroClaro : vidro;
+    this.pontos = sim ? this.pontosCarro : null;
   }
 
   /** abre a porta do motorista (0 fechada, 1 aberta): gira para fora pela dobradiça da frente */
