@@ -274,11 +274,12 @@ async function iniciar() {
     multidao.maxBonecos = p.bonecos;
     distanciaNevoa = p.distancia;
     blocos?.materiais.nitidez(p.nitidez);
-    // sombra: mapa novo do tamanho do nível (o velho é jogado fora e refeito no próximo quadro)
-    if (p.sombra !== tamSombra || p.sombraArea !== area) {
-      tamSombra = p.sombra; area = p.sombraArea;
-      sol.shadow.mapSize.set(tamSombra, tamSombra);
-      sol.shadow.map?.dispose(); (sol.shadow as { map: unknown }).map = null;
+    // sombra: o tamanho do mapa só muda antes do primeiro desenho. Trocar depois jogava fora a
+    // textura que a placa de vídeo ainda usava ("Destroyed texture ... Depth24Plus") e a tela
+    // ficava sem imagem; no meio do jogo muda só a área coberta, e o tamanho novo vale ao abrir
+    if (!sol.shadow.map && p.sombra !== tamSombra) { tamSombra = p.sombra; sol.shadow.mapSize.set(tamSombra, tamSombra); }
+    if (p.sombraArea !== area) {
+      area = p.sombraArea;
       Object.assign(sol.shadow.camera, { left: -area, right: area, top: area, bottom: -area });
       sol.shadow.camera.updateProjectionMatrix();
     }
