@@ -179,3 +179,38 @@ test('vitrine fica parada: o trânsito não entra na faixa de estacionamento nem
     assert.ok(Math.hypot(p.x - antes[k][0], p.z - antes[k][1]) < 0.5, `${c.fisica.modelo.nome} foi empurrado ${Math.hypot(p.x - antes[k][0], p.z - antes[k][1]).toFixed(1)} m`);
   });
 });
+
+test('nada estacionado um dentro do outro: vitrine, viatura e trânsito por 60 s (mapa real)', { skip: !existsSync(new URL('../gerado/mapa-jogo.json', import.meta.url)) && 'sem o mapa', timeout: 240000 }, async () => {
+  const { sobreposicao } = await import('../src/veiculos/espaco.ts');
+  const { retanguloDe } = await import('../src/veiculos/trafego.ts');
+  const mapa: Mapa = JSON.parse(readFileSync(new URL('../gerado/mapa-jogo.json', import.meta.url), 'utf8'));
+  const rede = montarRede(mapa);
+  const { w } = await mundo();
+  const t = new Trafego(R, w, rede, new Group(), new Eventos(), 14);
+  const inicio = mapa.lugares.find((l) => l.nome === 'Chafariz do Mestre Valentim')!;
+  const parados = estacionarVitrine(rede.faixas, inicio.x - 12, inicio.z + 6, (x, z, a, m) => t.estacionar(x, z, a, m), (f) => larguraDaFaixa(rede, f), { livre: (x, z, a, m) => t.livre(x, z, a, m, 0.8) });
+  for (const p of parados) t.faixasEstacionamento.add(p.faixa);
+  // a viatura procura vaga livre perto do palácio (antes caía em cima da bicicleta da vitrine)
+  const palacio = mapa.lugares.find((l) => /tiradentes/i.test(l.nome ?? ''))!;
+  const guanabara = MODELOS.find((m) => m.nome === 'Guanabara')!;
+  const vaga = t.vagaLivrePerto(rede.faixas, palacio.x, palacio.z, guanabara);
+  assert.ok(vaga, 'achou vaga para a viatura');
+  t.estacionar(vaga!.x, vaga!.z, vaga!.angulo, guanabara);
+  const jog = { x: inicio.x, z: inicio.z };
+  for (let i = 0; i < 9; i++) t.nascerPerto(jog, 20, 150);
+  let pior = 0, quem = '';
+  for (let i = 0; i < 60 * 60; i++) {
+    t.passo(1 / 60, () => false, jog, null);
+    for (const c of t.carros) c.fisica.passo(1 / 60);
+    w.step();
+    if (i % 30 !== 0) continue;
+    const cs = t.carros;
+    for (let a = 0; a < cs.length; a++) for (let b = a + 1; b < cs.length; b++) {
+      const p = sobreposicao(retanguloDe(cs[a]), retanguloDe(cs[b])).prof;
+      // um carro andando pode encostar (é batida, a física separa); parado dentro do outro não
+      const paradosOs2 = Math.hypot(cs[a].fisica.corpo.linvel().x, cs[a].fisica.corpo.linvel().z) < 0.3 && Math.hypot(cs[b].fisica.corpo.linvel().x, cs[b].fisica.corpo.linvel().z) < 0.3;
+      if (paradosOs2 && p > pior) { pior = p; quem = `${cs[a].fisica.modelo.nome} e ${cs[b].fisica.modelo.nome}`; }
+    }
+  }
+  assert.ok(pior < 0.15, `${quem} parados um dentro do outro (${pior.toFixed(2)} m)`);
+});
