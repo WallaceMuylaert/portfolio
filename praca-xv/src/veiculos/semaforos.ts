@@ -21,7 +21,7 @@ export interface Cruzamento {
   /** defasagem no ciclo (cruzamentos vizinhos não abrem todos juntos) */
   fase: number;
   /** faixas que chegam: onde termina, direção e grupo */
-  chegadas: { faixa: number; x: number; z: number; dx: number; dz: number; grupo: 0 | 1 }[];
+  chegadas: { faixa: number; x: number; z: number; dx: number; dz: number; grupo: 0 | 1; poste?: { x: number; z: number } }[];
 }
 
 export class Semaforos {
@@ -36,12 +36,33 @@ export class Semaforos {
       lista.push({ faixa: f.id, x: fim.x, z: fim.z, dx: fim.dx, dz: fim.dz, grupo: 0 });
       chegam.set(f.para, lista);
     }
+    const comSinal: { x: number; z: number }[] = [];
     for (const no of rede.nos) {
       const ch = chegam.get(no.id);
       if (no.borda || no.grau < 3 || !ch || ch.length < 2) continue;
+      // cruzamento de verdade: pelo menos duas ruas chegando com quarteirão (trechos de 20 m ou
+      // mais); os nós curtinhos do mapa (entrada de garagem, canteiro, pista que se divide)
+      // enchiam a rua de sinal sem lugar certo
+      const ruas = new Set(ch.filter((c) => rede.faixas[c.faixa].comprimento >= 20).map((c) => rede.faixas[c.faixa].trecho));
+      if (ruas.size < 2) continue;
+      // dois cruzamentos colados (a mesma esquina partida em dois nós): fica um sinal só
+      if (comSinal.some((o) => Math.hypot(o.x - no.x, o.z - no.z) < 25)) continue;
       const eixo = Math.atan2(ch[0].dx, ch[0].dz);
       for (const c of ch) c.grupo = Math.abs(Math.cos(Math.atan2(c.dx, c.dz) - eixo)) >= Math.SQRT1_2 ? 0 : 1;
       if (!ch.some((c) => c.grupo === 1)) continue; // tudo na mesma direção: não precisa de sinal
+      // um poste por rua que chega, na calçada à direita de quem chega (na beira da rua inteira,
+      // não da faixa: antes ficava 3,4 m ao lado da faixa, no meio das avenidas largas)
+      const postes = new Set<number>();
+      for (const c of ch) {
+        const f = rede.faixas[c.faixa], t = rede.trechos[f.trecho];
+        if (postes.has(t.id)) continue;
+        postes.add(t.id);
+        const a = t.pontos[0], b = t.pontos[t.pontos.length - 1];
+        const [px, pz] = Math.hypot(a[0] - c.x, a[1] - c.z) < Math.hypot(b[0] - c.x, b[1] - c.z) ? a : b;
+        const meia = t.largura / 2 + 0.9;
+        c.poste = { x: px - c.dz * meia - c.dx * 0.8, z: pz + c.dx * meia - c.dz * 0.8 };
+      }
+      comSinal.push({ x: no.x, z: no.z });
       this.cruzamentos.set(no.id, { no: no.id, x: no.x, z: no.z, raio: no.raio, eixo, fase: (no.id * 7.3) % CICLO, chegadas: ch });
     }
   }

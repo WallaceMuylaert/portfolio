@@ -480,6 +480,13 @@ export class Populacao {
       this.mover(eid, dt, ctx);
     }
     this.separarCorpos();
+    // rede de segurança: quem acabou dentro de parede (nasceu na beira de uma célula, foi empurrado
+    // por um caminho que ninguém previu) volta para o chão andável mais perto
+    for (const eid of this.vivos) {
+      if (this.grade.andavel(Posicao.x[eid], Posicao.z[eid]) || hasComponent(this.mundo, eid, Queda)) continue;
+      const c = this.grade.maisProximaAndavel(Posicao.x[eid], Posicao.z[eid], 6);
+      if (c >= 0) { const [x, z] = this.grade.centro(c); Posicao.x[eid] = x; Posicao.z[eid] = z; Movimento.vx[eid] = Movimento.vz[eid] = 0; }
+    }
     this.controlarPopulacao(dt, ctx);
   }
 

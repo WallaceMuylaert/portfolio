@@ -415,7 +415,8 @@ export class VisualCarro {
     const l = Math.hypot(dx, dz);
     if (l < 1e-6 || forca <= 0) return;
     dx /= l; dz /= l;
-    const raio = 0.35 + forca * 0.9, fundoMax = 0.32, prof = Math.min(0.22, 0.05 + forca * 0.2);
+    // fundo o bastante para se ver de longe na câmera do jogo (antes 5 a 25 cm sumiam no celular)
+    const raio = 0.5 + forca * 1.0, fundoMax = 0.4, prof = Math.min(0.3, 0.1 + forca * 0.28);
     const pecas: { m: Mesh; orig: Float32Array; ox: number; oz: number }[] = [];
     // a parte mais saliente do carro inteiro naquele lado (não de cada peça: a lanterna de trás não amassa numa batida de frente)
     let tMax = -Infinity;
@@ -491,6 +492,13 @@ export class VisualCarro {
     if (this.interior) this.interior.visible = sim;
     for (const v of this.vidrosCabine) v.material = sim ? vidroClaro : vidro;
     this.pontos = sim ? this.pontosCarro : null;
+  }
+
+  /** devolve à placa de vídeo o que é só deste veículo (malhas, pintura, lanternas); os materiais comuns ficam */
+  descartar() {
+    this.raiz.traverse((o) => { const g = (o as Mesh).geometry; if (g) g.dispose(); });
+    this.pintura.dispose();
+    this.lanternas.dispose();
   }
 
   /** abre a porta do motorista (0 fechada, 1 aberta): gira para fora pela dobradiça da frente */

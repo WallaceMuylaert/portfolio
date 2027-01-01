@@ -93,7 +93,31 @@ export function montarNavegacao(mapa: Mapa, rede: Rede): Navegacao {
       if (grade.andavel(x, z) && grade.custo[grade.celula(x, z)] === CUSTO.CALCADA) { destinos.push({ id: `passeio${destinos.length}`, tipo: 'passeio', x, z }); n++; }
     }
   }
-  return { grade, destinos, faixasPedestre, barracas };
+  // destinos numa "ilha" de chão (cercada de prédio, água ou grade): quem ia para lá andava no
+  // lugar para sempre. Vão para o ponto da praça mais perto (até 14 m); sem isso, saem da lista.
+  const { rotulo, principal } = grade.componentes();
+  const alcancaveis: Lugar[] = [];
+  for (const d of destinos) {
+    const c = grade.maisProximaAndavel(d.x, d.z);
+    if (c >= 0 && rotulo[c] === principal) { alcancaveis.push(d); continue; }
+    // mirante longe da beira não é mirante: fica de fora
+    if (d.tipo === 'mirante') continue;
+    const passos = Math.ceil(14 / grade.tam);
+    const ci = Math.floor((d.x - grade.x0) / grade.tam), cj = Math.floor((d.z - grade.z0) / grade.tam);
+    let melhor = -1, dMin = Infinity;
+    for (let dj = -passos; dj <= passos; dj++) for (let di = -passos; di <= passos; di++) {
+      const i = ci + di, j = cj + dj;
+      if (i < 0 || j < 0 || i >= grade.larg || j >= grade.alt) continue;
+      const v = j * grade.larg + i;
+      if (rotulo[v] !== principal) continue;
+      const dd = di * di + dj * dj;
+      if (dd < dMin) { dMin = dd; melhor = v; }
+    }
+    if (melhor < 0) continue;
+    const [x, z] = grade.centro(melhor);
+    alcancaveis.push({ ...d, x, z });
+  }
+  return { grade, destinos: alcancaveis, faixasPedestre, barracas };
 }
 
 /**

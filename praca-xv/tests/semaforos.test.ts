@@ -43,3 +43,28 @@ test('pedestre: atravessa junto com o verde da direção em que anda, espera no 
   assert.equal(s.pedestrePode(c.x + 6, c.z, dx, dz), true);
   assert.equal(s.pedestrePode(c.x + 6, c.z, dz, -dx), false, 'atravessando na frente dos carros que estão no verde');
 });
+
+test('sinais só em cruzamentos de verdade, com o poste na calçada e não no meio da rua (mapa real)', { skip: !existsSync(new URL('../gerado/mapa-jogo.json', import.meta.url)) && 'sem o mapa' }, async () => {
+  const { readFileSync } = await import('node:fs');
+  const mapa = JSON.parse(readFileSync(new URL('../gerado/mapa-jogo.json', import.meta.url), 'utf8'));
+  const rede = montarRede(mapa);
+  const s = new Semaforos(rede);
+  const cruz = [...s.cruzamentos.values()];
+  const postes = cruz.flatMap((c) => c.chegadas.filter((ch) => ch.poste).map((ch) => ch.poste!));
+  // nada de dois cruzamentos com sinal colados
+  for (const a of cruz) for (const b of cruz) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= 25, 'dois sinais na mesma esquina');
+  // poste fora do asfalto de qualquer rua
+  const distSeg = (px: number, pz: number, a: number[], b: number[]) => {
+    const vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz || 1;
+    const t = Math.max(0, Math.min(1, ((px - a[0]) * vx + (pz - a[1]) * vz) / l2));
+    return Math.hypot(px - a[0] - vx * t, pz - a[1] - vz * t);
+  };
+  let noAsfalto = 0;
+  for (const p of postes) {
+    const dentro = rede.trechos.some((t) => t.pontos.some((q, i) => i > 0 && distSeg(p.x, p.z, t.pontos[i - 1], q) < t.largura / 2 - 0.2));
+    if (dentro) noAsfalto++;
+  }
+  assert.ok(noAsfalto / postes.length < 0.1, `${noAsfalto} de ${postes.length} postes no asfalto`);
+  assert.ok(cruz.length > 3, `só ${cruz.length} cruzamentos com sinal`);
+  console.log(`cruzamentos com sinal: ${cruz.length}, postes: ${postes.length}, no asfalto: ${noAsfalto}`);
+});

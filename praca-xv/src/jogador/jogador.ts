@@ -242,6 +242,8 @@ export class Jogador {
 
   entrar(c: Carro) {
     this.carro = c;
+    // quem estava caído levanta ao entrar: nada da queda (nem o empurrão) fica para quando sair
+    this.caido = 0; this.quedaVx = this.quedaVz = 0; this.empX = this.empZ = 0;
     c.ia = null;
     c.estacionado = false;
     // aparece pilotando: no selim/banco da moto e da bicicleta, ao volante (vidro claro) no carro

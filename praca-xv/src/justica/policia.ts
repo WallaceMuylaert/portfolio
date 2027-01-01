@@ -46,6 +46,8 @@ export class Policia {
 
   parar() { for (const g of this.guardas) this.pop.tirar(g); this.guardas.length = 0; }
 
+  private ultimoCampo: Float32Array | undefined;
+
   /** um passo: 'preso' quando um guarda segura o jogador, 'fugiu' quando perdem de vista */
   passo(dt: number, j: { x: number; z: number; noCarro: boolean; velocidade: number }): 'preso' | 'fugiu' | null {
     if (!this.guardas.length) return null;
@@ -53,6 +55,11 @@ export class Policia {
     this.recalculo -= dt;
     const chave = `policia:${Math.round(j.x / 6)},${Math.round(j.z / 6)}`;
     if (chave !== this.chave && this.recalculo <= 0) { this.chave = chave; this.recalculo = 1; }
+    // o campo novo é calculado aos poucos junto com os das pessoas (sem travar o quadro, que no
+    // celular levava 30 a 50 ms); enquanto isso, segue o último pronto
+    const novo = this.grade.pedirCampo(this.chave, j.x, j.z);
+    if (novo) this.ultimoCampo = novo;
+    const campo = this.ultimoCampo;
     let maisPerto = Infinity, alguemSegura = false;
     for (const g of this.guardas) {
       const x = Posicao.x[g], z = Posicao.z[g];
@@ -61,8 +68,8 @@ export class Policia {
       if (d < POLICIA.alcance && (!j.noCarro || j.velocidade < 1.5)) { alguemSegura = true; this.pop.guiar(g, 0, 0, 0, dt, 'parado'); continue; }
       // perto: vai reto; longe: segue o campo de caminhos
       let ux = dx / (d || 1), uz = dz / (d || 1);
-      if (d > 8) {
-        this.grade.direcao(this.grade.campo(this.chave, j.x, j.z), x, z, this.dir);
+      if (d > 8 && campo) {
+        this.grade.direcao(campo, x, z, this.dir);
         if (this.dir[0] || this.dir[1]) { ux = this.dir[0]; uz = this.dir[1]; }
       }
       this.pop.guiar(g, ux, uz, POLICIA.velocidade, dt, 'disparar');

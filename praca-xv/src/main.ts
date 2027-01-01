@@ -555,8 +555,18 @@ async function iniciar() {
         if (!c) continue;
         const bat = batidas.avaliar(c);
         if (!bat) continue;
-        c.fisica.dano = Math.min(1, c.fisica.dano + bat.forca * 0.18);
+        const danoAntes = c.fisica.dano;
+        // duas ou três batidas fortes já fazem fumaça (antes eram umas cinco e ninguém via)
+        c.fisica.dano = Math.min(1, c.fisica.dano + bat.forca * 0.32);
         c.visual.danificar(c.fisica.dano);
+        // quem dirige fica sabendo quando o carro piora
+        if (c === jogador.carro) {
+          const passou = (k: number) => danoAntes < k && c.fisica.dano >= k;
+          if (passou(0.95)) { mostrarAviso('O motor pegou fogo e parou. Saia do carro!', 5); audio.batida(0.8); }
+          else if (passou(0.75)) mostrarAviso('Motor muito danificado: fumaça preta', 3.5);
+          else if (passou(0.45)) mostrarAviso('O carro começou a soltar fumaça', 3);
+          else if (bat.forca > 0.35) mostrarAviso(`Batida! Carro com ${Math.round((1 - c.fisica.dano) * 100)}% de saúde`, 2);
+        }
         // amassa do lado de onde veio a pancada (o contrário de para onde o carro foi jogado)
         {
           const rumo = c.fisica.rumo(), ix = -bat.dvx, iz = -bat.dvz;
@@ -822,7 +832,8 @@ async function iniciar() {
       posesGente.antesDoPasso(populacao.vivos, dt);
       populacao.passo(dt, ctx);
       eventos.passo(dt);
-      trafego.passo(dt, pedestreNoCaminho, jogador, jogador.carro);
+      // pausado (diálogo, processo): a física para, então o trânsito também (senão contava "preso" e sumia)
+      if (!justica.pausado) trafego.passo(dt, pedestreNoCaminho, jogador, jogador.carro);
       populacao.prepararCampos(false);
       populacao.trabalharCampos(MOVEL ? 6000 : 12000);
       blocos?.atualizar(jogador.x, jogador.z);
@@ -860,7 +871,7 @@ async function iniciar() {
         const rumo = c.fisica.rumo(), [, my, mz] = c.fisica.modelo.meio;
         fumaca.emitir(c.id, c.fisica.dano, t.x + Math.sin(rumo) * mz * 0.7, t.y + my * 0.6, t.z + Math.cos(rumo) * mz * 0.7, dtReal);
       }
-      fumaca.passo(Math.min(dtReal, 0.05));
+      fumaca.passo(Math.min(dtReal, 0.05), undefined, camera.camera.quaternion);
     }
     visualChuva.atualizar(justica.pausado ? 0 : dtReal, clima.chuva, camera.camera.position.x, camera.camera.position.y, camera.camera.position.z, jogador.y);
     blocos?.materiais.molhar(clima.chuva);

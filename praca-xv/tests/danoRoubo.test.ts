@@ -70,7 +70,7 @@ test('batida na frente amassa a frente e deixa a traseira inteira', () => {
   const fim = pontos(v);
   let max = 0;
   for (let i = 0; i < antes.length; i++) max = Math.max(max, antes[i].distanceTo(fim[i]));
-  assert.ok(max <= 0.33, `nada afunda mais que o limite (${max.toFixed(3)})`);
+  assert.ok(max <= 0.41, `nada afunda mais que o limite (${max.toFixed(3)})`);
 });
 
 test('fumaça: nada inteiro, clara machucado, escura muito batido, fogo acabado', () => {

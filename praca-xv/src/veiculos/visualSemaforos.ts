@@ -17,7 +17,7 @@ export class VisualSemaforos {
   private ultima: Luz[] = [];
 
   constructor(sem: Semaforos, alturaChao: (x: number, z: number) => number) {
-    const total = [...sem.cruzamentos.values()].reduce((n, c) => n + c.chegadas.length, 0);
+    const total = Math.max(1, [...sem.cruzamentos.values()].reduce((n, c) => n + c.chegadas.filter((ch) => ch.poste).length, 0));
     const metal = new MeshStandardMaterial({ color: '#2f3437', roughness: 0.5, metalness: 0.6 });
     this.postes = new InstancedMesh(new CylinderGeometry(0.07, 0.09, 3.6, 6).translate(0, 1.8, 0), metal, total);
     this.caixas = new InstancedMesh(new BoxGeometry(0.34, 1.0, 0.26), new MeshStandardMaterial({ color: '#1c1f21', roughness: 0.6 }), total);
@@ -26,9 +26,9 @@ export class VisualSemaforos {
     let i = 0;
     for (const c of sem.cruzamentos.values()) {
       for (const ch of c.chegadas) {
-        // canto direito de quem chega, um pouco antes da faixa de retenção
-        const rx = -ch.dz, rz = ch.dx;
-        const x = ch.x + rx * 3.4 - ch.dx * 0.5, z = ch.z + rz * 3.4 - ch.dz * 0.5;
+        // na calçada à direita de quem chega, um pouco antes da faixa de retenção
+        if (!ch.poste) continue;
+        const { x, z } = ch.poste;
         const y = alturaChao(x, z);
         const rumo = Math.atan2(-ch.dx, -ch.dz); // a frente da caixa olha para o carro
         o.position.set(x, y, z); o.rotation.set(0, rumo, 0); o.scale.set(1, 1, 1); o.updateMatrix();

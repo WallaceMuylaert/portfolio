@@ -99,6 +99,31 @@ export class Grade {
   }
 
   /** Célula andável mais próxima (busca em anéis), para destinos que caíram dentro de parede. */
+  /**
+   * Pedaços de chão andável ligados entre si (vizinhos de lado; na diagonal só se passa quando os
+   * dois lados estão livres, então é a mesma coisa). `principal` é o maior: a praça.
+   */
+  componentes(): { rotulo: Int32Array; principal: number } {
+    const L = this.larg, A = this.alt, rotulo = new Int32Array(L * A).fill(-1), tam: number[] = [];
+    const pilha: number[] = [];
+    for (let s = 0; s < L * A; s++) {
+      if (!this.custo[s] || rotulo[s] >= 0) continue;
+      const id = tam.length;
+      let t = 0;
+      rotulo[s] = id; pilha.push(s);
+      while (pilha.length) {
+        const c = pilha.pop()!; t++;
+        const i = c % L, j = (c - i) / L;
+        if (i + 1 < L && this.custo[c + 1] && rotulo[c + 1] < 0) { rotulo[c + 1] = id; pilha.push(c + 1); }
+        if (i > 0 && this.custo[c - 1] && rotulo[c - 1] < 0) { rotulo[c - 1] = id; pilha.push(c - 1); }
+        if (j + 1 < A && this.custo[c + L] && rotulo[c + L] < 0) { rotulo[c + L] = id; pilha.push(c + L); }
+        if (j > 0 && this.custo[c - L] && rotulo[c - L] < 0) { rotulo[c - L] = id; pilha.push(c - L); }
+      }
+      tam.push(t);
+    }
+    return { rotulo, principal: tam.length ? tam.indexOf(Math.max(...tam)) : -1 };
+  }
+
   maisProximaAndavel(x: number, z: number, raio = 30): number {
     const c0 = this.celula(x, z);
     if (c0 >= 0 && this.custo[c0]) return c0;

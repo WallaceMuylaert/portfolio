@@ -314,6 +314,7 @@ export class Trafego {
   remover(c: Carro) {
     c.fisica.remover(this.fisica);
     this.cena.remove(c.visual.raiz);
+    c.visual.descartar();
     this.carros.splice(this.carros.indexOf(c), 1);
     for (const [no, o] of this.ocupacaoNo) if (o.carro === c.id) this.ocupacaoNo.delete(no);
   }
