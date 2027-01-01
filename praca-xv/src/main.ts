@@ -10,6 +10,7 @@ import {
 import { attribute, float, mix, positionLocal, smoothstep, texture, uniform } from 'three/tsl';
 import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
 import { carregarRapier, GRUPO, grupos } from './motor/fisica.ts';
+import { alvoDaSombra, corDoSol, solDaHora } from './mundo/luz.ts';
 import { Entrada } from './motor/entrada.ts';
 import { CameraSeguir } from './motor/camera.ts';
 import { Eventos } from './motor/eventos.ts';
@@ -928,7 +929,10 @@ async function iniciar() {
     domo.position.copy(camera.camera.position);
     entrada.consumirOlhar();
     atualizarCeu(hora);
-    sol.target.position.set(jogador.x, 0, jogador.z);
+    // sombra sem tremer: o mapa de sombra segue o jogador em passos de um pixel dele
+    _centroSombra.set(jogador.x, 0, jogador.z);
+    alvoDaSombra(_centroSombra, _dirSol, area, tamSombra, sol.target.position);
+    sol.position.copy(sol.target.position).addScaledVector(_dirSol, 200);
 
     // interface
     const hh = Math.floor(hora), mm = Math.floor((hora % 1) * 60);
@@ -1013,10 +1017,11 @@ async function iniciar() {
   // dia e noite: sol gira, céu e luzes mudam, postes acendem
   const corChuva = new Color('#7d8792');
   const corDia = new Color('#b9d4e8'), corTarde = new Color('#f0b98a'), corNoite = new Color('#0d1626'), corZeniteDia = new Color('#4f86c4');
+  const _dirSol = new Vector3(0, 1, 0), _centroSombra = new Vector3();
   const atualizarCeu = (h: number) => {
-    const ang = ((h - 6) / 12) * Math.PI; // 6h nasce, 18h se põe
-    const alto = Math.sin(ang);
-    sol.position.set(jogador.x + Math.cos(ang) * 120, Math.max(8, alto * 160), jogador.z + 60);
+    // 6h nasce, 18h se põe; gira em passos pequenos para a sombra não andar a cada quadro
+    const alto = solDaHora(h, _dirSol).altura;
+    corDoSol(alto, sol.color);
     const dia = Math.max(0, Math.min(1, alto * 3 + 0.2));
     // chuva: céu fechado, sol escondido, tudo mais cinza
     const nublado = clima.chuva;
