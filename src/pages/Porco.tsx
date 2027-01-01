@@ -157,9 +157,29 @@ function Jogo({ e, faz, modo, setModo, pedeNovo, verFim }: { e: Estado; faz: (a:
   const j = daVez(e);
   const total = possivel(e);
   const acumulado = j?.total ?? 0;
+  // No celular, quando o cartão da vez sai da tela, uma barra fixa embaixo mantém o "Parar" à mão.
+  const cartao = useRef<HTMLElement>(null);
+  const [foraDaTela, setForaDaTela] = useState(false);
+  useEffect(() => {
+    const el = cartao.current;
+    if (!el || !('IntersectionObserver' in window)) return undefined;
+    const o = new IntersectionObserver(([x]) => setForaDaTela(!x.isIntersecting), { rootMargin: '-72px 0px 0px 0px' });
+    o.observe(el);
+    return () => o.disconnect();
+  }, []);
+  const parar = () => faz({ tipo: 'parar' }, e.rodada ? `${j?.nome} guardou ${e.rodada}` : undefined);
   return (
     <>
-      <section className="porco-cartao porco-vez" aria-labelledby="vez">
+      <AnimatePresence>
+        {foraDaTela && e.ativo && (
+          <motion.div className="porco-barra-fixa" initial={{ y: 90 }} animate={{ y: 0 }} exit={{ y: 90 }} transition={{ type: 'spring', stiffness: 420, damping: 34 }}>
+            <p><span>{j?.nome}</span><b>{e.rodada}</b><small>{total} / {META}</small></p>
+            <button type="button" className="porco-btn porco-principal" onClick={parar}><Hand size={20} aria-hidden />{e.rodada ? 'Parar' : 'Passar'}</button>
+            <button type="button" className="porco-btn porco-icone-btn" disabled={e.historico.length === 0} onClick={() => faz({ tipo: 'desfazer' }, 'Última jogada desfeita')} aria-label="Desfazer a última jogada"><Undo2 size={22} aria-hidden /></button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <section ref={cartao} className="porco-cartao porco-vez" aria-labelledby="vez">
         <p className="porco-rotulo">{e.ativo ? 'Vez de' : 'Partida encerrada'}</p>
         <h2 id="vez">{e.fim ? `${e.fim.vencedor} venceu` : j?.nome ?? '—'}</h2>
         {e.fim && <button type="button" className="porco-btn porco-principal porco-largo" onClick={verFim}>Revanche ou novo jogo</button>}
@@ -177,7 +197,7 @@ function Jogo({ e, faz, modo, setModo, pedeNovo, verFim }: { e: Estado; faz: (a:
         </div>
         <p className="porco-meta"><span>Tem {acumulado}</span><span>Se parar: <b>{total}</b> / {META}</span></p>
         <div className="porco-acoes">
-          <button type="button" className="porco-btn porco-principal" disabled={!e.ativo} onClick={() => faz({ tipo: 'parar' }, e.rodada ? `${j?.nome} guardou ${e.rodada}` : undefined)}>
+          <button type="button" className="porco-btn porco-principal" disabled={!e.ativo} onClick={parar}>
             <Hand size={20} aria-hidden />{e.rodada ? `Parar e guardar ${e.rodada}` : 'Passar a vez'}
           </button>
           <button type="button" className="porco-btn porco-icone-btn" disabled={e.historico.length === 0} onClick={() => faz({ tipo: 'desfazer' }, 'Última jogada desfeita')} aria-label="Desfazer a última jogada" title="Desfazer">

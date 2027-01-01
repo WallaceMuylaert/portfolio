@@ -2,6 +2,7 @@
    com o rosa como cor de destaque no lugar do verde. Pensado primeiro para o celular na mesa. */
 .porco {
   --luz: #ff5fa2;
+  --luz-texto: var(--luz); /* redefinida aqui: a do :root já vem calculada com o verde */
   --rosa-suave: color-mix(in srgb, var(--luz) 14%, var(--sup));
   --perigo: #ff6b5a;
   min-height: 100dvh;
@@ -10,7 +11,7 @@
     var(--fundo);
   padding-bottom: env(safe-area-inset-bottom);
 }
-:root[data-tema=claro] .porco { --perigo: #c8321f; }
+:root[data-tema=claro] .porco { --perigo: #c8321f; --luz-texto: color-mix(in srgb, var(--luz) 62%, #000); }
 
 .porco-topo {
   position: sticky; top: 0; z-index: 20;
@@ -112,7 +113,7 @@
 .porco-poses label.marcada { border-color: var(--luz-texto); background: var(--rosa-suave); box-shadow: 0 0 0 1px var(--luz-texto) inset; }
 .porco-poses label:has(input:focus-visible) { outline: 3px solid var(--luz-texto); outline-offset: 2px; }
 .porco-poses input { position: absolute; opacity: 0; pointer-events: none; }
-.porco-poses svg { width: 56px; height: 46px; }
+.porco-poses svg { width: 64px; height: 52px; }
 .porco-poses span { font-size: .8rem; line-height: 1.2; font-weight: 600; }
 .porco-poses:disabled label { opacity: .45; cursor: not-allowed; }
 .porco-lance { display: grid; gap: 8px; }
@@ -194,3 +195,20 @@
 }
 @keyframes porco-cai { to { transform: translateY(420px) rotate(calc(var(--i) * 80deg)); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .porco-confete { display: none; } .porco-janela[open] { animation: none; } }
+
+/* Barra fixa da vez, só no celular e só quando o cartão da vez saiu da tela */
+.porco-barra-fixa {
+  position: fixed; z-index: 25; left: 0; right: 0; bottom: 0;
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--sup) 90%, transparent); backdrop-filter: blur(14px);
+  border-top: 1px solid var(--linha);
+}
+.porco-barra-fixa p { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; line-height: 1.2; }
+.porco-barra-fixa p span { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.porco-barra-fixa p b { grid-row: span 2; align-self: center; font: 700 2rem/1 var(--titulo); color: var(--luz-texto); font-variant-numeric: tabular-nums; }
+.porco-barra-fixa p small { color: var(--tinta-2); font-size: .85rem; }
+.porco-barra-fixa .porco-principal { min-width: 112px; }
+.porco:has(.porco-barra-fixa) .porco-aviso { bottom: calc(88px + env(safe-area-inset-bottom)); }
+.porco:has(.porco-barra-fixa) .porco-rodape { padding-bottom: 110px; }
+@media (min-width: 980px) { .porco-barra-fixa { display: none; } .porco:has(.porco-barra-fixa) .porco-aviso { bottom: 16px; } }
