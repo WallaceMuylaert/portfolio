@@ -45,7 +45,7 @@ for (const m of MODELOS) {
     for (let i = 0; i < 10; i++) { j.andar(DT, E({}), [0, 1]); w.step(); }
     j.entrar(c);
     assert.equal(j.carro, c);
-    assert.equal(j.humano.raiz.visible, !!m.duasRodas, 'piloto aparece só em moto e bicicleta');
+    assert.equal(j.humano.raiz.visible, true, 'quem dirige aparece (no banco da moto e da bicicleta, ao volante no carro)');
     const passo = (e: EstadoEntrada, n: number) => { for (let i = 0; i < n; i++) { j.dirigir(DT, e); fisica.passo(DT); w.step(); } };
     // acelera 3 s em linha reta
     passo(E({ my: 1 }), 180);
