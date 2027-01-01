@@ -89,7 +89,9 @@ test('fumaça cabe no orçamento: com vários carros pegando fogo, nunca passa d
     assert.ok(fu.vivas <= 120);
   }
   assert.ok(fu.vivas > 40, 'com fogo há bastante partícula');
-  assert.ok(fu.fogo.count > 0 && fu.fumaca.count > 0);
+  assert.ok(fu.desenhadas.fogo > 0 && fu.desenhadas.fumaca > 0);
+  // o vetor de matrizes da placa de vídeo é montado com `count`: ele nunca pode encolher
+  assert.equal(fu.fumaca.count, 120); assert.equal(fu.fogo.count, 40);
   // apagou: tudo some sozinho
   for (let k = 0; k < 300; k++) fu.passo(1 / 60);
   assert.equal(fu.vivas, 0);

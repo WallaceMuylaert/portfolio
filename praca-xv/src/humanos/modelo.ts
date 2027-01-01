@@ -320,6 +320,10 @@ class HumanoModelo implements Corpo {
     const nova = this.acao(nome) ?? this.acao('parado');
     if (!nova) return;
     const velha = this.acoes.get(this.atual);
+    // sem a animação de antes (corpo do pool que trocou de dono) ou num corte seco: para tudo
+    // o que ainda toca. Sem isto a animação do dono anterior ficava tocando com peso cheio por
+    // baixo, misturada à nova: o andar saía pela metade e as pessoas pareciam congeladas
+    if (!velha || fade <= 0) this.viva.mixer.stopAllAction();
     nova.reset();
     nova.timeScale = this.ritmoProprio;
     if (fase !== undefined && nova.loop !== LoopOnce) nova.time = fase * nova.getClip().duration;

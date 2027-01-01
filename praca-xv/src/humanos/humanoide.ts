@@ -157,6 +157,8 @@ export class Humanoide implements Corpo {
     const nova = this.acoes.get(nome);
     if (!nova) return;
     const velha = this.acoes.get(this.atual);
+    // sem a animação de antes (corpo reaproveitado) ou num corte seco: nada fica tocando por baixo
+    if (!velha || fade <= 0) this.mixer.stopAllAction();
     nova.reset();
     if (fase !== undefined) nova.time = fase * nova.getClip().duration;
     nova.play();

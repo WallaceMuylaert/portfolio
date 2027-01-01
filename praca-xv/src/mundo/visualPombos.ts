@@ -1,6 +1,7 @@
 // Desenho dos pombos: duas malhas instanciadas (corpo e asas), um desenho por bando inteiro.
 // Feito em código, cinza-azulado com pescoço mais escuro; as asas batem quando voam.
 import { BoxGeometry, Group, InstancedMesh, MeshStandardMaterial, Object3D, SphereGeometry } from 'three';
+import { Instancias } from '../motor/instancias.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Bando } from './pombos.ts';
 
@@ -8,6 +9,8 @@ export class VisualPombos {
   readonly grupo = new Group();
   private corpo: InstancedMesh;
   private asas: InstancedMesh;
+  private instCorpo: Instancias;
+  private instAsas: Instancias;
   private tmp = new Object3D();
   private t = 0;
 
@@ -20,6 +23,7 @@ export class VisualPombos {
     const asa = new BoxGeometry(0.42, 0.012, 0.13).translate(0, 0, 0);
     this.asas = new InstancedMesh(asa, new MeshStandardMaterial({ color: '#5f6670', roughness: 0.85 }), total);
     this.corpo.castShadow = true;
+    this.instCorpo = new Instancias(this.corpo); this.instAsas = new Instancias(this.asas);
     this.grupo.add(this.corpo, this.asas);
   }
 
@@ -44,7 +48,6 @@ export class VisualPombos {
       this.asas.setMatrixAt(i, this.tmp.matrix);
       i++;
     }
-    this.corpo.count = this.asas.count = i;
-    this.corpo.instanceMatrix.needsUpdate = this.asas.instanceMatrix.needsUpdate = true;
+    this.instCorpo.usar(i); this.instAsas.usar(i);
   }
 }

@@ -2,6 +2,7 @@
 // pelo vento e voltando ao topo, e respingos (anéis que abrem no chão). A quantidade
 // acompanha a força da chuva. Duas malhas, duas chamadas de desenho no total.
 import { BoxGeometry, InstancedMesh, MeshBasicMaterial, Object3D, RingGeometry } from 'three';
+import { Instancias } from '../motor/instancias.ts';
 
 const CAIXA = 26, ALTURA = 16, VELOCIDADE = 15;
 
@@ -14,13 +15,15 @@ export class VisualChuva {
   private max: number;
   private maxResp: number;
   private vento = 0.18;
+  private gotas!: Instancias;
+  private resps!: Instancias;
 
   constructor(max: number) {
     this.max = max;
     // gota alongada pelo movimento (o olho vê um risco): larga o bastante para aparecer no celular
     this.malha = new InstancedMesh(new BoxGeometry(0.022, 0.75, 0.022), new MeshBasicMaterial({ color: '#e4ecf5', transparent: true, opacity: 0.55, depthWrite: false, fog: false }), max);
     this.malha.frustumCulled = false;
-    this.malha.count = 0;
+    this.gotas = new Instancias(this.malha);
     this.malha.renderOrder = 5;
     this.pos = new Float32Array(max * 3);
     for (let i = 0; i < max; i++) { this.pos[i * 3] = Math.random() * CAIXA - CAIXA / 2; this.pos[i * 3 + 1] = Math.random() * ALTURA; this.pos[i * 3 + 2] = Math.random() * CAIXA - CAIXA / 2; }
@@ -29,7 +32,7 @@ export class VisualChuva {
     anel.rotateX(-Math.PI / 2);
     this.respingos = new InstancedMesh(anel, new MeshBasicMaterial({ color: '#f2f6fa', transparent: true, opacity: 0.45, depthWrite: false }), this.maxResp);
     this.respingos.frustumCulled = false;
-    this.respingos.count = 0;
+    this.resps = new Instancias(this.respingos);
     this.resp = new Float32Array(this.maxResp * 3);
     for (let i = 0; i < this.maxResp; i++) this.resp[i * 3 + 2] = Math.random() * 0.35;
   }
@@ -37,12 +40,8 @@ export class VisualChuva {
   /** `chaoY`: altura do chão perto da câmera (onde os respingos aparecem) */
   atualizar(dt: number, intensidade: number, cx: number, cy: number, cz: number, chaoY = cy - 2) {
     const n = Math.floor(this.max * Math.min(1, intensidade));
-    this.malha.count = n;
-    this.malha.visible = n > 0;
     const nr = Math.floor(this.maxResp * Math.min(1, intensidade));
-    this.respingos.count = nr;
-    this.respingos.visible = nr > 0;
-    if (!n) return;
+    if (!n) { this.gotas.usar(0); this.resps.usar(0); return; }
     const meia = CAIXA / 2;
     for (let i = 0; i < n; i++) {
       let y = this.pos[i * 3 + 1] - VELOCIDADE * dt;
@@ -57,7 +56,7 @@ export class VisualChuva {
       this.tmp.updateMatrix();
       this.malha.setMatrixAt(i, this.tmp.matrix);
     }
-    this.malha.instanceMatrix.needsUpdate = true;
+    this.gotas.usar(n);
     // respingos: nascem num ponto aleatório perto, abrem em 0,35 s e somem
     for (let i = 0; i < nr; i++) {
       let idade = this.resp[i * 3 + 2] + dt;
@@ -73,6 +72,6 @@ export class VisualChuva {
       this.tmp.updateMatrix();
       this.respingos.setMatrixAt(i, this.tmp.matrix);
     }
-    this.respingos.instanceMatrix.needsUpdate = true;
+    this.resps.usar(nr);
   }
 }

@@ -1,10 +1,11 @@
 // Desenha a multidão com nível de detalhe (LOD):
 // - perto da câmera: humanos completos, com esqueleto e animação misturada (um "pool" fixo de
 //   malhas que é reaproveitado: quem chega perto ganha uma, quem se afasta devolve);
-// - longe: a mesma malha "congelada" em 3 poses (passo A, passo B e parado), desenhada com
-//   instâncias (InstancedMesh): centenas de pessoas em poucas chamadas de desenho.
+// - longe: a mesma malha assada em alguns quadros do andar e parada, desenhada com instâncias
+//   (atributos por instância lidos pelo material, veja humanos/materialLonge.ts): centenas de
+//   pessoas em poucas chamadas de desenho.
 import {
-  BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, CanvasTexture, InstancedBufferAttribute, InterleavedBuffer, InterleavedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry, type Material, MeshStandardMaterial, Object3D, Quaternion, Vector3, type Bone, type Camera,
+  BufferAttribute, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, CanvasTexture, InstancedBufferAttribute, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBuffer, InterleavedBufferAttribute, Matrix4, MeshBasicMaterial, PlaneGeometry, type Material, MeshStandardMaterial, Quaternion, Vector3, type Bone, type Camera, type Texture,
 } from 'three';
 import type { World } from '@dimforge/rapier3d-compat';
 import type { Rapier } from '../motor/fisica.ts';
@@ -59,12 +60,20 @@ const POSES_LONGE: [string, number][] = [...Array.from({ length: QUADROS_ANDAR }
 const PASSADA = 1.5;
 
 /**
- * Material das pessoas de longe. Recebe quantos quadros a malha tem: a geometria traz o quadro
- * 0 em `position`, os outros em `q1`, `q2`... e cada instância diz o seu em `quadro`. O jogo
- * passa um material de nós (TSL) que escolhe o quadro na placa de vídeo; sem ele (testes),
- * fica no quadro 0, parado mas com a cor certa.
+ * Materiais de quem está longe (o jogo passa os de nós TSL, em humanos/materialLonge.ts).
+ * A malha do corpo traz o quadro 0 em `position` e os outros em `q1`, `q2`...; cada instância
+ * diz onde está e qual quadro usa nos atributos `instA` (x, y, z, rumo) e `instB` (escala,
+ * giro para trás, quadro), e a cor em `cor`. A sombra lê `sombra` (x, y, z, tamanho). Sem estes
+ * materiais (testes no Node) fica um material comum, que não sabe ler esses atributos.
  */
-export type CriarMaterialLonge = (quadros: number) => Material;
+export interface MateriaisLonge {
+  corpo(quadros: number): Material;
+  sombra(mapa: Texture | null): Material;
+}
+/** números por pessoa de longe: x, y, z, rumo, escala, giro para trás, quadro, (livre) */
+const POR_VAGA = 8;
+/** o que vai para a placa de vídeo para uma pessoa de longe */
+export interface DesenhoLonge { x: number; y: number; z: number; rumo: number; escala: number; giro: number; quadro: number }
 const GRUPOS_LONGE = [
   { nome: 'topo', regioes: [REGIAO.TRONCO, REGIAO.MANGA] },
   { nome: 'baixo', regioes: [REGIAO.QUADRIL, REGIAO.COXA, REGIAO.CANELA] },
@@ -77,17 +86,29 @@ export class Multidao {
   private fabrica: FabricaCorpos;
   private dono: number[] = [];
   private porEid = new Map<number, number>();
-  private longe: InstancedMesh[] = [];
+  private longe: Mesh<InstancedBufferGeometry>[] = [];
   /** vaga fixa de cada pessoa nas instâncias de longe (a cor fica com a pessoa, não com a vaga) */
   private vagaLonge = new Map<number, number>();
   private eidDaVaga: number[] = [];
-  private quadro!: InstancedBufferAttribute;
+  /** por vaga: x, y, z, rumo, escala, giro, quadro (compartilhado pelas três malhas de cor) */
+  private dadosLonge!: InstancedInterleavedBuffer;
+  /** cor de cada vaga em cada grupo (roupa de cima, de baixo, pele) */
+  private coresLonge: InstancedBufferAttribute[] = [];
   /** sombra redonda e suave no chão de quem está longe (sem custo de mapa de sombra) */
-  private sombras: InstancedMesh;
+  private sombras: Mesh<InstancedBufferGeometry>;
+  private dadosSombra!: InstancedBufferAttribute;
+  private maxLonge: number;
 
   private criarSombras(max: number) {
-    const geo = new PlaneGeometry(0.9, 0.9);
-    geo.rotateX(-Math.PI / 2);
+    const plano = new PlaneGeometry(0.9, 0.9);
+    plano.rotateX(-Math.PI / 2);
+    const geo = new InstancedBufferGeometry();
+    for (const n of ['position', 'normal', 'uv']) geo.setAttribute(n, plano.getAttribute(n));
+    geo.setIndex(plano.getIndex());
+    this.dadosSombra = new InstancedBufferAttribute(new Float32Array(max * 4), 4);
+    this.dadosSombra.setUsage(35048); // DynamicDrawUsage
+    geo.setAttribute('sombra', this.dadosSombra);
+    geo.instanceCount = 0;
     let mapa: CanvasTexture | null = null;
     if (typeof document !== 'undefined') {
       const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -97,9 +118,9 @@ export class Multidao {
       g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
       mapa = new CanvasTexture(c);
     }
-    const m = new InstancedMesh(geo, new MeshBasicMaterial({ color: '#000000', map: mapa, transparent: true, opacity: mapa ? 1 : 0.25, depthWrite: false }), max);
-    m.count = 0; m.frustumCulled = false; m.renderOrder = 1;
-    m.instanceMatrix.setUsage(35048);
+    const mat = this.materiais?.sombra(mapa) ?? new MeshBasicMaterial({ color: '#000000', map: mapa, transparent: true, opacity: mapa ? 1 : 0.25, depthWrite: false });
+    const m = new Mesh(geo, mat);
+    m.frustumCulled = false; m.renderOrder = 1; m.visible = false;
     this.grupo.add(m);
     return m;
   }
@@ -110,9 +131,7 @@ export class Multidao {
   raioLonge = 240;
   /** quantos estão desenhados perto (com esqueleto) e longe (instâncias), para o painel de depuração */
   readonly contagem = { perto: 0, longe: 0 };
-  private tmp = new Object3D();
   private cor = new Color();
-  private mat = new Matrix4();
   /** física para o corpo mole (sem ela, quem cai usa só a animação de queda) */
   fisica: { R: Rapier; mundo: World } | null = null;
   maxBonecos = 6;
@@ -120,10 +139,11 @@ export class Multidao {
   /** onde está cada corpo caído (o quadril) e onde cada um ficou de pé ao levantar: o jogo atualiza a pessoa */
   readonly posicoes = new Map<number, { x: number; z: number; rumo?: number }>();
 
-  private criarMaterialLonge?: CriarMaterialLonge;
+  private materiais?: MateriaisLonge;
 
-  constructor(fabrica: FabricaCorpos, tamanhoPool: number, maxLonge: number, raioPerto = 45, criarMaterialLonge?: CriarMaterialLonge) {
-    this.criarMaterialLonge = criarMaterialLonge;
+  constructor(fabrica: FabricaCorpos, tamanhoPool: number, maxLonge: number, raioPerto = 45, materiais?: MateriaisLonge) {
+    this.materiais = materiais;
+    this.maxLonge = maxLonge;
     this.raioPerto = raioPerto;
     this.fabrica = fabrica;
     for (let i = 0; i < tamanhoPool; i++) {
@@ -142,7 +162,7 @@ export class Multidao {
    * pele no processador. Uma malha por grupo de cor (roupa de cima, de baixo, pele) com todos
    * os quadros nela: três chamadas de desenho para toda a multidão de longe.
    */
-  private assarPoses(max: number): InstancedMesh[] {
+  private assarPoses(max: number): Mesh<InstancedBufferGeometry>[] {
     const h = this.fabrica.criar();
     h.vestir({ forma: 2, escala: 1, pele: 3, cabelo: 0, topo: 0, baixo: 0, sapato: 0, mangaLonga: false, pernaDeFora: false, careca: false, idade: 30 });
     const v = new Vector3();
@@ -175,10 +195,11 @@ export class Multidao {
       if (!quadros.length) tri = t;
       quadros.push(new Float32Array(pos));
     }
-    this.quadro = new InstancedBufferAttribute(new Float32Array(max), 1);
-    this.quadro.setUsage(35048);
+    this.dadosLonge = new InstancedInterleavedBuffer(new Float32Array(max * POR_VAGA), POR_VAGA, 1);
+    this.dadosLonge.setUsage(35048); // DynamicDrawUsage
+    const instA = new InterleavedBufferAttribute(this.dadosLonge, 4, 0), instB = new InterleavedBufferAttribute(this.dadosLonge, 4, 4);
     return GRUPOS_LONGE.map((_, g) => {
-      const geo = new BufferGeometry();
+      const geo = new InstancedBufferGeometry();
       geo.setAttribute('position', new BufferAttribute(quadros[0], 3));
       // os outros quadros entram num buffer só, intercalado: a placa de vídeo aceita poucos
       // buffers de vértice por desenho (8 no WebGPU) e um por quadro estourava o limite
@@ -190,12 +211,15 @@ export class Multidao {
       for (let k = 1; k <= nq; k++) geo.setAttribute(`q${k}`, new InterleavedBufferAttribute(buf, 3, (k - 1) * 3));
       geo.setIndex(tri[g]);
       geo.computeVertexNormals();
-      geo.setAttribute('quadro', this.quadro);
-      const m = new InstancedMesh(geo, this.criarMaterialLonge?.(quadros.length) ?? new MeshStandardMaterial({ roughness: 0.8 }), max);
-      m.setColorAt(0, new Color(1, 1, 1));
-      m.count = 0;
+      geo.setAttribute('instA', instA);
+      geo.setAttribute('instB', instB);
+      const cor = new InstancedBufferAttribute(new Float32Array(max * 3), 3);
+      geo.setAttribute('cor', cor);
+      this.coresLonge.push(cor);
+      geo.instanceCount = 0;
+      const m = new Mesh(geo, this.materiais?.corpo(quadros.length) ?? new MeshStandardMaterial({ roughness: 0.8 }));
       m.frustumCulled = false;
-      m.instanceMatrix.setUsage(35048); // DynamicDrawUsage
+      m.visible = false;
       this.grupo.add(m);
       return m;
     });
@@ -322,7 +346,8 @@ export class Multidao {
   }
 
   private desenharLonge(longe: PessoaVisivel[]) {
-    const malhas = this.longe, max = malhas[0].instanceMatrix.count;
+    const max = this.maxLonge, d = this.dadosLonge.array as Float32Array, ds = this.dadosSombra.array as Float32Array;
+    const cores = this.coresLonge.map((c) => c.array as Float32Array);
     const t = performance.now() / 1000;
     // solta a vaga de quem não está mais longe (a última vaga vem para o buraco)
     const agora = new Set<number>();
@@ -335,16 +360,14 @@ export class Multidao {
       const eidUltima = this.eidDaVaga[ultima];
       this.vagaLonge.delete(eid);
       if (vaga !== ultima) {
-        for (const m of malhas) {
-          m.getMatrixAt(ultima, this.mat); m.setMatrixAt(vaga, this.mat);
-          m.getColorAt(ultima, this.cor); m.setColorAt(vaga, this.cor);
-        }
-        this.quadro.setX(vaga, this.quadro.getX(ultima));
-        this.sombras.getMatrixAt(ultima, this.mat); this.sombras.setMatrixAt(vaga, this.mat);
+        d.copyWithin(vaga * POR_VAGA, ultima * POR_VAGA, (ultima + 1) * POR_VAGA);
+        ds.copyWithin(vaga * 4, ultima * 4, ultima * 4 + 4);
+        for (const c of cores) c.copyWithin(vaga * 3, ultima * 3, ultima * 3 + 3);
         this.vagaLonge.set(eidUltima, vaga); this.eidDaVaga[vaga] = eidUltima;
         mudouCor = true;
       }
     }
+    const escalaModelo = this.fabrica.quedaAnimada ? 0.95 : 1;
     for (const p of longe) {
       let vaga = this.vagaLonge.get(p.eid);
       if (vaga === undefined) {
@@ -353,39 +376,61 @@ export class Multidao {
         this.vagaLonge.set(p.eid, vaga); this.eidDaVaga[vaga] = p.eid;
         // a cor é da pessoa: só escrita quando ela ganha a vaga
         const ap = p.aparencia;
-        malhas[0].setColorAt(vaga, this.cor.set(TOPOS[ap.topo]));
-        malhas[1].setColorAt(vaga, this.cor.set(BAIXOS[ap.baixo]));
-        malhas[2].setColorAt(vaga, this.cor.set(PELES[ap.pele]));
+        const tons = [TOPOS[ap.topo], BAIXOS[ap.baixo], PELES[ap.pele]];
+        for (let g = 0; g < 3; g++) { this.cor.set(tons[g]); this.cor.toArray(cores[g], vaga * 3); }
         mudouCor = true;
       }
-      this.tmp.position.set(p.x, p.y + p.inclinacao * 0.12, p.z);
-      this.tmp.rotation.set(-p.inclinacao * Math.PI / 2, p.rumo, 0, 'YXZ');
-      this.tmp.scale.setScalar(p.aparencia.escala * (this.fabrica.quedaAnimada ? 0.95 : 1));
-      this.tmp.updateMatrix();
-      for (const m of malhas) m.setMatrixAt(vaga, this.tmp.matrix);
-      this.quadro.setX(vaga, Multidao.quadroLonge(p, t));
-      this.tmp.position.set(p.x, p.y + 0.03, p.z);
-      this.tmp.rotation.set(0, 0, 0);
-      this.tmp.scale.setScalar(p.aparencia.escala * (p.inclinacao > 0.5 ? 1.8 : 1));
-      this.tmp.updateMatrix();
-      this.sombras.setMatrixAt(vaga, this.tmp.matrix);
+      const o = vaga * POR_VAGA;
+      d[o] = p.x; d[o + 1] = p.y + p.inclinacao * 0.12; d[o + 2] = p.z; d[o + 3] = p.rumo;
+      d[o + 4] = p.aparencia.escala * escalaModelo; d[o + 5] = -p.inclinacao * Math.PI / 2; d[o + 6] = Multidao.quadroLonge(p, t); d[o + 7] = 0;
+      const os = vaga * 4;
+      ds[os] = p.x; ds[os + 1] = p.y + 0.03; ds[os + 2] = p.z; ds[os + 3] = p.aparencia.escala * (p.inclinacao > 0.5 ? 1.8 : 1);
     }
     const n = this.vagaLonge.size;
-    for (const m of malhas) {
-      m.count = n;
-      m.instanceMatrix.needsUpdate = true;
-      if (mudouCor && m.instanceColor) m.instanceColor.needsUpdate = true;
-    }
-    this.quadro.needsUpdate = true;
-    this.sombras.count = n;
-    this.sombras.instanceMatrix.needsUpdate = true;
+    // com zero instâncias a malha some (senão a placa ainda desenha uma instância velha, parada)
+    for (const m of this.longe) { m.geometry.instanceCount = n; m.visible = n > 0; }
+    this.dadosLonge.needsUpdate = true;
+    if (mudouCor) for (const c of this.coresLonge) c.needsUpdate = true;
+    this.sombras.geometry.instanceCount = n; this.sombras.visible = n > 0;
+    this.dadosSombra.needsUpdate = true;
+  }
+
+  /** o que está escrito para a pessoa nas instâncias de longe (para conferir nos testes e na depuração) */
+  desenhoLonge(eid: number): DesenhoLonge | null {
+    const v = this.vagaLonge.get(eid);
+    if (v === undefined) return null;
+    const d = this.dadosLonge.array as Float32Array, o = v * POR_VAGA;
+    return { x: d[o], y: d[o + 1], z: d[o + 2], rumo: d[o + 3], escala: d[o + 4], giro: d[o + 5], quadro: d[o + 6] };
+  }
+
+  /** onde está o corpo de perto da pessoa (a raiz do esqueleto), se ela tem um */
+  raizPerto(eid: number): Vector3 | null {
+    const s = this.porEid.get(eid);
+    return s === undefined ? null : this.pool[s].raiz.position;
+  }
+
+  /** o corpo de perto da pessoa (para conferir a animação nos testes) */
+  corpoPerto(eid: number): Corpo | null {
+    const s = this.porEid.get(eid);
+    return s === undefined ? null : this.pool[s];
+  }
+
+  /**
+   * Leva um ponto do corpo assado (`local`) para o mundo como o material de longe faz na placa
+   * de vídeo (humanos/materialLonge.ts): escala, gira para trás (X), gira no rumo (Y), põe no lugar.
+   */
+  static pontoLonge(dados: DesenhoLonge, local: Vector3, saida: Vector3): Vector3 {
+    const px = local.x * dados.escala, py = local.y * dados.escala, pz = local.z * dados.escala;
+    const cx = Math.cos(dados.giro), sx = Math.sin(dados.giro), cy = Math.cos(dados.rumo), sy = Math.sin(dados.rumo);
+    const y1 = py * cx - pz * sx, z1 = py * sx + pz * cx;
+    return saida.set(px * cy + z1 * sy + dados.x, y1 + dados.y, z1 * cy - px * sy + dados.z);
   }
 
   /** cor desenhada de longe para a pessoa (para conferir nos testes) */
   corLonge(eid: number, grupo: 0 | 1 | 2, saida: Color): boolean {
     const v = this.vagaLonge.get(eid);
     if (v === undefined) return false;
-    this.longe[grupo].getColorAt(v, saida);
+    saida.fromArray(this.coresLonge[grupo].array, v * 3);
     return true;
   }
 

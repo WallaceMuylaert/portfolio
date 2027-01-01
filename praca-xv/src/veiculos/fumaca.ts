@@ -2,6 +2,7 @@
 // duas chamadas de desenho). Com o carro machucado sai fumaça clara do capô; muito batido,
 // fumaça escura; acabado (motor morto), fogo. Cada partícula sobe, cresce, é levada pelo
 // vento e some encolhendo (sem transparência por partícula, que custa caro no celular).
+import { Instancias } from '../motor/instancias.ts';
 import { AdditiveBlending, Color, IcosahedronGeometry, InstancedMesh, MeshBasicMaterial, Object3D } from 'three';
 
 /** a partir de quanto dano (0 a 1) cada coisa aparece */
@@ -28,17 +29,22 @@ export class Fumaca {
   private max: number;
   private tmp = new Object3D();
   private acumulado = new Map<number, number[]>();
+  private instFumaca: Instancias;
+  private instFogo: Instancias;
 
   constructor(max = 260) {
     this.max = max;
     this.p = new Float32Array(max * 10);
     this.fumaca = new InstancedMesh(new IcosahedronGeometry(0.5, 0), new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55, depthWrite: false }), max);
     this.fogo = new InstancedMesh(new IcosahedronGeometry(0.35, 0), new MeshBasicMaterial({ color: '#ff7a1a', transparent: true, opacity: 0.85, depthWrite: false, blending: AdditiveBlending }), Math.floor(max / 3));
-    for (const m of [this.fumaca, this.fogo]) { m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(35048); }
+    for (const m of [this.fumaca, this.fogo]) { m.frustumCulled = false; m.instanceMatrix.setUsage(35048); }
     this.fumaca.setColorAt(0, CLARA);
+    this.instFumaca = new Instancias(this.fumaca); this.instFogo = new Instancias(this.fogo);
   }
 
   get vivas() { return this.n; }
+  /** quantas partículas de cada malha estão na tela */
+  get desenhadas() { return { fumaca: this.instFumaca.emUso, fogo: this.instFogo.emUso }; }
 
   private soltar(x: number, y: number, z: number, tipo: number) {
     if (this.n >= this.max) return;
@@ -81,12 +87,10 @@ export class Fumaca {
       this.tmp.rotation.set(vida * 3 + k, vida * 2, 0);
       this.tmp.scale.setScalar(Math.max(0.001, tam));
       this.tmp.updateMatrix();
-      if (tipo === 2) { if (nfogo < this.fogo.instanceMatrix.count) this.fogo.setMatrixAt(nfogo++, this.tmp.matrix); }
+      if (tipo === 2) { if (nfogo < this.instFogo.max) this.fogo.setMatrixAt(nfogo++, this.tmp.matrix); }
       else { this.fumaca.setMatrixAt(nf, this.tmp.matrix); this.fumaca.setColorAt(nf, tipo === 1 ? ESCURA : CLARA); nf++; }
     }
-    this.fumaca.count = nf; this.fogo.count = nfogo;
-    this.fumaca.instanceMatrix.needsUpdate = true; this.fogo.instanceMatrix.needsUpdate = true;
-    if (this.fumaca.instanceColor) this.fumaca.instanceColor.needsUpdate = true;
+    this.instFumaca.usar(nf); this.instFogo.usar(nfogo);
   }
 
   esquecer(id: number) { this.acumulado.delete(id); }

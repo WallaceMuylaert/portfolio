@@ -7,7 +7,7 @@ import {
   ACESFilmicToneMapping, BackSide, BoxGeometry, Color, DirectionalLight, EquirectangularReflectionMapping, Fog, Group, HemisphereLight, Mesh, MeshBasicNodeMaterial,
   MeshStandardNodeMaterial, PCFSoftShadowMap, Scene, SphereGeometry, Vector3, WebGPURenderer, type Texture,
 } from 'three/webgpu';
-import { attribute, float, mix, positionLocal, smoothstep, step, texture, uniform } from 'three/tsl';
+import { attribute, float, mix, positionLocal, smoothstep, texture, uniform } from 'three/tsl';
 import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
 import { carregarRapier, GRUPO, grupos } from './motor/fisica.ts';
 import { Entrada } from './motor/entrada.ts';
@@ -50,6 +50,8 @@ import { fabricaProcedural } from './humanos/humanoide.ts';
 import { carregarHumanos } from './humanos/modelo.ts';
 import type { FabricaCorpos } from './humanos/corpos.ts';
 import { Multidao, type PessoaVisivel } from './humanos/multidao.ts';
+import { materiaisLonge } from './humanos/materialLonge.ts';
+import { PosesGente } from './npc/posesGente.ts';
 import { Mente, Necess, Populacao, Posicao, TROMBADA, Visual, type CarroVisto, type Contexto } from './npc/populacao.ts';
 import { Acao } from './npc/mente.ts';
 import { VidaCorpo, type Humor } from './humanos/vida.ts';
@@ -244,16 +246,9 @@ async function iniciar() {
     if (c.id === 'feira') { montarFeira(false); populacao.fatorAgenda = 1; }
     else if (c.id.startsWith('pico')) populacao.fatorAgenda = 1;
   };
-  // gente de longe: a placa de vídeo escolhe o quadro do andar de cada um (atributo por instância)
-  const materialLonge = (quadros: number) => {
-    const m = new MeshStandardNodeMaterial({ roughness: 0.8 });
-    const q = attribute('quadro', 'float');
-    let pos = positionLocal;
-    for (let k = 1; k < quadros; k++) pos = mix(pos, attribute(`q${k}`, 'vec3'), step(float(k - 0.5), q));
-    m.positionNode = pos;
-    return m;
-  };
-  const multidao = new Multidao(fabrica, MOVEL ? 12 : 28, 400, MOVEL ? 30 : 46, materialLonge);
+  // gente de longe: a placa de vídeo põe cada um no lugar e escolhe o quadro do andar
+  // (atributos por instância, veja humanos/materialLonge.ts)
+  const multidao = new Multidao(fabrica, MOVEL ? 12 : 28, 400, MOVEL ? 30 : 46, materiaisLonge);
   cena.add(multidao.grupo);
   multidao.fisica = { R, mundo: fisica };
   multidao.maxBonecos = MOVEL ? 4 : 8;
@@ -667,8 +662,8 @@ async function iniciar() {
   };
   const aceleracao = new Map<number, [number, number]>();
   // pessoas: a simulação anda a 30 Hz; guardamos a posição de antes para desenhar entre as duas
-  const antX = new Float32Array(Posicao.x.length), antZ = new Float32Array(Posicao.z.length);
-  let tSimDesde = 0;
+  const posesGente = new PosesGente();
+  const ondeDesenhar = { x: 0, z: 0 };
 
   const quadro = () => {
     const agora = performance.now();
@@ -776,8 +771,7 @@ async function iniciar() {
     }
     if (passos === 4) acumulado = 0;
     const alfa = Math.min(1, acumulado / PASSO);
-    tSimDesde += dtReal;
-    const alfaGente = Math.min(1, tSimDesde * 30);
+    posesGente.avancar(dtReal);
     // o corpo do jogador a pé é desenhado entre os dois passos de física
     const pj = interp.desenhar('jogador', { x: jogador.x, y: jogador.y, z: jogador.z, qx: 0, qy: Math.sin(jogador.rumo / 2), qz: 0, qw: Math.cos(jogador.rumo / 2) }, alfa);
     const jx = pj.x, jy = pj.y, jz = pj.z;
@@ -827,8 +821,7 @@ async function iniciar() {
       ctx.hora = hora;
       ctx.carros = carrosVistos;
       ctx.jogador.x = jogador.x; ctx.jogador.z = jogador.z; ctx.jogador.vx = jogador.vx; ctx.jogador.vz = jogador.vz; ctx.jogador.aPe = !jogador.carro;
-      for (const eid of populacao.vivos) { antX[eid] = Posicao.x[eid]; antZ[eid] = Posicao.z[eid]; }
-      tSimDesde = 0;
+      posesGente.antesDoPasso(populacao.vivos, dt);
       populacao.passo(dt, ctx);
       eventos.passo(dt);
       trafego.passo(dt, pedestreNoCaminho, jogador, jogador.carro);
@@ -919,9 +912,7 @@ async function iniciar() {
     for (const eid of populacao.vivos) {
       // entre o passo anterior e o atual da simulação de pessoas (pulos grandes, como quem nasce
       // ou cai como corpo mole, não são interpolados)
-      let px = Posicao.x[eid], pz = Posicao.z[eid];
-      const ddx = px - antX[eid], ddz = pz - antZ[eid];
-      if (ddx * ddx + ddz * ddz < 1) { px = antX[eid] + ddx * alfaGente; pz = antZ[eid] + ddz * alfaGente; }
+      const { x: px, z: pz } = posesGente.posicao(eid, ondeDesenhar);
       pessoas.push({ eid, queda: populacao.impulsoQueda(eid), x: px, z: pz, y: (Math.abs(Posicao.x[eid] - jogador.x) < 60 && Math.abs(Posicao.z[eid] - jogador.z) < 60 ? alturaChao(Posicao.x[eid], Posicao.z[eid]) : 0) + Visual.y[eid], rumo: Posicao.rumo[eid], anim: Visual.anim[eid], ritmo: Visual.ritmo[eid], inclinacao: Visual.inclinacao[eid], aparencia: populacao.aparencias[eid], guardaChuva: clima.chovendo && populacao.temGuardaChuva(eid), ...vidaDe(eid, px, pz) });
     }
     multidao.atualizar(dtReal, pessoas, camera.camera, innerWidth);
@@ -1054,7 +1045,22 @@ async function iniciar() {
   $('carregando').style.opacity = '0';
   setTimeout(() => ($('carregando').style.display = 'none'), 500);
   if (!localStorage.getItem('praca-viva:viu-ajuda')) { mostrarAjuda(true); localStorage.setItem('praca-viva:viu-ajuda', '1'); }
-  renderer.setAnimationLoop(quadro);
+  // um erro no meio do quadro pularia o resto dele (pessoas, carros...) em todos os quadros
+  // seguintes sem ninguém saber: mostra na tela uma vez, para virar print, e segue rodando
+  let erroDoQuadro = false;
+  renderer.setAnimationLoop(() => {
+    try { quadro(); } catch (e) {
+      console.error(e);
+      if (erroDoQuadro) return;
+      erroDoQuadro = true;
+      const el = document.createElement('div');
+      el.className = 'painel';
+      el.style.cssText = 'position:fixed;left:8px;right:8px;top:70px;font:11px ui-monospace,monospace;padding:8px;z-index:20;white-space:pre-wrap;max-height:30vh;overflow:auto';
+      el.textContent = `Erro no jogo (mande uma foto desta mensagem): ${e instanceof Error ? `${e.message}\n${e.stack ?? ''}` : String(e)}`.slice(0, 700);
+      el.onclick = () => el.remove();
+      document.body.appendChild(el);
+    }
+  });
   // deixa o objeto do jogo acessível para depurar no console (?debug)
   if (debug) Object.assign(window, { jogo: { cena, fisica, populacao, trafego, jogador, renderer } });
 }
