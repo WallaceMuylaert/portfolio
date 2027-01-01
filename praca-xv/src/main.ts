@@ -463,7 +463,8 @@ async function iniciar() {
     salvarEscolha(escolha);
     nivelAtual = null;
     aplicarNivel(escolha === 'auto' ? nivelDoDegrau(governador.degrau) : escolha);
-    mostrarAviso(escolha === 'auto' ? 'Gráfico automático: ajusta sozinho pelo aparelho' : `Gráfico ${PERFIS[escolha].rotulo}${escolha === 'ultra' ? ': o mais bonito, pede aparelho forte' : ''}`, 2.5);
+    const sombraDepois = escolha !== 'auto' && PERFIS[escolha].sombra !== tamSombra ? ' (a sombra nova vale quando abrir o jogo de novo)' : '';
+    mostrarAviso(escolha === 'auto' ? 'Gráfico automático: ajusta sozinho pelo aparelho' : `Gráfico ${PERFIS[escolha].rotulo}${escolha === 'ultra' ? ': o mais bonito, pede aparelho forte' : ''}${sombraDepois}`, 3.5);
   };
   $('b-som').onclick = () => { audio.iniciar(); $('b-som').style.opacity = audio.alternar() ? '1' : '0.45'; };
   const historicos = mapa.lugares.filter((l) => l.tipo === 'historico' || l.tipo === 'barca');
