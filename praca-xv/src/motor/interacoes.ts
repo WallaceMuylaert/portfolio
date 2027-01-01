@@ -8,6 +8,8 @@ import type { Lugar, TipoLugar } from '../mundo/tipos.ts';
 export interface Vaga { x: number; z: number; rumo: number }
 
 export interface TipoInteracao {
+  /** quanto custa para o jogador (as pessoas da rua pagam do bolso delas, fora do jogo) */
+  preco?: number;
   /** o que aparece para o jogador ("Sentar", "Comprar um lanche") */
   verbo: string;
   /** de quantos metros da vaga o convite aparece */
@@ -49,7 +51,7 @@ const vagaBanco = (l: Lugar): Vaga[] => {
 export const TIPOS: Partial<Record<TipoLugar, TipoInteracao>> = {
   banco: { verbo: 'Sentar', raio: 1.6, anim: 'sentado', entrar: 'sentar', sair: 'levantar_banco', vagas: vagaBanco },
   comida: {
-    verbo: 'Comprar um lanche', raio: 2.2, anim: 'comer', duracao: 5,
+    verbo: 'Comprar um lanche', preco: 8, raio: 2.2, anim: 'comer', duracao: 5,
     falas: ['Um pastel e um caldo de cana, por favor!', 'Me vê um mate com limão?', 'Tem biscoito de polvilho?'],
     // no balcão, na frente do quiosque
     vagas: (l) => [{ x: l.x, z: l.z + 2.1, rumo: Math.PI }],

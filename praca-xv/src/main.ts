@@ -30,6 +30,7 @@ import { Vlt, linhaComPontoFinal } from './veiculos/vlt.ts';
 import { desenharBarraca } from './mundo/feira.ts';
 import { JogoJustica } from './justica/jogoJustica.ts';
 import { Missoes, MISSOES } from './educativo/missoes.ts';
+import { Carteira, PRECOS, GANHOS } from './jogador/carteira.ts';
 import { Bando, pontosDosBandos } from './mundo/pombos.ts';
 import { VisualPombos } from './mundo/visualPombos.ts';
 import { Clima } from './mundo/clima.ts';
@@ -475,6 +476,16 @@ async function iniciar() {
   let salvoMissoes = null;
   try { salvoMissoes = JSON.parse(localStorage.getItem('pracaViva.missoes') ?? 'null'); } catch { /* sem armazenamento */ }
   const missoes = new Missoes(MISSOES, salvoMissoes);
+  // dinheiro do bolso: entra por missões do caderno, sai no lanche e no ambulante
+  const carteira = Carteira.carregar();
+  const mostrarDinheiro = (pisca?: number) => {
+    const el = document.getElementById('dinheiro');
+    if (!el) return;
+    el.textContent = Carteira.formatar(carteira.saldo);
+    if (pisca) { el.dataset.sinal = pisca > 0 ? 'mais' : 'menos'; el.classList.remove('pisca'); void el.offsetWidth; el.classList.add('pisca'); }
+  };
+  carteira.aoMudar = (m) => { mostrarDinheiro(m.valor); carteira.salvar(); };
+  mostrarDinheiro();
   const salvarMissoes = () => { try { localStorage.setItem('pracaViva.missoes', JSON.stringify(missoes.estado)); } catch { /* */ } };
   let perguntando = '';
   const abrirCaderno = () => {
@@ -499,6 +510,8 @@ async function iniciar() {
     dialogo(lugar, e.pergunta, ordem.map((i) => ({ rotulo: e.opcoes[i], acao: () => {
       const r = missoes.responder(i)!;
       salvarMissoes();
+      if (r.certo) carteira.ganhar(GANHOS.acertoMissao, 'acerto no caderno');
+      if (r.fim) carteira.ganhar(GANHOS.missao, 'bolsa da missão');
       const prox = missoes.etapa();
       dialogo(r.certo ? 'Isso mesmo!' : 'Quase', `${r.certo ? '' : `A resposta é: ${e.opcoes[e.certa]}. `}${r.explica}${r.fim ? ' Missão concluída!' : ''}`,
         [{ rotulo: r.fim ? 'Fechar' : 'Próxima pista', acao: () => { perguntando = ''; if (prox) mostrarAviso(prox.pista, 5); } }]);
@@ -729,12 +742,19 @@ async function iniciar() {
       else if (jogador.interacao) sairDaInteracao = true;
       else if (!pertoDeVeiculo() && ambulantePerto) {
         const v = ambulantePerto;
-        mostrarAviso(`“${v.produto.pedido}”`, 2.5);
+        if (!carteira.pagar(PRECOS.ambulante, 'ambulante')) { mostrarAviso(`Sem dinheiro: custa ${Carteira.formatar(PRECOS.ambulante)}. Faça uma missão do caderno`, 3.5); }
+        else {
+        mostrarAviso(`“${v.produto.pedido}” (${Carteira.formatar(PRECOS.ambulante)})`, 2.5);
         setTimeout(() => populacao.falar(v.eid, v.produto.resposta), 900);
+        }
       } else if (!pertoDeVeiculo() && interagivelPerto) {
         // sentar no banco, comprar um lanche...: o mesmo cadastro que as pessoas da rua usam
         const { item, vaga } = interagivelPerto;
-        const v = interacoes.ocupar(item.lugar.id, JOGADOR, vaga);
+        const paga = item.tipo.preco ?? 0;
+        const semDinheiro = paga > carteira.saldo;
+        if (semDinheiro) mostrarAviso(`Sem dinheiro: custa ${Carteira.formatar(paga)}. Faça uma missão do caderno`, 3.5);
+        const v = semDinheiro ? null : interacoes.ocupar(item.lugar.id, JOGADOR, vaga);
+        if (v && paga) carteira.pagar(paga, item.tipo.verbo);
         if (v) {
           jogador.interagir(item.lugar.id, item.tipo, v);
           const cartao = item.tipo.cartao?.(item.lugar);
