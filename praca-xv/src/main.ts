@@ -284,7 +284,8 @@ async function iniciar() {
       sol.shadow.camera.updateProjectionMatrix();
     }
     pos?.descartar(); pos = null;
-    if (!semVideo && !posFalhou) pos = montarPos(renderer as WebGPURenderer, cena, camera.camera, p);
+    // efeitos de tela só quando quem joga escolhe Máximo ou Ultra (o automático nunca liga sozinho)
+    if (!semVideo && !posFalhou && escolha !== 'auto') pos = montarPos(renderer as WebGPURenderer, cena, camera.camera, p);
     const b = document.getElementById('b-grafico');
     if (b) b.textContent = escolha === 'auto' ? 'Auto' : p.curto;
   };
@@ -1063,7 +1064,7 @@ async function iniciar() {
     }
     if (pos && !posFalhou) {
       posAtivo = true;
-      try { pos.render(); } catch (e) { console.warn('pós-processamento falhou, desligado:', e); posFalhou = true; }
+      try { pos.render(); } catch (e) { console.warn('pós-processamento falhou, desligado:', e); posFalhou = true; renderer.render(cena, camera.camera); }
     } else {
       if (posFalhou && pos) { pos.descartar(); pos = null; mostrarAviso('Efeitos de tela desligados neste aparelho', 3); }
       posAtivo = false;

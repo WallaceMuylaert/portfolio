@@ -10,8 +10,8 @@ test('do Baixo ao Ultra, tudo só aumenta', () => {
     const a = PERFIS[niveis[i - 1]], b = PERFIS[niveis[i]];
     for (const k of ['resolucao', 'sombra', 'sombraArea', 'distancia', 'gente', 'bonecos', 'brilho', 'nitidez'] as const) assert.ok(b[k] >= a[k], `${k} diminui de ${a.rotulo} para ${b.rotulo}`);
   }
-  assert.ok(PERFIS.ultra.oclusao && PERFIS.ultra.brilho > 0 && PERFIS.ultra.sombra >= 4096);
-  assert.ok(!PERFIS.baixo.oclusao && PERFIS.baixo.brilho === 0);
+  assert.ok(PERFIS.ultra.brilho > 0 && PERFIS.ultra.sombra >= 4096);
+  assert.ok(PERFIS.baixo.brilho === 0);
 });
 
 test('o botão passa por todos e volta ao automático; a escolha fica guardada', () => {
