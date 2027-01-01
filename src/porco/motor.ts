@@ -59,7 +59,8 @@ const zerados = (e: Estado) => e.jogadores.map((j) => ({ ...j, total: 0 }));
 
 function vitoria(e: Estado, acumulado: number): Estado {
   const j = daVez(e)!;
-  return { ...e, ativo: false, fim: { vencedor: j.nome, pontos: j.total, acumulado, rodada: e.rodada, porWO: false } };
+  // A rodada já entrou no total: ela fica registrada no fim, e o placar volta a mostrar 0 na rodada.
+  return { ...e, rodada: 0, ativo: false, fim: { vencedor: j.nome, pontos: j.total, acumulado, rodada: e.rodada, porWO: false } };
 }
 
 export function joga(e: Estado, a: Acao): Estado {

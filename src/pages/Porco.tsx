@@ -185,25 +185,25 @@ function Jogo({ e, faz, modo, setModo, pedeNovo, verFim }: { e: Estado; faz: (a:
         {e.fim && <button type="button" className="porco-btn porco-principal porco-largo" onClick={verFim}>Revanche ou novo jogo</button>}
         <div className="porco-rodada" aria-live="polite" aria-atomic="true">
           <AnimatePresence mode="popLayout" initial={false}>
-            <motion.b key={e.rodada} initial={{ scale: 1.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 26 }}>
-              {e.rodada}
+            <motion.b key={e.fim ? 'fim' : e.rodada} initial={{ scale: 1.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 26 }}>
+              {e.fim ? e.fim.pontos : e.rodada}
             </motion.b>
           </AnimatePresence>
-          <span>pontos nesta rodada</span>
+          <span>{e.fim ? 'pontos no total' : 'pontos nesta rodada'}</span>
         </div>
         <div className="porco-barra" role="meter" aria-valuemin={0} aria-valuemax={META} aria-valuenow={Math.min(total, META)} aria-label={`Total se parar agora: ${total} de ${META}`}>
           <i className="feito" style={{ width: `${Math.min(acumulado, META)}%` }} />
           <i className="rodada" style={{ width: `${Math.max(0, Math.min(total, META) - Math.min(acumulado, META))}%` }} />
         </div>
-        <p className="porco-meta"><span>Tem {acumulado}</span><span>Se parar: <b>{total}</b> / {META}</span></p>
-        <div className="porco-acoes">
+        {!e.fim && <p className="porco-meta"><span>Tem {acumulado}</span><span>Se parar: <b>{total}</b> / {META}</span></p>}
+        {!e.fim && <div className="porco-acoes">
           <button type="button" className="porco-btn porco-principal" disabled={!e.ativo} onClick={parar}>
             <Hand size={20} aria-hidden />{e.rodada ? `Parar e guardar ${e.rodada}` : 'Passar a vez'}
           </button>
           <button type="button" className="porco-btn porco-icone-btn" disabled={e.historico.length === 0} onClick={() => faz({ tipo: 'desfazer' }, 'Última jogada desfeita')} aria-label="Desfazer a última jogada" title="Desfazer">
             <Undo2 size={22} aria-hidden />
           </button>
-        </div>
+        </div>}
       </section>
 
       <section className="porco-cartao" aria-label="Marcar pontos">

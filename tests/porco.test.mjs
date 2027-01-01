@@ -34,6 +34,7 @@ test('chegar a 100 no meio da rodada já dá a vitória', () => {
   const e = seguidas(partida('Ana', 'Bia'), { tipo: 'somar', pontos: 60 }, { tipo: 'parar' }, { tipo: 'pigOut' }, { tipo: 'somar', pontos: 40 });
   assert.equal(e.ativo, false);
   assert.deepEqual(e.fim, { vencedor: 'Ana', pontos: 100, acumulado: 60, rodada: 40, porWO: false });
+  assert.deepEqual([e.rodada, possivel(e), e.jogadores[0].total], [0, 100, 100]);
   assert.equal(joga(e, { tipo: 'somar', pontos: 5 }), e, 'com o jogo encerrado, ponto não entra');
 });
 
