@@ -1,12 +1,42 @@
 // Materiais dos blocos 3D do mapa. Os blocos chegam sem material: cada malha tem um nome
 // (asfalto, granito, col3, loja1...). Aqui cada nome ganha cor, rugosidade e, quando faz
-// sentido, uma textura desenhada por código (janelas, vitrines, pedra portuguesa, telhas).
-// As UVs dos blocos já vêm em unidades do mundo: fachada = 1 vão por 1 andar, chão ≈ metros.
-import { CanvasTexture, Color, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, type Texture } from 'three';
+// sentido, uma textura desenhada por código (janelas, vitrines, telhas). O chão (asfalto, calçada,
+// granito, bloquete, meio-fio, faixa, grama) vem de texturasChao.ts: cor, relevo e rugosidade,
+// desenhados numa thread à parte (texturasChao.worker.ts) para não travar o jogo.
+// As UVs dos blocos vêm em unidades do mundo: fachada = 1 vão por 1 andar; no chão, 1 unidade de
+// UV = 4 m no asfalto, 2,6 m na calçada e 2 m no resto (grama, bloquete, faixa, leito do VLT, topos).
+import {
+  CanvasTexture, Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, NoColorSpace,
+  RepeatWrapping, RGBAFormat, SRGBColorSpace, UnsignedByteType, Vector2, type Texture,
+} from 'three';
+import { gerarChao, LADRILHO_M, MEDIA_CHAO, tamanhoChao, type MapasChao, type NomeChao } from './texturasChao.ts';
 
 type Desenho = (g: CanvasRenderingContext2D, t: number) => void;
 
-function textura(desenho: Desenho, tamanho = 128, repetir = 1): CanvasTexture {
+/** textura de dados (RGBA de 8 bits) que repete, com mipmaps e filtro linear */
+function texturaDados(dados: Uint8Array<ArrayBuffer>, w: number, h: number, srgb: boolean, rep: readonly [number, number]): DataTexture {
+  const t = new DataTexture(dados, w, h, RGBAFormat, UnsignedByteType);
+  t.wrapS = t.wrapT = RepeatWrapping;
+  t.magFilter = LinearFilter;
+  t.minFilter = LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
+  t.anisotropy = 4;
+  t.repeat.set(rep[0], rep[1]);
+  t.needsUpdate = true;
+  return t;
+}
+
+/** RGBA de uma cor só (o chão liso enquanto o de verdade é desenhado) */
+function liso(w: number, h: number, r: number, g: number, b: number): Uint8Array<ArrayBuffer> {
+  const d = new Uint8Array(w * h * 4);
+  new Uint32Array(d.buffer).fill((255 << 24 | b << 16 | g << 8 | r) >>> 0); // RGBA na ordem dos bytes (little-endian)
+  return d;
+}
+
+function textura(desenho: Desenho, tamanho = 128, repetir = 1): Texture {
+  // fora do navegador (testes no Node) não há canvas: fica um pixel branco no lugar do desenho
+  if (typeof document === 'undefined') return texturaDados(liso(1, 1, 255, 255, 255), 1, 1, true, [repetir, repetir]);
   const c = document.createElement('canvas');
   c.width = c.height = tamanho;
   desenho(c.getContext('2d')!, tamanho);
@@ -16,13 +46,6 @@ function textura(desenho: Desenho, tamanho = 128, repetir = 1): CanvasTexture {
   t.anisotropy = 4;
   t.repeat.set(repetir, repetir);
   return t;
-}
-
-function ruido(g: CanvasRenderingContext2D, t: number, base: string, n: number, cores: string[], tam = 2) {
-  g.fillStyle = base; g.fillRect(0, 0, t, t);
-  let s = 1234567;
-  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < n; i++) { g.fillStyle = cores[Math.floor(r() * cores.length)]; g.fillRect(r() * t, r() * t, tam, tam); }
 }
 
 const janelaColonial: Desenho = (g, t) => {
@@ -49,21 +72,6 @@ const vitrine: Desenho = (g, t) => {
   g.fillStyle = '#3b2a20'; g.fillRect(t * 0.56, t * 0.2, t * 0.34, t * 0.8);
   g.fillStyle = '#c9c4b8'; g.fillRect(0, 0, t, t * 0.12);
 };
-const pedraPortuguesa: Desenho = (g, t) => {
-  ruido(g, t, '#ece6da', 900, ['#e0d9cb', '#f6f2ea', '#d6cfc0'], 3);
-  g.strokeStyle = '#4a4744'; g.lineWidth = t * 0.07;
-  for (let y = -t / 4; y < t * 1.25; y += t / 4) {
-    g.beginPath();
-    for (let x = 0; x <= t; x += 4) g.lineTo(x, y + Math.sin((x / t) * Math.PI * 2) * t * 0.07);
-    g.stroke();
-  }
-};
-const granito: Desenho = (g, t) => {
-  ruido(g, t, '#a8a49d', 2600, ['#8f8a83', '#c3beb5', '#77736d', '#b5b0a8'], 2);
-  g.strokeStyle = 'rgba(60,58,55,0.35)'; g.lineWidth = 1.5;
-  for (let k = 0; k <= t; k += t / 2) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, t); g.moveTo(0, k); g.lineTo(t, k); g.stroke(); }
-};
-const asfalto: Desenho = (g, t) => ruido(g, t, '#3d3e41', 1800, ['#333437', '#47484b', '#2c2d30', '#505154'], 2);
 const telha: Desenho = (g, t) => {
   g.fillStyle = '#9c4f32'; g.fillRect(0, 0, t, t);
   for (let y = 0; y < t; y += t / 8) {
@@ -71,12 +79,6 @@ const telha: Desenho = (g, t) => {
     for (let x = (y / (t / 8)) % 2 ? t / 16 : 0; x < t; x += t / 8) { g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(x, y, t / 16, t / 8 - 3); }
   }
 };
-const bloquete: Desenho = (g, t) => {
-  ruido(g, t, '#8c8780', 500, ['#7e7973', '#9a958d'], 2);
-  g.strokeStyle = '#6a665f'; g.lineWidth = 2;
-  for (let y = 0; y < t; y += t / 4) for (let x = (y / (t / 4)) % 2 ? t / 8 : 0; x < t; x += t / 4) g.strokeRect(x, y, t / 4, t / 4);
-};
-
 /**
  * Máscara de janelas acesas à noite: um ladrilho de 3 por 3 vãos (a textura repete a cada 3
  * janelas), com umas acesas e outras não, em tons quentes e frios. `vidro` é o retângulo do
@@ -97,6 +99,51 @@ function mascaraJanelas(vidro: [number, number, number, number], semente: number
   };
 }
 
+// ---------------------------------------------------------------- texturas do chão em segundo plano
+
+type AoChegar = (m: MapasChao) => void;
+let trabalhador: Worker | null | undefined; // undefined = ainda não tentou criar
+let proximoPedido = 0;
+const esperando = new Map<number, { nome: NomeChao; detalhe: 1 | 2; aoChegar: AoChegar }>();
+
+/** sem thread de fundo (Node, navegador sem Worker, ou a thread falhou): gera aqui mesmo, um por vez entre quadros */
+function gerarAqui(nome: NomeChao, detalhe: 1 | 2, aoChegar: AoChegar, agora: boolean) {
+  if (agora) aoChegar(gerarChao(nome, detalhe));
+  else setTimeout(() => aoChegar(gerarChao(nome, detalhe)), 0);
+}
+
+function abrirTrabalhador(): Worker | null {
+  if (trabalhador !== undefined) return trabalhador;
+  trabalhador = null;
+  if (typeof Worker === 'undefined') return null;
+  try {
+    const w = new Worker(new URL('./texturasChao.worker.ts', import.meta.url), { type: 'module' });
+    w.onmessage = (e: MessageEvent<{ id: number; mapas: MapasChao }>) => {
+      const p = esperando.get(e.data.id);
+      esperando.delete(e.data.id);
+      p?.aoChegar(e.data.mapas);
+    };
+    // a thread não abriu ou quebrou: o que estava esperando é gerado aqui mesmo, e não se tenta de novo
+    w.onerror = () => {
+      trabalhador = null;
+      w.terminate();
+      for (const p of esperando.values()) gerarAqui(p.nome, p.detalhe, p.aoChegar, false);
+      esperando.clear();
+    };
+    trabalhador = w;
+  } catch { trabalhador = null; }
+  return trabalhador;
+}
+
+/** pede os mapas de um chão: na thread de fundo quando há, senão na hora */
+function pedirChao(nome: NomeChao, detalhe: 1 | 2, aoChegar: AoChegar) {
+  const w = abrirTrabalhador();
+  if (!w) { gerarAqui(nome, detalhe, aoChegar, true); return; }
+  const id = ++proximoPedido;
+  esperando.set(id, { nome, detalhe, aoChegar });
+  w.postMessage({ id, nome, detalhe });
+}
+
 const FACHADA = ['#efe6d2', '#e6cfa6', '#d8e0d4', '#f1d9c9', '#cfd9e6', '#f3e7bd', '#e2c3b0', '#d6d2c4', '#c8d6c8', '#ead9e0'];
 
 export class Materiais {
@@ -105,9 +152,18 @@ export class Materiais {
   readonly luzes: MeshStandardMaterial[] = [];
   /** fachadas com janelas que acendem à noite */
   readonly janelas: MeshStandardMaterial[] = [];
-  /** nitidez das texturas vistas de lado (chão e fachadas ao longe): filtro anisotrópico do nível de gráfico */
-  nitidez(n: number) { for (const t of Object.values(this.tex)) if (t.anisotropy !== n) { t.anisotropy = n; t.needsUpdate = true; } this.anisotropia = n; }
+  /**
+   * Nitidez das texturas vistas de lado (chão e fachadas ao longe): filtro anisotrópico do nível de
+   * gráfico. Os níveis que pedem filtro alto (Máximo e Ultra, 8 ou mais) também ganham o chão com o
+   * dobro de pixels; isso vale para os chãos criados depois (o jogo chama isto antes de os blocos chegarem).
+   */
+  nitidez(n: number) {
+    for (const t of Object.values(this.tex)) if (t.anisotropy !== n) { t.anisotropy = n; t.needsUpdate = true; }
+    this.anisotropia = n;
+    this.detalhe = n >= 8 ? 2 : 1;
+  }
   private anisotropia = 4;
+  private detalhe: 1 | 2 = 1;
   /** acende as janelas (0 de dia, 1 à noite) */
   noite(k: number) { for (const m of this.janelas) m.emissiveIntensity = k * 1.4; }
   private acesas(m: MeshStandardMaterial, nome: string, vidro: [number, number, number, number], semente: number) {
@@ -120,27 +176,64 @@ export class Materiais {
 
   private t(nome: string, d: Desenho, rep = 1) { const t = (this.tex[nome] ??= textura(d, 128, rep)); t.anisotropy = this.anisotropia; return t; }
 
-  /** material para o nome da malha (a parte antes de "__") */
-  /** chão molhado: piso mais escuro e brilhante (reflete o céu), na medida da chuva (0 a 1) */
-  private secos = new Map<MeshStandardMaterial, { r: number; cor: Color }>();
-  private molhado = 0;
-  molhar(intensidade: number) {
-    const w = Math.min(1, intensidade);
-    if (Math.abs(w - this.molhado) < 0.02) return;
-    this.molhado = w;
-    for (const [nome, m] of this.cache) {
-      if (!/^(calcada|granito|asfalto|faixa|bloquete|pedra|chao|meiofio)/.test(nome)) continue;
-      let seco = this.secos.get(m);
-      if (!seco) this.secos.set(m, (seco = { r: m.roughness, cor: m.color.clone() }));
-      m.roughness = seco.r * (1 - 0.65 * w);
-      m.color.copy(seco.cor).multiplyScalar(1 - 0.32 * w);
+  /**
+   * Os três mapas de um chão (cor, relevo e rugosidade), repetindo a cada `ladrilho` metros numa UV
+   * de `uvM` metros por unidade. As texturas nascem no tamanho final, lisas na cor média; a
+   * geração (na thread de fundo, ou aqui mesmo se não houver) só troca os pixels depois.
+   */
+  private chao(nome: NomeChao, uvM: number, ladrilho: number, repV?: number) {
+    const k = `chao_${nome}`;
+    if (!this.tex[k]) {
+      const { w, h, nw, nh } = tamanhoChao(nome, this.detalhe), media = MEDIA_CHAO[nome];
+      const rep = [uvM / ladrilho, repV ?? uvM / ladrilho] as const, r = Math.round(media.rug * 255);
+      const cor = texturaDados(liso(w, h, media.cor[0], media.cor[1], media.cor[2]), w, h, true, rep);
+      const normal = texturaDados(liso(nw, nh, 128, 128, 255), nw, nh, false, rep);
+      const rug = texturaDados(liso(nw, nh, r, r, r), nw, nh, false, rep);
+      for (const [sufixo, t] of [['', cor], ['_n', normal], ['_r', rug]] as const) { t.anisotropy = this.anisotropia; t.name = k + sufixo; this.tex[k + sufixo] = t; }
+      pedirChao(nome, this.detalhe, (m) => {
+        // só troca se o tamanho bate (o detalhe pode ter mudado no meio; aí fica a textura lisa até a próxima vez)
+        if (m.w !== w || m.h !== h || m.nw !== nw || m.nh !== nh) return;
+        (cor.image.data as Uint8Array).set(m.cor); cor.needsUpdate = true;
+        (normal.image.data as Uint8Array).set(m.normal); normal.needsUpdate = true;
+        (rug.image.data as Uint8Array).set(m.rug); rug.needsUpdate = true;
+      });
     }
+    // rugosidade 1 no material: o valor de verdade está no mapa (o three.js multiplica os dois)
+    return { map: this.tex[k], normalMap: this.tex[`${k}_n`], roughnessMap: this.tex[`${k}_r`], roughness: 1, normalScale: new Vector2(1, 1) };
   }
 
+  /**
+   * Chão molhado: piso mais escuro e brilhante (reflete o céu), na medida da chuva (0 a 1). A
+   * rugosidade do material multiplica a do mapa, então o que já era liso seco (poças do asfalto,
+   * óleo, pedra portuguesa gasta, tinta) vira espelho primeiro; o relevo também amacia (a água
+   * enche os poros e as juntas).
+   */
+  private secos = new Map<MeshStandardMaterial, { r: number; cor: Color; relevo: Vector2 }>();
+  private molhado = 0;
+  molhar(intensidade: number) {
+    const w = Math.max(0, Math.min(1, intensidade));
+    if (Math.abs(w - this.molhado) < 0.02) return;
+    this.molhado = w;
+    for (const [nome, m] of this.cache) this.chuva(nome, m, w);
+  }
+  private chuva(nome: string, m: MeshStandardMaterial, w: number) {
+    if (!/^(calcada|granito|asfalto|faixa|bloquete|pedra|chao|meiofio)/.test(nome)) return;
+    let seco = this.secos.get(m);
+    if (!seco) this.secos.set(m, (seco = { r: m.roughness, cor: m.color.clone(), relevo: m.normalScale.clone() }));
+    m.roughness = seco.r * (1 - 0.65 * w);
+    m.color.copy(seco.cor).multiplyScalar(1 - 0.32 * w);
+    m.normalScale.copy(seco.relevo).multiplyScalar(1 - 0.45 * w);
+  }
+
+  /** material para o nome da malha (a parte antes de "__") */
   para(nomeMalha: string): MeshStandardMaterial {
     const nome = nomeMalha.split('__')[0];
     let m = this.cache.get(nome);
-    if (!m) { m = this.criar(nome); m.name = nome; this.cache.set(nome, m); }
+    if (!m) {
+      m = this.criar(nome); m.name = nome; this.cache.set(nome, m);
+      // material novo no meio da chuva já nasce molhado (o molhar() só refaz quando a chuva muda)
+      if (this.molhado > 0) this.chuva(nome, m, this.molhado);
+    }
     return m;
   }
 
@@ -153,14 +246,17 @@ export class Materiais {
     const loja = /^loja(\d)$/.exec(n);
     if (loja) return this.acesas(M({ color: ['#f2ece0', '#e8d9c2', '#dfe6e8', '#f0e2d0'][+loja[1] % 4], map: this.t('vitrine', vitrine) }), `loja${+loja[1] % 2}`, [0.1, 0.2, 0.48, 0.95], 41 + (+loja[1] % 2) * 5);
     switch (n) {
-      case 'calcada': return M({ map: this.t('pedra', pedraPortuguesa, 0.5), roughness: 0.9 });
-      case 'granito': return M({ map: this.t('granito', granito, 0.25), roughness: 0.7 });
-      case 'asfalto': return M({ map: this.t('asfalto', asfalto, 0.25), roughness: 0.92 });
-      case 'bloquete': return M({ map: this.t('bloquete', bloquete, 0.5) });
-      case 'faixa': return M({ color: '#f2f1ea', roughness: 0.6 });
-      case 'meiofio': return M({ color: '#b9b4aa' });
-      case 'grama': return M({ color: '#5d8a43', roughness: 1 });
-      case 'vlt_leito': return M({ color: '#6b8a4e', roughness: 1 });
+      // chão: cor, relevo e rugosidade de texturasChao.ts (UV em metros: 4 no asfalto, 2,6 na calçada, 2 no resto)
+      case 'calcada': return M(this.chao('pedra', 2.6, LADRILHO_M.pedra));
+      case 'granito': return M(this.chao('granito', 2, LADRILHO_M.granito));
+      case 'asfalto': return M(this.chao('asfalto', 4, LADRILHO_M.asfalto));
+      case 'bloquete': return M(this.chao('bloquete', 2, LADRILHO_M.bloquete));
+      case 'faixa': return M(this.chao('faixa', 2, LADRILHO_M.faixa));
+      case 'faixa_am': return M(this.chao('faixa_am', 2, LADRILHO_M.faixa)); // faixa amarela (caía na cor cinza "desconhecida")
+      // meio-fio: nas laterais u = 2 m por unidade e v cobre a altura inteira da peça
+      case 'meiofio': return M(this.chao('meiofio', 2, LADRILHO_M.meioFio, 1));
+      case 'grama': return M(this.chao('grama', 2, LADRILHO_M.grama));
+      case 'vlt_leito': return M(this.chao('vlt_leito', 2, LADRILHO_M.grama));
       case 'telha': return M({ map: this.t('telha', telha, 0.25), roughness: 0.8 });
       case 'telha_escura': return M({ color: '#7c6a5c', map: this.t('telha', telha, 0.25) });
       case 'laje': case 'marquise': return M({ color: '#a7a39b' });
