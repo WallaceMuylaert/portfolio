@@ -19,7 +19,9 @@ export function montarPos(renderer: WebGPURenderer, cena: Scene, camera: Camera,
     const pp = new PostProcessing(renderer);
     const cenaPass = pass(cena, camera);
     let cor = cenaPass.getTextureNode('output') as unknown as ReturnType<typeof vec4>;
-    if (p.brilho > 0) cor = cor.add(bloom(cor, p.brilho, 0.45, 0.82)) as unknown as typeof cor;
+    // só o que é muito claro de verdade brilha (faróis, lâmpadas, sol no vidro): a cena está em
+    // luz real antes dos tons de cinema, e com limiar baixo o chão ao sol inteiro virava névoa
+    if (p.brilho > 0) cor = cor.add(bloom(cor, p.brilho, 0.25, 2.2)) as unknown as typeof cor;
     pp.outputNode = p.suavizar ? fxaa(cor) : cor;
     return {
       render: () => pp.render(),

@@ -33,10 +33,10 @@ export interface PerfilGrafico {
 }
 
 export const PERFIS: Record<Nivel, PerfilGrafico> = {
-  baixo: { rotulo: 'Baixo', curto: 'Baixo', resolucao: 0.85, sombra: 512, sombraArea: 35, distancia: 0.75, gente: 0.5, bonecos: 2, brilho: 0, suavizar: false, nitidez: 1 },
+  baixo: { rotulo: 'Baixo', curto: 'Baixo', resolucao: 1, sombra: 512, sombraArea: 35, distancia: 0.9, gente: 0.5, bonecos: 2, brilho: 0, suavizar: false, nitidez: 4 },
   medio: { rotulo: 'Médio', curto: 'Médio', resolucao: 1.25, sombra: 1024, sombraArea: 50, distancia: 1, gente: 0.8, bonecos: 4, brilho: 0, suavizar: false, nitidez: 4 },
-  maximo: { rotulo: 'Máximo', curto: 'Máx', resolucao: 1.75, sombra: 2048, sombraArea: 70, distancia: 1.2, gente: 1, bonecos: 8, brilho: 0.25, suavizar: true, nitidez: 8 },
-  ultra: { rotulo: 'Ultra', curto: 'Ultra', resolucao: 2.5, sombra: 4096, sombraArea: 90, distancia: 1.5, gente: 1, bonecos: 10, brilho: 0.5, suavizar: true, nitidez: 16 },
+  maximo: { rotulo: 'Máximo', curto: 'Máx', resolucao: 1.75, sombra: 2048, sombraArea: 70, distancia: 1.2, gente: 1, bonecos: 8, brilho: 0.12, suavizar: true, nitidez: 8 },
+  ultra: { rotulo: 'Ultra', curto: 'Ultra', resolucao: 2.5, sombra: 4096, sombraArea: 90, distancia: 1.5, gente: 1, bonecos: 10, brilho: 0.2, suavizar: true, nitidez: 16 },
 };
 
 export const ORDEM: Escolha[] = ['auto', 'baixo', 'medio', 'maximo', 'ultra'];
