@@ -94,42 +94,6 @@
 .porco-acoes { display: flex; gap: 8px; }
 .porco-acoes .porco-principal { flex: 1; min-height: 60px; font-size: 1.1rem; }
 
-/* Abas */
-.porco-abas-titulo { margin: 0 0 8px; font-size: .9rem; font-weight: 600; color: var(--tinta-2); }
-.porco-abas { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 18px; background: var(--painel); border: 1px solid var(--linha); border-radius: 14px; }
-.porco-abas button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 0; border-radius: 10px; background: none; color: var(--tinta-2); font-weight: 700; font-size: 1rem; cursor: pointer; transition: background-color .2s, color .2s; }
-.porco-abas button:hover:not([aria-checked=true]) { color: var(--tinta); background: color-mix(in srgb, var(--luz) 8%, transparent); }
-/* A escolhida fica em rosa cheio, para ninguém ficar em dúvida de qual está ligada. */
-.porco-abas [aria-checked=true] { background: var(--luz); color: #1d0912; box-shadow: 0 4px 18px -8px var(--luz); }
-.porco-direto { display: grid; gap: 14px; }
-.porco-digitar label { display: block; margin-bottom: 8px; font-weight: 600; }
-.porco-digitar > div { display: flex; gap: 8px; }
-.porco-digitar input { flex: 1; min-width: 0; min-height: 52px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--linha); background: var(--painel); color: var(--tinta); font: 700 1.5rem/1 var(--titulo); font-variant-numeric: tabular-nums; }
-.porco-digitar input:focus-visible { outline: 2px solid var(--luz-texto); outline-offset: 1px; border-color: transparent; }
-.porco-digitar input::placeholder { color: var(--tinta-2); opacity: .6; font-weight: 600; }
-.porco-digitar .porco-btn { min-height: 52px; }
-.porco-dica { margin: 10px 0 0; font-size: .85rem; color: var(--tinta-2); }
-
-/* Como caíram */
-.porco-quedas { display: grid; gap: 16px; }
-.porco-poses { border: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.porco-poses legend { font-weight: 600; margin-bottom: 8px; color: var(--tinta-2); font-size: .95rem; }
-.porco-poses label {
-  position: relative; display: grid; justify-items: center; gap: 2px; padding: 8px 4px 10px; min-height: 96px;
-  border: 1px solid var(--linha); border-radius: 14px; background: var(--painel); cursor: pointer; text-align: center;
-  transition: border-color .2s, background-color .2s, transform .12s; -webkit-tap-highlight-color: transparent;
-}
-.porco-poses label:active { transform: scale(.96); }
-.porco-poses label:hover { border-color: var(--borda); }
-.porco-poses label.marcada { border-color: var(--luz-texto); background: var(--rosa-suave); box-shadow: 0 0 0 1px var(--luz-texto) inset; }
-.porco-poses label:has(input:focus-visible) { outline: 3px solid var(--luz-texto); outline-offset: 2px; }
-.porco-poses input { position: absolute; opacity: 0; pointer-events: none; }
-.porco-poses svg { width: 64px; height: 52px; }
-.porco-poses span { font-size: .8rem; line-height: 1.2; font-weight: 600; }
-.porco-poses:disabled label { opacity: .45; cursor: not-allowed; }
-.porco-lance { display: grid; gap: 8px; }
-.porco-lance .porco-principal, .porco-lance .porco-perigo { min-height: 58px; font-size: 1.05rem; }
-
 /* Porquinho desenhado */
 .porco svg .pele { fill: #ffb3cf; stroke: #c9577f; stroke-width: 1.4; stroke-linejoin: round; }
 .porco svg .pele .rabo { fill: none; stroke-width: 2; stroke-linecap: round; }
@@ -141,13 +105,13 @@
 /* Pontos direto */
 .porco-pontos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .porco-ponto {
-  display: grid; align-content: center; justify-items: center; gap: 4px; min-height: 84px; padding: 8px 4px;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; gap: 4px; min-width: 0; min-height: 84px; padding: 8px 4px; overflow: hidden;
   border: 1px solid var(--linha); border-radius: 14px; background: var(--painel); transition: transform .12s, border-color .2s;
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
 .porco-ponto:hover:not(:disabled) { border-color: var(--luz-texto); }
 .porco-ponto b { font: 700 1.6rem/1 var(--titulo); color: var(--luz-texto); }
-.porco-ponto span { font-size: .72rem; line-height: 1.2; color: var(--tinta-2); }
+.porco-ponto span { max-width: 100%; font-size: .72rem; line-height: 1.2; color: var(--tinta-2); text-align: center; overflow-wrap: break-word; }
 .porco-ponto-perigo b { color: var(--perigo); }
 
 /* Placar */
@@ -179,7 +143,8 @@
 .porco-janela::backdrop { background: #0009; backdrop-filter: blur(3px); }
 .porco-janela[open] { animation: porco-entra .28s cubic-bezier(.2, .9, .3, 1.2); }
 @keyframes porco-entra { from { opacity: 0; transform: translateY(16px) scale(.97); } }
-.porco-janela-corpo { position: relative; display: grid; gap: 14px; padding: 22px; }
+/* minmax(0, 1fr): nada dentro da janela pode deixá-la mais larga que a tela. */
+.porco-janela-corpo { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 22px; }
 .porco-janela h2 { font-size: 1.6rem; }
 .porco-janela p { color: var(--tinta-2); }
 .porco-janela-acoes { display: grid; gap: 8px; }
@@ -278,3 +243,53 @@
 .porco-push { display: grid; gap: 10px; }
 .porco-push p { font-weight: 600; }
 .porco-push .porco-nota { font-weight: 400; color: var(--tinta-2); }
+
+/* Pontos direto: o desenho da posição em cima do valor, para ler de relance. */
+/* O desenho encolhe junto com o botão: cada porquinho pode diminuir até caber, e nada passa da borda. */
+.porco-ponto-fig { display: flex; justify-content: center; align-items: flex-end; width: 100%; height: 40px; margin-bottom: 2px; }
+.porco-ponto-fig svg { flex: 0 1 auto; min-width: 0; height: 100%; width: auto; max-width: 100%; overflow: visible; }
+.porco-ponto-fig svg + svg { margin-left: -10%; }
+.porco-ponto-fig.encostados svg + svg { margin-left: -22%; }
+.porco-ponto-fig .chao { display: none; }
+.porco-ponto-outra .porco-ponto-fig { color: var(--tinta-2); align-items: center; }
+.porco-digitar + .porco-btn { margin-top: 14px; }
+.porco-digitar label { display: block; margin: 14px 0 8px; font-weight: 600; }
+.porco-digitar > div { display: flex; gap: 8px; }
+.porco-digitar input { flex: 1 1 0; width: 0; min-width: 0; min-height: 52px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--linha); background: var(--painel); color: var(--tinta); font: 700 1.5rem/1 var(--titulo); font-variant-numeric: tabular-nums; }
+.porco-digitar input:focus-visible { outline: 2px solid var(--luz-texto); outline-offset: 1px; border-color: transparent; }
+.porco-digitar input::placeholder { color: var(--tinta-2); opacity: .6; font-weight: 600; }
+.porco-digitar .porco-btn { min-height: 52px; }
+.porco-dica { margin: 0; font-size: .9rem; color: var(--tinta-2); }
+.porco-dica:empty { display: none; }
+
+/* Tela de jogo compacta: no celular comum, placar, vez, rodada e botões cabem sem rolar. */
+.porco-vez-compacta { text-align: left; gap: 10px; padding: 12px 14px 14px; }
+.porco-resumo { position: relative; display: flex; gap: 6px; margin: 0 -4px; padding: 0 4px 2px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.porco-resumo::-webkit-scrollbar { display: none; }
+.porco-resumo li { flex: 0 0 auto; scroll-snap-align: center; }
+.porco-resumo a { display: flex; align-items: baseline; gap: 6px; min-height: 36px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--linha); background: var(--painel); color: var(--tinta-2); text-decoration: none; font-size: .88rem; }
+.porco-resumo a span { max-width: 9ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.porco-resumo a b { font: 700 1rem var(--titulo); color: var(--tinta); font-variant-numeric: tabular-nums; }
+.porco-resumo .agora a { border-color: var(--luz-texto); background: var(--rosa-suave); color: var(--tinta); }
+.porco-resumo .agora a b { color: var(--luz-texto); }
+.porco-vez-linha { display: flex; align-items: center; gap: 12px; }
+.porco-quem { flex: 1; min-width: 0; }
+.porco-quem .porco-rotulo { margin-bottom: 4px; }
+.porco-vez-compacta h2 { font-size: clamp(1.5rem, 6.5vw, 2rem); line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.porco-meta-curta { margin-top: 4px; color: var(--tinta-2); font-size: .88rem; }
+.porco-meta-curta b { color: var(--tinta); }
+.porco-vez-compacta .porco-rodada { flex: 0 0 auto; justify-items: end; text-align: right; }
+.porco-vez-compacta .porco-rodada b { font-size: clamp(3rem, 15vw, 4.2rem); }
+.porco-vez-compacta .porco-rodada span { font-size: .8rem; margin-top: -2px; }
+.porco-vez-compacta .porco-barra { height: 10px; }
+.porco-vez-compacta .porco-acoes .porco-principal { min-height: 52px; font-size: 1.05rem; }
+.porco-vez-compacta .porco-acoes .porco-icone-btn { min-height: 52px; }
+@media (max-width: 979px) {
+  .porco-miolo:has(.porco-vez-compacta) { margin-top: 10px; gap: 10px; }
+  .porco-cartao:has(> .porco-pontos) { padding: 10px; }
+  .porco-pontos { gap: 6px; }
+  .porco-ponto { min-height: 0; padding: 6px 2px 7px; gap: 2px; }
+  .porco-ponto-fig { height: 30px; }
+  .porco-ponto b { font-size: 1.3rem; }
+  .porco-ponto span { font-size: .68rem; }
+}
