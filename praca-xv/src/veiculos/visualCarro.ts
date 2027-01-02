@@ -1,22 +1,22 @@
 // Veículos desenhados por código, um desenho para cada estilo (todos inventados para o jogo):
-// compacto, sedã, táxi, picape, van, ônibus, moto e bicicleta. Rodas giram e esterçam pela física;
-// a carroceria balança nas curvas e freadas; moto e bicicleta inclinam para dentro da curva.
-import { BufferAttribute, BoxGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, Object3D, TorusGeometry, Vector3, type BufferGeometry, type Material } from 'three';
+// compacto, sedã, táxi, picape, van, ônibus, moto e bicicleta. Carros, vans e ônibus têm a
+// lataria lisa de formasCarro.ts (perfil com capô, para-brisa inclinado, colunas, teto
+// abaulado e arcos das rodas) e os materiais de pinturaCarro.ts (verniz, vidro, cromo,
+// pneu com banda). Rodas giram e esterçam pela física; a carroceria balança nas curvas e
+// freadas; moto e bicicleta inclinam para dentro da curva.
+//
+// Desempenho: as malhas de cada modelo são montadas uma vez e divididas entre todos os carros
+// iguais (cada carro só guarda o que é dele: amassados, pintura batida, interior). Amassar copia
+// a malha antes de mexer; descartar só libera o que é dividido quando o último carro sai.
+import { BufferAttribute, BoxGeometry, CylinderGeometry, Group, Mesh, Object3D, TorusGeometry, Vector3, type BufferGeometry, type Material, type MeshPhysicalMaterial, type MeshStandardMaterial } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { centroRodaParada, type ModeloCarro } from './fisicaCarro.ts';
+import { geometriaRoda, montarForma, type PecasForma } from './formasCarro.ts';
+import {
+  SINAIS, borracha, corDeSujeira, cromo, desgastar, farol, forro, forroDentro, lanternaAcesa, lanternaApagada, materialRoda, pegarPintura, plastico, preto,
+  soltarPintura, sorteio, variarCor, vidro, vidroClaro,
+} from './pinturaCarro.ts';
 import type { PontosDoVeiculo } from '../humanos/piloto.ts';
-
-const vidro = new MeshStandardMaterial({ color: '#1c2a33', roughness: 0.1, metalness: 0.4 });
-const pneu = new MeshStandardMaterial({ color: '#151515', roughness: 0.9 });
-const aro = new MeshStandardMaterial({ color: '#9ca0a6', roughness: 0.4, metalness: 0.7 });
-const preto = new MeshStandardMaterial({ color: '#222326', roughness: 0.6 });
-const cromo = new MeshStandardMaterial({ color: '#c8ccd2', roughness: 0.25, metalness: 0.9 });
-const farol = new MeshStandardMaterial({ color: '#fffbe8', emissive: '#fff2c4', emissiveIntensity: 0.4 });
-const lanterna = new MeshStandardMaterial({ color: '#8a1010', emissive: '#ff2a1a', emissiveIntensity: 0.3 });
-const branco = new MeshStandardMaterial({ color: '#f2f2ee', roughness: 0.5 });
-/** vidro do carro de quem joga: deixa ver o motorista lá dentro */
-const vidroClaro = new MeshStandardMaterial({ color: '#1c2a33', roughness: 0.08, metalness: 0.3, transparent: true, opacity: 0.38, depthWrite: false });
-const forro = new MeshStandardMaterial({ color: '#2b2a2e', roughness: 0.85 });
 
 /** caixa com a malha dividida em pedaços de ~45 cm: assim a lataria amassa onde bateu */
 const seg = (d: number) => Math.max(1, Math.min(8, Math.round(d / 0.45)));
@@ -43,6 +43,78 @@ export const VEL_APOIO = 0.28;
 /** quanto o volante gira por radiano de esterço das rodas */
 const VOLANTE_RELACAO = 2.6;
 
+// ------------------------------------------------------------------ malhas divididas por modelo
+
+/** geometrias divididas entre carros (não são de um carro só) */
+const compartilhadas = new WeakSet<BufferGeometry>();
+/** a geometria é dividida entre vários carros (amassar copia antes; descartar não libera) */
+export const geometriaCompartilhada = (g: BufferGeometry) => compartilhadas.has(g);
+
+interface PecasModelo {
+  forma: PecasForma | null;
+  /** lataria, saias e porta, limpas e sujas de barro (só as pintadas mudam) */
+  limpo: Map<string, BufferGeometry>;
+  sujo: Map<string, BufferGeometry>;
+  /** roda do lado esquerdo e do direito (a face do aro fica para fora) */
+  rodas: [BufferGeometry, BufferGeometry] | null;
+  usuarios: number;
+}
+const modelos = new Map<string, PecasModelo>();
+const chaveModelo = (m: ModeloCarro) => `${m.nome}|${m.tipo}|${m.estilo}|${m.meio.join(',')}|${m.rodaRaio}|${m.entreEixos}`;
+const PINTADAS = new Set(['pintura', 'faixa', 'chassiPintura', 'portaChapa', 'portaFaixa']);
+
+function pecasDoModelo(m: ModeloCarro): PecasModelo {
+  const k = chaveModelo(m);
+  let p = modelos.get(k);
+  if (p) return p;
+  const largura = larguraRoda(m);
+  const forma = m.duasRodas ? null : montarForma(m);
+  const limpo = new Map<string, BufferGeometry>(), sujo = new Map<string, BufferGeometry>();
+  const guardar = (pre: string, geos: Map<string, BufferGeometry>, desloc: readonly [number, number, number] = [0, 0, 0]) => {
+    for (const [ch, g] of geos) {
+      if (PINTADAS.has(ch)) {
+        limpo.set(pre + ch, corDeSujeira(g, forma!.forma, 0));
+        sujo.set(pre + ch, corDeSujeira(g.clone(), forma!.forma, 0.85, desloc));
+      } else limpo.set(pre + ch, g);
+    }
+  };
+  if (forma) {
+    guardar('', forma.geos);
+    guardar('chassi:', forma.chassi);
+    if (forma.porta) guardar('porta:', forma.porta.geos, forma.porta.dobradica);
+  }
+  const rodas: [BufferGeometry, BufferGeometry] | null = m.estilo === 'bike' ? null
+    : m.estilo === 'moto' ? ((g) => [g, g] as [BufferGeometry, BufferGeometry])(geometriaRoda(m.rodaRaio, largura, 1, true, 6))
+    : [geometriaRoda(m.rodaRaio, largura, 1), geometriaRoda(m.rodaRaio, largura, -1)];
+  p = { forma, limpo, sujo, rodas, usuarios: 0 };
+  for (const g of [...limpo.values(), ...sujo.values(), ...(rodas ?? [])]) compartilhadas.add(g);
+  modelos.set(k, p);
+  return p;
+}
+
+const larguraRoda = (m: ModeloCarro) => (m.estilo === 'bike' ? 0.05 : m.estilo === 'moto' ? 0.14 : m.estilo === 'onibus' ? 0.32 : 0.24);
+
+/**
+ * lugar do motorista de cada estilo (o mesmo de antes, que o piloto e os testes usam; só a van
+ * senta um pouco mais para trás, para o painel caber atrás do para-brisa inclinado)
+ */
+function cabineDe(m: ModeloCarro) {
+  const [, my, mz] = m.meio, piso = my * 0.6;
+  switch (m.estilo) {
+    case 'hatch': return { frente: mz * 0.325, quadril: piso - 0.4, recuo: 0.85, incl: 0.45 };
+    case 'picape': return { frente: mz * 0.4, quadril: piso - 0.4, recuo: 0.85, incl: 0.45 };
+    case 'van': return { frente: mz * (2.1 / 2.45), quadril: my * 0.74 - 0.38, recuo: 0.8, incl: 0.6 };
+    case 'onibus': return { frente: mz - 0.05, quadril: -my * 0.125 - 0.05, recuo: 1.0, incl: 1.0 };
+    default: return { frente: mz * 0.42, quadril: piso - 0.4, recuo: 0.85, incl: 0.45 };
+  }
+}
+
+let sementes = 0;
+/** semente do próximo carro (cada carro novo sai com uma variação de cor e sujeira) */
+const proximaSemente = () => (Math.imul(++sementes, 2654435761) >>> 0);
+
+type Add = (g: BufferGeometry | BufferGeometry[], mat: Material, sombra?: boolean) => Mesh;
+
 export class VisualCarro {
   readonly raiz = new Group();
   /** tudo que inclina junto (moto e bicicleta deitam na curva) */
@@ -52,11 +124,22 @@ export class VisualCarro {
   readonly rodas: Group[] = [];
   /** onde o piloto senta (moto e bicicleta mostram o piloto) */
   readonly assento = new Object3D();
-  readonly lanternas = lanterna.clone();
+  /** material das lanternas agora (apagadas ou acesas na freada; divididos entre os carros) */
+  get lanternas(): MeshStandardMaterial { return this.freandoAgora ? lanternaAcesa : lanternaApagada; }
+  private freandoAgora = false;
+  private malhasLanterna: Mesh[] = [];
   private rolagem = 0;
   private arfagem = 0;
   private inclinacao = 0;
-  private pintura: MeshStandardMaterial;
+  /** pintura deste carro: a dividida pela cor, ou uma cópia só dele depois de batido */
+  private pintura: MeshPhysicalMaterial;
+  private pinturaPropria = false;
+  private pinturaFaixa: MeshPhysicalMaterial | null = null;
+  private malhasPintura: Mesh[] = [];
+  private modelo: PecasModelo;
+  private descartado = false;
+  /** saias e para-choques de baixo (amassam junto; ficam abaixo da lataria) */
+  private chassi: Group | null = null;
   private giro = 0;
   private duasRodas: boolean;
   private foraDaLataria = 0;
@@ -88,132 +171,104 @@ export class VisualCarro {
   private medidasCabine: { x: number; y: number; z: number; frente: number; piso: number; fundo: number; inclVolante: number; largura: number } | null = null;
   private pontosCarro: PontosDoVeiculo | null = null;
 
-  constructor(m: ModeloCarro, cor: string) {
+  /**
+   * `cor`: a cor de fábrica (cada carro sai com uma variação pequena dela); `semente` fixa a
+   * variação e a sujeira (sem ela, cada carro novo sorteia a sua).
+   */
+  constructor(m: ModeloCarro, cor: string, semente = proximaSemente()) {
     this.duasRodas = !!m.duasRodas;
-    this.pintura = new MeshStandardMaterial({ color: cor, roughness: 0.35, metalness: 0.5 });
+    const rnd = sorteio(semente);
+    this.modelo = pecasDoModelo(m);
+    this.modelo.usuarios++;
+    this.pintura = pegarPintura(variarCor(cor, rnd), !this.duasRodas);
     this.raiz.add(this.base);
     this.base.add(this.carroceria);
     this.carroceria.add(this.assento);
-    const add = (g: BufferGeometry | BufferGeometry[], mat: Material, sombra = true) => {
+    const add: Add = (g, mat, sombra = true) => {
       const mesh = new Mesh(Array.isArray(g) ? mergeGeometries(g) : g, mat);
       mesh.castShadow = sombra;
       this.carroceria.add(mesh);
-      if (mat === vidro) this.vidrosCabine.push(mesh);
+      if (mat === this.pintura) this.malhasPintura.push(mesh);
+      if (mat === lanternaApagada) this.malhasLanterna.push(mesh);
       return mesh;
     };
-    const [mx, my, mz] = m.meio;
     switch (m.estilo) {
       case 'moto': this.moto(m, add); break;
       case 'bike': this.bike(m, add); break;
-      default: this.carro(m, add);
-    }
-    if (m.estilo !== 'moto' && m.estilo !== 'bike' && m.estilo !== 'onibus') {
-      // porta do motorista: painel na cor do carro com janela, dobradiça na frente
-      const fundo = centroRodaParada(my) + m.rodaRaio * 0.4, alt = my * 1.25 - fundo, comp = mz * 0.62;
-      const porta = new Group();
-      porta.position.set(mx + 0.015, 0, mz * 0.2 + comp / 2);
-      const chapa = new Mesh(caixa(0.05, alt * 0.55, comp, 0, fundo + alt * 0.275, -comp / 2), this.pintura);
-      const janela = new Mesh(caixa(0.04, alt * 0.42, comp * 0.85, 0, fundo + alt * 0.55 + alt * 0.21, -comp / 2 - comp * 0.05), vidro);
-      const macaneta = new Mesh(caixa(0.06, 0.04, 0.16, 0.02, fundo + alt * 0.42, -comp * 0.78), cromo);
-      chapa.castShadow = true;
-      porta.add(chapa, janela, macaneta);
-      this.carroceria.add(porta);
-      this.vidrosCabine.push(janela);
-      (this as { porta: Group | null }).porta = porta;
-      (this as { macaneta: Object3D | null }).macaneta = ponto(0.06, fundo + alt * 0.42, -comp * 0.78, porta);
+      default: this.carro(m, rnd);
     }
     // rodas
-    const largura = m.estilo === 'bike' ? 0.05 : m.estilo === 'moto' ? 0.14 : m.estilo === 'onibus' ? 0.32 : 0.24;
+    const largura = larguraRoda(m);
     // física prende a roda 12 cm para dentro; o desenho põe a face da roda rente à lataria
     this.foraDaLataria = m.duasRodas ? 0 : 0.12 - largura / 2 + 0.03;
     for (let i = 0; i < (m.duasRodas ? 2 : 4); i++) {
       const g = new Group(), gir = new Group();
       if (m.estilo === 'bike') {
-        gir.add(new Mesh(new TorusGeometry(m.rodaRaio - 0.02, 0.025, 6, 24).rotateY(Math.PI / 2), pneu));
+        gir.add(new Mesh(new TorusGeometry(m.rodaRaio - 0.02, 0.025, 6, 24).rotateY(Math.PI / 2), borracha));
         gir.add(new Mesh(mergeGeometries([0, 1, 2, 3, 4, 5].map((k) => tubo(0.006, m.rodaRaio * 2 - 0.06, 0, 0, 0, (k * Math.PI) / 6))), cromo));
       } else {
-        gir.add(new Mesh(new CylinderGeometry(m.rodaRaio, m.rodaRaio, largura, 16).rotateZ(Math.PI / 2), pneu));
-        gir.add(new Mesh(new CylinderGeometry(m.rodaRaio * 0.6, m.rodaRaio * 0.6, largura + 0.02, 8).rotateZ(Math.PI / 2), aro));
+        // pneu e aro numa malha só (as da esquerda com o aro para +x, as da direita para -x)
+        gir.add(new Mesh(this.modelo.rodas![m.duasRodas || i % 2 === 0 ? 0 : 1], materialRoda()));
       }
       gir.children.forEach((c) => (c.castShadow = true));
       g.add(gir);
       this.rodas.push(g);
       this.base.add(g);
     }
-    void mx; void my; void mz;
   }
 
-  /** carros: carroceria em caixas, cabine de vidro e detalhes de cada estilo */
-  private carro(m: ModeloCarro, add: (g: BufferGeometry | BufferGeometry[], mat: Material, sombra?: boolean) => Mesh) {
-    const [mx, my, mz] = m.meio;
-    const p = this.pintura;
-    const L = mx * 2;
-    // fundo da lataria um pouco acima do centro da roda: a roda aparece inteira embaixo do para-lama
-    // (com o fundo abaixo do eixo a caixa escondia metade da roda e o carro parecia afundado no chão)
-    const fundo = centroRodaParada(my) + m.rodaRaio * 0.4;
-    const corpo = (topo: number) => caixa(L, topo - fundo, mz * 2, 0, (topo + fundo) / 2, 0);
-    // altura do piso da cabine (onde começa o vidro)
-    const piso = my * 0.6;
-    let cabine = { frente: mz * 0.42, quadril: piso - 0.4, recuo: 0.85, incl: 0.45 };
-    const vidroCabine = (alt: number, comp: number, z: number, recuoTeto = 0.92) => {
-      add(caixa(L * 0.9, alt, comp, 0, piso + alt / 2, z), vidro);
-      add(caixa(L * 0.92, 0.06, comp * recuoTeto, 0, piso + alt + 0.03, z), p);
-    };
-    switch (m.estilo) {
-      case 'hatch':
-        add([corpo(my * 0.4), caixa(L * 0.98, my * 0.25, mz * 0.6, 0, my * 0.48, mz * 0.68)], p);
-        vidroCabine(my * 1.0, mz * 1.25, -mz * 0.3, 0.95);
-        cabine = { frente: mz * 0.325, quadril: piso - 0.4, recuo: 0.85, incl: 0.45 };
-        break;
-      case 'picape':
-        add([corpo(my * 0.4), caixa(L * 0.98, my * 0.3, mz * 0.62, 0, my * 0.5, mz * 0.66)], p);
-        vidroCabine(my * 1.0, mz * 0.7, mz * 0.05);
-        cabine = { frente: mz * 0.4, quadril: piso - 0.4, recuo: 0.85, incl: 0.45 };
-        // caçamba aberta: laterais e tampa
-        add([caixa(0.06, my * 0.55, mz * 0.9, mx - 0.03, piso + my * 0.2, -mz * 0.52), caixa(0.06, my * 0.55, mz * 0.9, -mx + 0.03, piso + my * 0.2, -mz * 0.52),
-          caixa(L, my * 0.55, 0.06, 0, piso + my * 0.2, -mz + 0.03)], p);
-        add(caixa(L * 0.96, 0.04, mz * 0.9, 0, piso - 0.02, -mz * 0.52), preto, false);
-        add(caixa(L * 1.02, 0.08, 0.12, 0, fundo + 0.04, mz + 0.02), cromo);
-        break;
-      case 'van':
-        add([corpo(my * 0.65), caixa(L, my * 0.6, mz * 1.85, 0, my * 0.95, -mz * 0.07)], p);
-        // faixa de janelas e para-brisa
-        add(caixa(L * 1.01, my * 0.42, mz * 1.6, 0, my * 0.95, -mz * 0.12), vidro);
-        this.vidrosCabine.pop(); // as janelas do salão ficam escuras (lá atrás não tem ninguém)
-        add(caixa(L * 0.92, my * 0.5, 0.05, 0, my * 0.9, mz * 0.93), vidro);
-        cabine = { frente: mz * 0.9, quadril: my * 0.74 - 0.38, recuo: 0.8, incl: 0.6 };
-        add(caixa(L * 1.01, 0.12, mz * 2.01, 0, my * 0.45, 0), branco);
-        break;
-      case 'onibus': {
-        add(corpo(my), p);
-        // janelas dos dois lados, para-brisa grande, letreiro e porta
-        add(caixa(L * 1.01, my * 0.55, mz * 1.75, 0, my * 0.45, -mz * 0.05), vidro);
-        this.vidrosCabine.pop(); // janelas dos passageiros continuam escuras
-        add(caixa(L * 0.92, my * 0.75, 0.05, 0, my * 0.25, mz + 0.01), vidro);
-        cabine = { frente: mz - 0.05, quadril: -my * 0.125 - 0.05, recuo: 1.0, incl: 1.0 };
-        add(caixa(L * 0.8, my * 0.16, 0.06, 0, my * 0.85, mz + 0.02), new MeshStandardMaterial({ color: '#111', emissive: '#ffb020', emissiveIntensity: 0.6 }));
-        add(caixa(L * 1.015, my * 0.14, mz * 2.01, 0, -my * 0.2, 0), branco);
-        add(caixa(0.05, my * 0.45 - fundo, 1.1, mx + 0.01, (my * 0.45 + fundo) / 2, mz * 0.72), vidro);
-        add(caixa(L * 1.02, 0.18, 0.12, 0, fundo + 0.09, mz + 0.03), preto);
-        break;
+  /** carros, vans e ônibus: lataria lisa dividida por modelo, porta do motorista e cabine */
+  private carro(m: ModeloCarro, rnd: () => number) {
+    const [mx, my] = m.meio;
+    const P = this.modelo, forma = P.forma!;
+    // uns 4 em cada 10 carros andam com barro perto das rodas
+    const sujo = rnd() < 0.4;
+    const geo = (ch: string) => (sujo ? P.sujo.get(ch) : undefined) ?? P.limpo.get(ch);
+    if (forma.corFaixa) this.pinturaFaixa = pegarPintura(forma.corFaixa, true);
+    const material = (ch: string): Material => {
+      switch (ch) {
+        case 'pintura': case 'chassiPintura': case 'portaChapa': return this.pintura;
+        case 'faixa': case 'portaFaixa': return this.pinturaFaixa ?? this.pintura;
+        case 'vidro': case 'vidroFundo': case 'portaJanela': return vidro;
+        case 'cromo': return cromo;
+        case 'farol': return farol;
+        case 'lanterna': return lanternaApagada;
+        default: return SINAIS[ch] ?? plastico;
       }
-      default: // sedã e táxi
-        add([corpo(my * 0.4), caixa(L * 0.98, my * 0.25, mz * 0.7, 0, my * 0.48, mz * 0.62), caixa(L * 0.98, my * 0.25, mz * 0.5, 0, my * 0.48, -mz * 0.72)], p);
-        vidroCabine(my * 0.95, mz * 1.0, -mz * 0.08);
-        cabine = { frente: mz * 0.42, quadril: piso - 0.4, recuo: 0.85, incl: 0.45 };
-        if (m.estilo === 'taxi') {
-          // táxi do Rio: faixa azul na lateral e luminoso no teto
-          add(caixa(L * 1.01, 0.14, mz * 1.6, 0, my * 0.1, 0), new MeshStandardMaterial({ color: '#1f4fa3', roughness: 0.5 }));
-          add(caixa(0.5, 0.14, 0.2, 0, piso + my * 0.95 + 0.13, -mz * 0.08), new MeshStandardMaterial({ color: '#ffffff', emissive: '#fff6c0', emissiveIntensity: 0.5 }));
-        }
+    };
+    const malha = (pai: Object3D, ch: string, nome: string) => {
+      const g = geo(nome);
+      if (!g) return null;
+      const mat = material(ch);
+      const mesh = new Mesh(g, mat);
+      mesh.castShadow = !(ch in SINAIS) && ch !== 'farol' && ch !== 'lanterna' && ch !== 'cromo' && ch !== 'faixa';
+      mesh.name = ch;
+      pai.add(mesh);
+      if (mat === this.pintura) this.malhasPintura.push(mesh);
+      if (mat === lanternaApagada) this.malhasLanterna.push(mesh);
+      if (ch === 'vidro' || ch === 'portaJanela') this.vidrosCabine.push(mesh);
+      return mesh;
+    };
+    for (const ch of forma.geos.keys()) malha(this.carroceria, ch, ch);
+    // saias e para-choques de baixo: num grupo à parte (não são a lataria que esconde a roda)
+    const chassi = new Group();
+    chassi.name = 'chassi';
+    for (const ch of forma.chassi.keys()) { const mm = malha(chassi, ch, 'chassi:' + ch); if (mm) mm.receiveShadow = false; }
+    this.carroceria.add(chassi);
+    this.chassi = chassi;
+    if (forma.porta) {
+      // porta do motorista: pedaço da própria lataria, com a dobradiça na frente
+      const porta = new Group();
+      porta.position.set(...forma.porta.dobradica);
+      for (const ch of forma.porta.geos.keys()) malha(porta, ch, 'porta:' + ch);
+      this.carroceria.add(porta);
+      (this as { porta: Group | null }).porta = porta;
+      (this as { macaneta: Object3D | null }).macaneta = ponto(...forma.porta.macaneta, porta);
     }
     // lugar do motorista (lado esquerdo): o interior só é montado quando alguém dirige à mostra
-    this.medidasCabine = { x: mx * 0.42, y: cabine.quadril, z: cabine.frente - cabine.recuo, frente: cabine.frente, piso, fundo, inclVolante: cabine.incl, largura: L };
-    const altF = m.estilo === 'onibus' ? -my * 0.55 : my * 0.2, altT = m.estilo === 'onibus' ? -my * 0.5 : my * 0.25;
-    for (const lado of [1, -1]) {
-      add(caixa(0.3, 0.12, 0.05, lado * (mx - 0.25), altF, mz + 0.01), farol, false);
-      add(caixa(0.3, 0.12, 0.05, lado * (mx - 0.25), altT, -mz - 0.01), this.lanternas, false);
-    }
+    const cabine = cabineDe(m), piso = my * 0.6;
+    const fundo = centroRodaParada(my) + m.rodaRaio * 0.4;
+    this.medidasCabine = { x: mx * 0.42, y: cabine.quadril, z: cabine.frente - cabine.recuo, frente: cabine.frente, piso, fundo, inclVolante: cabine.incl, largura: mx * 2 };
   }
 
   /**
@@ -233,6 +288,7 @@ export class VisualCarro {
       const m = new Mesh(Array.isArray(geo) ? mergeGeometries(geo) : geo, mat);
       m.castShadow = true;
       g.add(m);
+      if (mat === this.pintura) this.malhasPintura.push(m);
       return m;
     };
     return { g, rel, malha };
@@ -264,7 +320,7 @@ export class VisualCarro {
       tuboEntre(0.04, [-0.15, chao + 0.3, 0.05], [-0.15, chao + 0.4, -0.7]), // escapamento (lado direito)
       tuboEntre(0.012, [0.12, chao + 0.3, -0.02], [0.21, chao + 0.3, -0.02]), tuboEntre(0.012, [-0.12, chao + 0.3, -0.02], [-0.21, chao + 0.3, -0.02]), // pedaleiras
     ], cromo);
-    add(caixa(0.12, 0.06, 0.04, 0, chao + 0.8, -mz + 0.02), this.lanternas, false);
+    add(caixa(0.12, 0.06, 0.04, 0, chao + 0.8, -mz + 0.02), lanternaApagada, false);
     // direção: garfo, mesas, guidão com manoplas, farol e para-lama da frente
     const { rel, malha, g } = this.montarGuidao([0, eixo, e], dirAlto);
     const topoGuidao: P3 = [0, dirAlto[1] + 0.07, dirAlto[2] - 0.05];
@@ -403,13 +459,28 @@ export class VisualCarro {
       else r.rotation.y = i < frente ? esterco : 0;
       r.children[0].rotation.x = this.giro;
     }
-    this.lanternas.emissiveIntensity = freando ? 2.5 : 0.3;
+    if (freando !== this.freandoAgora) {
+      this.freandoAgora = freando;
+      for (const l of this.malhasLanterna) l.material = this.lanternas;
+    }
+  }
+  /** pedaços da lataria que amassam, com o deslocamento de cada um no espaço da carroceria (porta fechada) */
+  private lataria() {
+    const out: { m: Mesh; ox: number; oz: number }[] = [];
+    const juntar = (pai: Object3D, ox: number, oz: number) => {
+      for (const o of pai.children) if ((o as Mesh).isMesh) out.push({ m: o as Mesh, ox: ox + o.position.x, oz: oz + o.position.z });
+    };
+    juntar(this.carroceria, 0, 0);
+    if (this.chassi) juntar(this.chassi, this.chassi.position.x, this.chassi.position.z);
+    if (this.porta) juntar(this.porta, this.porta.position.x, this.porta.position.z);
+    return out;
   }
 
   /**
    * Amassa a lataria no lado da pancada. (dx, dz): direção da pancada no espaço do carro
    * (+x esquerda, +z frente), `forca` de 0 a 1. Os vértices mais para aquele lado afundam, com
-   * um pouco de ruído para não ficar liso; o amassado se soma até um limite.
+   * um pouco de ruído para não ficar liso; o amassado se soma até um limite. A malha dividida
+   * com outros carros é copiada antes (só este carro fica amassado).
    */
   amassar(dx: number, dz: number, forca: number) {
     const l = Math.hypot(dx, dz);
@@ -417,37 +488,42 @@ export class VisualCarro {
     dx /= l; dz /= l;
     // fundo o bastante para se ver de longe na câmera do jogo (antes 5 a 25 cm sumiam no celular)
     const raio = 0.5 + forca * 1.0, fundoMax = 0.4, prof = Math.min(0.3, 0.1 + forca * 0.28);
-    const pecas: { m: Mesh; orig: Float32Array; ox: number; oz: number }[] = [];
+    const pecas: { m: Mesh; orig: ArrayLike<number>; ox: number; oz: number }[] = [];
     // a parte mais saliente do carro inteiro naquele lado (não de cada peça: a lanterna de trás não amassa numa batida de frente)
     let tMax = -Infinity;
-    for (const o of this.carroceria.children) {
-      const m = o as Mesh;
-      if (!m.isMesh) continue; // a porta (outro grupo) fica inteira
-      const pos = m.geometry.getAttribute('position') as BufferAttribute;
-      const ud = m.geometry.userData as { original?: Float32Array };
-      const orig = (ud.original ??= (pos.array as Float32Array).slice());
-      const ox = m.position.x, oz = m.position.z;
+    for (const { m, ox, oz } of this.lataria()) {
+      const g = m.geometry, pos = g.getAttribute('position') as BufferAttribute;
+      // a dividida nunca muda: ela mesma é o original
+      const orig = compartilhadas.has(g) ? (pos.array as Float32Array) : ((g.userData as { original?: Float32Array }).original ??= (pos.array as Float32Array).slice());
       for (let i = 0; i < pos.count; i++) tMax = Math.max(tMax, (orig[i * 3] + ox) * dx + (orig[i * 3 + 2] + oz) * dz);
       pecas.push({ m, orig, ox, oz });
     }
     for (const { m, orig, ox: px, oz: pz } of pecas) {
-      const pos = m.geometry.getAttribute('position') as BufferAttribute;
-      const arr = pos.array as Float32Array;
-      let mexeu = false;
-      for (let i = 0; i < pos.count; i++) {
+      let pos: BufferAttribute | null = null, arr: Float32Array | null = null;
+      const n = orig.length / 3;
+      for (let i = 0; i < n; i++) {
         const ox = orig[i * 3], oy = orig[i * 3 + 1], oz = orig[i * 3 + 2];
         const t = (ox + px) * dx + (oz + pz) * dz;
         const w = Math.max(0, (t - (tMax - raio)) / raio);
         if (w <= 0) continue;
+        if (!arr) {
+          // primeira mexida: copia a malha dividida (as outras cópias do modelo ficam inteiras)
+          if (compartilhadas.has(m.geometry)) {
+            const g = m.geometry.clone();
+            g.userData = { original: orig };
+            m.geometry = g;
+          }
+          pos = m.geometry.getAttribute('position') as BufferAttribute;
+          arr = pos.array as Float32Array;
+        }
         const d = prof * w * w * (0.65 + 0.7 * ruido(ox + px, oy, oz + pz));
         let nx = arr[i * 3] - dx * d, ny = arr[i * 3 + 1] - d * 0.25, nz = arr[i * 3 + 2] - dz * d;
         // limite: nada afunda mais que fundoMax do lugar original
         const ex = nx - ox, ey = ny - oy, ez = nz - oz, e = Math.hypot(ex, ey, ez);
         if (e > fundoMax) { const k = fundoMax / e; nx = ox + ex * k; ny = oy + ey * k; nz = oz + ez * k; }
         arr[i * 3] = nx; arr[i * 3 + 1] = ny; arr[i * 3 + 2] = nz;
-        mexeu = true;
       }
-      if (mexeu) { pos.needsUpdate = true; m.geometry.computeVertexNormals(); }
+      if (pos) { pos.needsUpdate = true; m.geometry.computeVertexNormals(); }
     }
   }
 
@@ -471,6 +547,10 @@ export class VisualCarro {
       }
       const fixo = new Mesh(mergeGeometries(pecas), forro);
       g.add(fixo);
+      // caixa do interior vista por dentro: assoalho e forro das portas (sem ela se via o chão pelo vidro)
+      const chao = Math.max(c.y - 0.2, c.fundo + 0.02), meiaL = c.largura / 2 - 0.12, topo = c.piso + 0.02;
+      const zTras = c.largura > 2.2 ? c.z - 0.9 : c.z - 1.3, zFrente = c.frente - 0.05;
+      g.add(new Mesh(new BoxGeometry(meiaL * 2, topo - chao, zFrente - zTras).translate(0, (topo + chao) / 2, (zFrente + zTras) / 2), forroDentro));
       // volante: inclinado com o alto para o motorista; a coluna vai até o painel
       const base = new Group();
       base.position.set(c.x, c.y + 0.42, c.frente - 0.42);
@@ -495,18 +575,38 @@ export class VisualCarro {
   }
 
   /** devolve à placa de vídeo o que é só deste veículo (malhas, pintura, lanternas); os materiais comuns ficam */
+
+  /**
+   * Devolve à placa de vídeo o que é só deste veículo (amassados, interior, pintura batida).
+   * O que é dividido pelo modelo (malhas, rodas) e pela cor (pintura) só é liberado quando o
+   * último carro igual sai; os objetos continuam guardados e voltam a ser enviados se outro
+   * carro daquele modelo aparecer.
+   */
   descartar() {
-    this.raiz.traverse((o) => { const g = (o as Mesh).geometry; if (g) g.dispose(); });
-    this.pintura.dispose();
-    this.lanternas.dispose();
+    if (this.descartado) return;
+    this.descartado = true;
+    const ultimo = --this.modelo.usuarios <= 0;
+    if (ultimo) this.modelo.usuarios = 0;
+    this.raiz.traverse((o) => { const g = (o as Mesh).geometry; if (g && (ultimo || !compartilhadas.has(g))) g.dispose(); });
+    if (ultimo) for (const g of [...this.modelo.limpo.values(), ...this.modelo.sujo.values(), ...(this.modelo.rodas ?? [])]) g.dispose();
+    if (this.pinturaPropria) this.pintura.dispose(); else soltarPintura(this.pintura);
+    if (this.pinturaFaixa) soltarPintura(this.pinturaFaixa);
   }
 
   /** abre a porta do motorista (0 fechada, 1 aberta): gira para fora pela dobradiça da frente */
   abrirPorta(k: number) { if (this.porta) this.porta.rotation.y = -k * 1.15; }
 
-  /** amassado: escurece a pintura conforme o dano */
+  /** amassado: a pintura perde o brilho do verniz conforme o dano (cópia só deste carro) */
   danificar(dano: number) {
-    this.pintura.roughness = 0.35 + dano * 0.5;
-    this.pintura.metalness = 0.5 * (1 - dano);
+    if (dano <= 0 && !this.pinturaPropria) return;
+    if (!this.pinturaPropria) {
+      const propria = this.pintura.clone();
+      propria.userData = { ...this.pintura.userData };
+      soltarPintura(this.pintura);
+      this.pintura = propria;
+      this.pinturaPropria = true;
+      for (const m of this.malhasPintura) m.material = propria;
+    }
+    desgastar(this.pintura, Math.min(1, Math.max(0, dano)));
   }
 }
