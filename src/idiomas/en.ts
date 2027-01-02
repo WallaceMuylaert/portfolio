@@ -396,7 +396,7 @@ const en: Textos = {
       }, {
         nome: 'Pig Head',
         dor: 'In the pig dice game, someone always asks what each landing is worth and loses count on paper.',
-        feito: 'A phone scoreboard: tap how each pig landed and it does the math, with doubles, Pig Out, undo and the screen kept awake during the game.',
+        feito: 'A phone scoreboard: tap how each pig landed and it adds up the points. Everyone at the table follows the score live on their own phone, gets an alert when it is their turn, and the game works even offline.',
         links: ['Play (in Portuguese)'],
       }],
     },

@@ -423,7 +423,7 @@ const pt = {
       }, {
         nome: 'Pig Head',
         dor: 'No jogo dos porquinhos, toda hora alguém pergunta quanto vale cada queda e perde a conta no papel.',
-        feito: 'Um placar para o celular: você toca em como cada porquinho caiu e ele faz a conta, com duplos, Pig Out, desfazer e a tela sempre acesa durante a partida.',
+        feito: 'Um placar para o celular: você toca em como cada porquinho caiu e ele soma os pontos. Quem está na mesa acompanha o placar ao vivo no próprio celular, recebe aviso quando chega a sua vez, e o jogo funciona até sem internet.',
         links: ['Jogar'],
       }],
     },
