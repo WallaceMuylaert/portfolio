@@ -5,7 +5,8 @@
 export const META = 100;
 const LIMITE_HISTORICO = 60; // jogadas que dá para desfazer; o resto sai do começo da pilha
 
-export interface Jogador { nome: string; total: number }
+// id: o aparelho de quem entrou pela sala ao vivo, para o celular dele saber qual jogador é.
+export interface Jogador { nome: string; total: number; id?: string }
 
 export interface Fim {
   vencedor: string;
@@ -29,7 +30,7 @@ export interface Estado {
 }
 
 export type Acao =
-  | { tipo: 'adicionar'; nome: string }
+  | { tipo: 'adicionar'; nome: string; id?: string } // com id: quem entrou pela sala; se já estava, só troca o nome
   | { tipo: 'renomear'; indice: number; nome: string }
   | { tipo: 'retirar'; indice: number }
   | { tipo: 'iniciar' }
@@ -67,7 +68,11 @@ export function joga(e: Estado, a: Acao): Estado {
   switch (a.tipo) {
     case 'adicionar': {
       const nome = limpa(a.nome);
-      return nome ? { ...e, jogadores: [...e.jogadores, { nome, total: 0 }] } : e;
+      if (!nome) return e;
+      const ja = a.id ? e.jogadores.findIndex((j) => j.id === a.id) : -1;
+      if (ja >= 0) return joga(e, { tipo: 'renomear', indice: ja, nome });
+      if (e.tela !== 'preparo') return e; // no meio da partida, quem chega só assiste
+      return { ...e, jogadores: [...e.jogadores, a.id ? { nome, total: 0, id: a.id } : { nome, total: 0 }] };
     }
     case 'renomear': {
       const nome = limpa(a.nome);
@@ -140,13 +145,13 @@ export function carrega(texto: string | null): Estado {
   if (!texto) return inicial();
   try {
     const d = JSON.parse(texto);
-    const ok = (x: unknown): x is Jogador => !!x && typeof (x as Jogador).nome === 'string' && Number.isFinite((x as Jogador).total);
+    const ok = (x: unknown): x is Jogador => !!x && typeof (x as Jogador).nome === 'string' && Number.isFinite((x as Jogador).total) && ['string', 'undefined'].includes(typeof (x as Jogador).id);
     if (d?.v !== VERSAO || !Array.isArray(d.jogadores) || !d.jogadores.every(ok)) return inicial();
     const base = inicial();
     const e: Estado = {
       ...base,
       tela: d.tela === 'jogo' && d.jogadores.length > 0 ? 'jogo' : 'preparo',
-      jogadores: d.jogadores.map((j: Jogador) => ({ nome: j.nome, total: j.total })),
+      jogadores: d.jogadores.map((j: Jogador) => (j.id ? { nome: j.nome, total: j.total, id: j.id } : { nome: j.nome, total: j.total })),
       vez: Number.isInteger(d.vez) && d.vez >= 0 && d.vez < d.jogadores.length ? d.vez : 0,
       rodada: Number.isFinite(d.rodada) && d.rodada >= 0 ? d.rodada : 0,
       ativo: d.ativo === true,

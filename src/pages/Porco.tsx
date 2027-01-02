@@ -1,52 +1,21 @@
-import { useEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, BookOpen, Check, Hand, Pencil, Play, Plus, RotateCcw, Trash2, Undo2, UserMinus, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, Check, Radio, Hand, Pencil, Play, Plus, RotateCcw, Trash2, Undo2, UserMinus, X } from 'lucide-react';
 import { BotaoTema } from '../components/Casca';
 import Porquinho from '../porco/Porquinho';
 import {
   META, POSES, POSICOES, acaoDoLance, carrega, daVez, joga, podeIniciar, pontua, possivel, salva,
   type Acao, type Estado, type Pose,
 } from '../porco/motor';
+import { Janela, gravar, ler, useTelaAcesa, vibra } from '../porco/comum';
+import { Espectador, PainelSala } from '../porco/AoVivo';
+import { abreSala, codigoValido, novoCodigo, placarPara, type Canal, type Situacao } from '../porco/sala';
 import '../porco/porco.css';
 
 const CHAVE = 'porco:partida';
 const CHAVE_MODO = 'porco:modo';
-const ler = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
-const gravar = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* navegação privada: vale só nesta visita */ } };
-const vibra = (ms: number | number[]) => navigator.vibrate?.(ms);
-
-// Tela acesa durante a partida: o celular fica na mesa e não apaga no meio da rodada.
-function useTelaAcesa(ligada: boolean) {
-  useEffect(() => {
-    if (!ligada || !('wakeLock' in navigator)) return undefined;
-    let trava: WakeLockSentinel | null = null;
-    let vivo = true;
-    const pede = () => {
-      if (document.visibilityState !== 'visible') return;
-      navigator.wakeLock.request('screen').then((t) => { if (vivo) trava = t; else t.release(); }).catch(() => {});
-    };
-    pede();
-    document.addEventListener('visibilitychange', pede);
-    return () => { vivo = false; document.removeEventListener('visibilitychange', pede); trava?.release().catch(() => {}); };
-  }, [ligada]);
-}
-
-// Janela nativa (<dialog>): prende o foco, fecha no Esc e no voltar do Android, sem biblioteca.
-function Janela({ aberta, aoFechar, titulo, children, className = '' }: { aberta: boolean; aoFechar: () => void; titulo: string; children: ReactNode; className?: string }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (aberta && !d.open) d.showModal();
-    if (!aberta && d.open) d.close();
-  }, [aberta]);
-  return (
-    <dialog ref={ref} className={`porco-janela ${className}`} aria-label={titulo} onClose={aoFechar} onClick={(e) => e.target === ref.current && aoFechar()}>
-      <div className="porco-janela-corpo">{children}</div>
-    </dialog>
-  );
-}
+const CHAVE_SALA = 'porco:sala';
 
 interface Aviso { id: number; texto: string; desfaz?: boolean }
 
@@ -281,7 +250,35 @@ const Confete = () => (
   </div>
 );
 
+function Topo({ aoVivo, regras, ao }: { aoVivo?: () => void; regras?: () => void; ao?: boolean }) {
+  return (
+    <header className="porco-topo">
+      <Link to="/casos#diversao" className="porco-voltar" aria-label="Voltar ao portfólio"><ArrowLeft size={22} aria-hidden /><span>Portfólio</span></Link>
+      <h1><span aria-hidden>🐷</span> Pig Head</h1>
+      {aoVivo && <button type="button" className={`tema porco-ao-vivo-btn${ao ? ' ligada' : ''}`} onClick={aoVivo} aria-label={ao ? 'Sala ao vivo aberta' : 'Abrir placar ao vivo'} title="Placar ao vivo"><Radio size={21} aria-hidden /></button>}
+      {regras && <button type="button" className="tema" onClick={regras} aria-label="Ver as regras" title="Regras"><BookOpen size={21} aria-hidden /></button>}
+      <BotaoTema />
+    </header>
+  );
+}
+
+// /porco?sala=ABCD abre a tela de quem assiste; sem isso, a de quem marca.
 export default function Porco() {
+  const [busca] = useSearchParams();
+  const sala = (busca.get('sala') ?? '').toUpperCase();
+  useEffect(() => { document.title = 'Pig Head | Wallace Barbosa'; }, []);
+  if (codigoValido(sala)) {
+    return (
+      <div className="porco">
+        <Topo />
+        <Espectador codigo={sala} />
+      </div>
+    );
+  }
+  return <Marcador />;
+}
+
+function Marcador() {
   const [e, despacha] = useReducer(joga, null, () => carrega(ler(CHAVE)));
   const [modo, setModoBruto] = useState<'quedas' | 'pontos'>(() => (ler(CHAVE_MODO) === 'pontos' ? 'pontos' : 'quedas'));
   const [regras, setRegras] = useState(false);
@@ -290,7 +287,6 @@ export default function Porco() {
   const [aviso, setAviso] = useState<Aviso | null>(null);
 
   useEffect(() => { gravar(CHAVE, salva(e)); }, [e]);
-  useEffect(() => { document.title = 'Pig Head | Wallace Barbosa'; }, []);
   useEffect(() => { if (!aviso) return undefined; const t = setTimeout(() => setAviso(null), 3800); return () => clearTimeout(t); }, [aviso]);
   useEffect(() => { if (e.fim) vibra([30, 60, 30, 60, 90]); else setFimVisto(false); }, [e.fim]);
   useTelaAcesa(e.tela === 'jogo' && e.ativo);
@@ -303,14 +299,41 @@ export default function Porco() {
   };
   const fim = e.fim;
 
+  // Sala ao vivo: este celular é o único que marca; os outros recebem o placar a cada jogada.
+  const [sala, setSala] = useState<string | null>(() => { const c = ler(CHAVE_SALA); return c && codigoValido(c) ? c : null; });
+  const [painel, setPainel] = useState(false);
+  const [situacao, setSituacao] = useState<Situacao>('conectando');
+  const [pessoas, setPessoas] = useState(0);
+  const canal = useRef<Canal | null>(null);
+  const ids = useRef(new Set<string>());
+  const atual = useRef(e);
+  atual.current = e;
+  useEffect(() => {
+    if (!sala) return undefined;
+    const c = abreSala(sala, (m, de) => {
+      ids.current.add(de);
+      if (m.t === 'entrar') {
+        const ja = atual.current.jogadores.some((j) => j.id === de);
+        despacha({ tipo: 'adicionar', nome: m.nome, id: de });
+        if (!ja && atual.current.tela === 'preparo') setAviso({ id: Date.now(), texto: `${m.nome.trim()} entrou pela sala` });
+      }
+      c.enviar({ t: 'placar', placar: placarPara(atual.current, de) }, de);
+    }, (s, n) => { setSituacao(s); setPessoas(n); });
+    canal.current = c;
+    return () => { c.fechar(); canal.current = null; };
+  }, [sala]);
+  // A cada mudança, cada aparelho recebe o placar já dizendo qual jogador é ele.
+  useEffect(() => { for (const id of ids.current) canal.current?.enviar({ t: 'placar', placar: placarPara(e, id) }, id); }, [e]);
+  const abreAoVivo = () => {
+    if (!sala) { const c = novoCodigo(); gravar(CHAVE_SALA, c); setSala(c); }
+    setPainel(true);
+  };
+  const fechaSala = () => { setSala(null); gravar(CHAVE_SALA, ''); ids.current.clear(); setPainel(false); };
+
   return (
     <div className="porco">
-      <header className="porco-topo">
-        <Link to="/casos#diversao" className="porco-voltar" aria-label="Voltar ao portfólio"><ArrowLeft size={22} aria-hidden /><span>Portfólio</span></Link>
-        <h1><span aria-hidden>🐷</span> Pig Head</h1>
-        <button type="button" className="tema porco-regras-btn" onClick={() => setRegras(true)} aria-label="Ver as regras" title="Regras"><BookOpen size={21} aria-hidden /></button>
-        <BotaoTema />
-      </header>
+      <Topo aoVivo={abreAoVivo} ao={!!sala} regras={() => setRegras(true)} />
+      {sala && !painel && <button type="button" className="porco-faixa" onClick={() => setPainel(true)}><Radio size={16} aria-hidden />Sala {sala} · {pessoas === 1 ? '1 celular' : `${pessoas} celulares`}</button>}
 
       <main id="conteudo" className="porco-miolo">
         {e.tela === 'preparo' ? <Preparo e={e} faz={(a) => despacha(a)} /> : <Jogo e={e} faz={faz} modo={modo} setModo={setModo} pedeNovo={() => setNovo(true)} verFim={() => setFimVisto(false)} />}
@@ -325,6 +348,11 @@ export default function Porco() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <Janela aberta={painel} aoFechar={() => setPainel(false)} titulo="Placar ao vivo">
+        <PainelSala codigo={sala} situacao={situacao} pessoas={pessoas} aoFechar={fechaSala} />
+        <button type="button" className="porco-btn porco-fraco porco-largo" onClick={() => setPainel(false)}>Voltar ao placar</button>
+      </Janela>
 
       <Janela aberta={regras} aoFechar={() => setRegras(false)} titulo="Regras">
         <Regras />

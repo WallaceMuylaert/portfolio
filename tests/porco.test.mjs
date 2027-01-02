@@ -91,3 +91,31 @@ test('a pontuação pelas quedas segue a tabela', () => {
   assert.deepEqual(acaoDoLance(pontua('jowler', 'jowler')), { tipo: 'somar', pontos: 60 });
   assert.deepEqual(acaoDoLance(pontua('ladoPinta', 'ladoLiso')), { tipo: 'pigOut' });
 });
+
+test('quem entra pela sala vira jogador uma vez só, e no meio da partida só assiste', async () => {
+  const { placarPara } = await import('../src/porco/sala.ts');
+  let e = joga(inicial(), { tipo: 'adicionar', nome: 'Ana' });
+  e = joga(e, { tipo: 'adicionar', nome: 'Bia', id: 'aparelho-bia' });
+  e = joga(e, { tipo: 'adicionar', nome: 'Bianca', id: 'aparelho-bia' });
+  assert.deepEqual(e.jogadores.map((j) => j.nome), ['Ana', 'Bianca']);
+  e = joga(e, { tipo: 'iniciar' });
+  assert.equal(joga(e, { tipo: 'adicionar', nome: 'Caio', id: 'aparelho-caio' }).jogadores.length, 2);
+  assert.equal(placarPara(e, 'aparelho-bia').voce, 1);
+  assert.equal(placarPara(e, 'aparelho-caio').voce, -1);
+  assert.equal(placarPara(e, undefined).voce, -1);
+  assert.ok(!('id' in placarPara(e, 'x').jogadores[1]), 'o id de um aparelho não vai para os outros');
+  const volta = carrega(salva(e));
+  assert.equal(volta.jogadores[1].id, 'aparelho-bia');
+});
+
+test('a sala só aceita mensagens no formato combinado', async () => {
+  const { leMensagem, codigoValido, novoCodigo } = await import('../src/porco/sala.ts');
+  assert.deepEqual(leMensagem({ t: 'entrar', id: 'abc-123456', nome: 'Carla' }), { t: 'entrar', id: 'abc-123456', nome: 'Carla' });
+  assert.equal(leMensagem({ t: 'entrar', id: 'abc-123456', nome: '   ' }), null);
+  assert.equal(leMensagem({ t: 'entrar', id: '<script>', nome: 'x' }), null);
+  assert.equal(leMensagem({ t: 'apagar', id: 'abc-123456' }), null);
+  assert.equal(leMensagem('oi'), null);
+  assert.equal(leMensagem({ t: 'entrar', id: 'abc-123456', nome: 'x'.repeat(99) }).nome.length, 24);
+  assert.ok(codigoValido(novoCodigo()));
+  assert.ok(!codigoValido('AB0O'));
+});
