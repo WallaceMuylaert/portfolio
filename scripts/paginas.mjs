@@ -60,7 +60,7 @@ function pagina(id, qual) {
   troca(/<meta property="og:title" content="[^"]*"/, `<meta property="og:title" content="${titulo}"`);
   troca(/<meta property="og:description" content="[^"]*"/, `<meta property="og:description" content="${descricao}"`);
   troca(/<meta property="og:url" content="[^"]*"/, `<meta property="og:url" content="${url}"`);
-  troca(/<span data-lenta="[^"]*" data-tentar="[^"]*">[^<]*</, `<span data-lenta="${e(t.seo.lenta)}" data-tentar="${e(t.seo.tentar)}">${e(t.seo.abrindo)}<`);
+  troca(/<span data-lenta="[^"]*" data-tentar="[^"]*" data-ola="[^"]*">[^<]*</, `<span data-lenta="${e(t.seo.lenta)}" data-tentar="${e(t.seo.tentar)}" data-ola="${e(t.seo.ola)}">${e(t.seo.abrindo)}<`);
   troca(/<div id="root"><\/div>/, `<div id="root">${resumo(id, qual, t)}</div>`);
   return html;
 }
