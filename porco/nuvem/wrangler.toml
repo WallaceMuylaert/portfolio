@@ -1,0 +1,18 @@
+# Pig Head · sala ao vivo num Durable Object (opcional)
+# Publicar: npx wrangler login  &&  npx wrangler deploy
+name = "pighead-sala"
+main = "src/worker.js"
+compatibility_date = "2025-06-01"
+
+# Um Durable Object por sala (o nome é o código de 4 letras). Não precisa criar nada antes; o deploy cria.
+[[durable_objects.bindings]]
+name = "SALAS"
+class_name = "Sala"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Sala"]
+
+[vars]
+# sites que podem abrir uma sala (o * cobre as prévias do Netlify)
+ALLOWED_ORIGINS = "https://wbarbosa.dev.br,https://www.wbarbosa.dev.br,https://wallacebarbosa.netlify.app,https://*--wallacebarbosa.netlify.app,http://localhost:5173"

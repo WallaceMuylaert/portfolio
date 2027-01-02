@@ -30,10 +30,14 @@ export interface Placar {
   voce: number;
 }
 
+export interface Inscricao { endpoint: string; keys: { p256dh: string; auth: string } }
+
 export type Mensagem =
   | { t: 'placar'; placar: Placar }
   | { t: 'entrar'; id: string; nome: string }
-  | { t: 'ola'; id: string };
+  | { t: 'ola'; id: string }
+  | { t: 'push'; id: string; sub: Inscricao } // quem assiste quer o aviso da vez com a tela apagada
+  | { t: 'visivel'; id: string; v: boolean }; // a página de quem assiste está na frente ou escondida
 
 export function placarPara(e: Estado, id: string | undefined): Placar {
   return {
@@ -47,12 +51,21 @@ export function placarPara(e: Estado, id: string | undefined): Placar {
   };
 }
 
+// O formato da inscrição de push; quem confere os serviços permitidos de verdade é o servidor.
+const B64 = /^[A-Za-z0-9_-]{16,200}={0,2}$/;
+function inscricaoOk(x: unknown): x is Inscricao {
+  const i = x as Inscricao;
+  return !!i && typeof i.endpoint === 'string' && i.endpoint.length < 1000 && i.endpoint.startsWith('https://') && !!i.keys && B64.test(i.keys.p256dh ?? '') && B64.test(i.keys.auth ?? '');
+}
+
 // Confere o que chega de outro aparelho: só aceita o formato combinado, com limites.
 export function leMensagem(d: unknown): Mensagem | null {
   if (!d || typeof d !== 'object') return null;
   const m = d as Record<string, unknown>;
   const id = typeof m.id === 'string' && /^[\w-]{6,40}$/.test(m.id) ? m.id : null;
   if (m.t === 'ola' && id) return { t: 'ola', id };
+  if (m.t === 'visivel' && id && typeof m.v === 'boolean') return { t: 'visivel', id, v: m.v };
+  if (m.t === 'push' && id && inscricaoOk(m.sub)) return { t: 'push', id, sub: m.sub };
   if (m.t === 'entrar' && id && typeof m.nome === 'string' && m.nome.trim()) return { t: 'entrar', id, nome: m.nome.slice(0, 24) };
   if (m.t === 'placar' && m.placar && typeof m.placar === 'object') {
     const p = m.placar as Placar;
@@ -105,13 +118,14 @@ export async function qrSvg(texto: string) {
 
 export type Situacao = 'conectando' | 'ok' | 'caiu' | 'ocupada' | 'sem-dono' | 'sem-suporte';
 
-export interface Canal { enviar(m: Mensagem, para?: string): void; fechar(): void }
+// conectados: os aparelhos ligados agora (só quem marca sabe). Serve para decidir quando mandar o aviso por notificação.
+export interface Canal { enviar(m: Mensagem, para?: string): void; fechar(): void; conectados?(): Set<string> }
 
 const tipoDoErro = (x: unknown) => (x && typeof x === 'object' && 'type' in x ? String((x as { type: unknown }).type) : '');
 const rede = (t: string) => ['network', 'server-error', 'socket-error', 'socket-closed'].includes(t);
 
 // Quem marca: abre a sala com o código e guarda quem está ligado, por id de aparelho.
-export function abreSala(codigo: string, aoReceber: (m: Mensagem, de: string) => void, aoMudar: (s: Situacao, pessoas: number) => void): Canal {
+function abreSalaPeer(codigo: string, aoReceber: (m: Mensagem, de: string) => void, aoMudar: (s: Situacao, pessoas: number) => void): Canal {
   let fechada = false;
   let tentativas = 0;
   let peer: PeerJs | null = null;
@@ -170,11 +184,12 @@ export function abreSala(codigo: string, aoReceber: (m: Mensagem, de: string) =>
       for (const [c, id] of conexoes) if (c.open && (!para || para === id)) { try { c.send(m); } catch { /* caiu: sai no close */ } }
     },
     fechar() { fechada = true; try { peer?.destroy(); } catch { /* ok */ } },
+    conectados() { return new Set([...conexoes].filter(([c]) => c.open).map(([, id]) => id)); },
   };
 }
 
 // Quem assiste: liga na sala e tenta de novo sozinho se a conexão cair.
-export function entraNaSala(codigo: string, id: string, aoReceber: (m: Mensagem) => void, aoMudar: (s: Situacao) => void): Canal {
+function entraNaSalaPeer(codigo: string, id: string, aoReceber: (m: Mensagem) => void, aoMudar: (s: Situacao) => void): Canal {
   let fechada = false;
   let espera = 1500;
   let relogio = 0;
@@ -222,4 +237,108 @@ export function entraNaSala(codigo: string, id: string, aoReceber: (m: Mensagem)
     enviar(m) { if (conexao?.open) { try { conexao.send(m); } catch { /* ok */ } } },
     fechar() { fechada = true; clearTimeout(relogio); document.removeEventListener('visibilitychange', volta); try { peer?.destroy(); } catch { /* ok */ } },
   };
+}
+
+// ---------- servidor próprio (Cloudflare, opcional) ----------
+// Com o endereço em /porco-nuvem.json, a sala passa por um Durable Object (porco/nuvem): não cai quando
+// o celular de quem marca bloqueia a tela por um instante e funciona em redes que barram a ligação direta.
+// Sem endereço, ou se o servidor não responder nas primeiras tentativas, fica a ligação direta (PeerJS) de reserva.
+let nuvem: Promise<string | null> | null = null;
+export function enderecoDaNuvem() {
+  nuvem ??= fetch('/porco-nuvem.json', { cache: 'no-cache' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d: { ws?: unknown } | null) => (typeof d?.ws === 'string' && /^wss:\/\/[\w.-]+(\/[\w./-]*)?$/.test(d.ws) ? d.ws.replace(/\/$/, '') : null))
+    .catch(() => null);
+  return nuvem;
+}
+
+// Liga por WebSocket e tenta de novo sozinho. "desiste" é chamado se nunca conseguiu ligar.
+function socket(url: string, aoAbrir: (ws: WebSocket) => void, aoReceber: (d: unknown) => void, aoCair: () => void, desiste: () => void) {
+  let fechado = false;
+  let ws: WebSocket | null = null;
+  let falhas = 0;
+  let abriuAlgumaVez = false;
+  let relogio = 0;
+  const liga = () => {
+    if (fechado) return;
+    const w = new WebSocket(url);
+    ws = w;
+    w.onopen = () => { falhas = 0; abriuAlgumaVez = true; aoAbrir(w); };
+    w.onmessage = (e) => { try { aoReceber(JSON.parse(String(e.data))); } catch { /* ignora */ } };
+    w.onclose = () => {
+      if (fechado || ws !== w) return;
+      aoCair();
+      if (!abriuAlgumaVez && ++falhas >= 3) { fechado = true; desiste(); return; }
+      relogio = window.setTimeout(liga, Math.min(8000, 1000 * 2 ** Math.min(falhas++, 3)));
+    };
+  };
+  liga();
+  const volta = () => { if (document.visibilityState === 'visible' && ws?.readyState === WebSocket.CLOSED && !fechado) { clearTimeout(relogio); liga(); } };
+  document.addEventListener('visibilitychange', volta);
+  return {
+    envia(d: unknown) { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(d)); },
+    fecha() { fechado = true; clearTimeout(relogio); document.removeEventListener('visibilitychange', volta); ws?.close(); },
+  };
+}
+
+function abreSalaWs(base: string, codigo: string, aoReceber: (m: Mensagem, de: string) => void, aoMudar: (s: Situacao, pessoas: number) => void, reserva: () => Canal): Canal {
+  const ligados = new Set<string>();
+  let trocado: Canal | null = null;
+  aoMudar('conectando', 0);
+  const s = socket(`${base}/sala/${codigo}?papel=dono`, () => aoMudar('ok', ligados.size), (d) => {
+    const x = d as { de?: unknown; m?: unknown; saiu?: boolean };
+    if (typeof x?.de !== 'string') return;
+    if (x.saiu) { ligados.delete(x.de); aoMudar('ok', ligados.size); return; }
+    const m = leMensagem(x.m);
+    if (!m || m.t === 'placar' || m.id !== x.de) return; // o servidor diz quem mandou; o id da mensagem tem de bater
+    ligados.add(x.de);
+    aoMudar('ok', ligados.size);
+    aoReceber(m, x.de);
+  }, () => { ligados.clear(); aoMudar('caiu', 0); }, () => { trocado = reserva(); });
+  return {
+    enviar(m, para) { if (trocado) trocado.enviar(m, para); else s.envia({ para, m }); },
+    fechar() { s.fecha(); trocado?.fechar(); },
+    conectados() { return trocado?.conectados?.() ?? new Set(ligados); },
+  };
+}
+
+function entraNaSalaWs(base: string, codigo: string, id: string, aoReceber: (m: Mensagem) => void, aoMudar: (s: Situacao) => void, reserva: () => Canal): Canal {
+  let trocado: Canal | null = null;
+  aoMudar('conectando');
+  const s = socket(`${base}/sala/${codigo}?papel=ver&id=${encodeURIComponent(id)}`, () => {}, (d) => {
+    const x = d as { dono?: boolean; m?: unknown };
+    if (typeof x?.dono === 'boolean') {
+      aoMudar(x.dono ? 'ok' : 'sem-dono');
+      if (x.dono) s.envia({ t: 'ola', id } satisfies Mensagem);
+      return;
+    }
+    const m = leMensagem(x.m);
+    if (m) aoReceber(m);
+  }, () => aoMudar('caiu'), () => { trocado = reserva(); });
+  return {
+    enviar(m) { if (trocado) trocado.enviar(m); else s.envia(m); },
+    fechar() { s.fecha(); trocado?.fechar(); },
+  };
+}
+
+// Escolhe o transporte: servidor próprio quando configurado, ligação direta como reserva.
+function adiado(cria: Promise<Canal>): Canal {
+  let canal: Canal | null = null;
+  let fechado = false;
+  cria.then((c) => { if (fechado) c.fechar(); else canal = c; });
+  return {
+    enviar(m, para) { canal?.enviar(m, para); },
+    fechar() { fechado = true; canal?.fechar(); },
+    conectados() { return canal?.conectados?.() ?? new Set(); },
+  };
+}
+
+export function abreSala(codigo: string, aoReceber: (m: Mensagem, de: string) => void, aoMudar: (s: Situacao, pessoas: number) => void): Canal {
+  const reserva = () => abreSalaPeer(codigo, aoReceber, aoMudar);
+  return adiado(enderecoDaNuvem().then((ws) => (ws ? abreSalaWs(ws, codigo, aoReceber, aoMudar, reserva) : reserva())));
+}
+
+export function entraNaSala(codigo: string, id: string, aoReceber: (m: Mensagem) => void, aoMudar: (s: Situacao) => void): Canal {
+  const reserva = () => entraNaSalaPeer(codigo, id, aoReceber, aoMudar);
+  return adiado(enderecoDaNuvem().then((ws) => (ws ? entraNaSalaWs(ws, codigo, id, aoReceber, aoMudar, reserva) : reserva())));
 }

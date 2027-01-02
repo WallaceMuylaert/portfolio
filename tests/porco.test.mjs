@@ -160,3 +160,24 @@ test('o vencedor fica marcado pela posição, mesmo com nomes repetidos', () => 
   assert.deepEqual([e.fim?.vencedor, e.fim?.indice], ['Ana', 1]);
   assert.equal(carrega(salva(e)).fim?.indice, 1);
 });
+
+test('a sala aceita o pedido de aviso e o sinal de página escondida, no formato certo', async () => {
+  const { leMensagem } = await import('../src/porco/sala.ts');
+  const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: 'B'.repeat(40), auth: 'A'.repeat(20) } };
+  assert.deepEqual(leMensagem({ t: 'push', id: 'aparelho-1', sub }), { t: 'push', id: 'aparelho-1', sub });
+  assert.equal(leMensagem({ t: 'push', id: 'aparelho-1', sub: { ...sub, endpoint: 'http://x' } }), null);
+  assert.equal(leMensagem({ t: 'push', id: 'aparelho-1', sub: { endpoint: sub.endpoint } }), null);
+  assert.deepEqual(leMensagem({ t: 'visivel', id: 'aparelho-1', v: false }), { t: 'visivel', id: 'aparelho-1', v: false });
+  assert.equal(leMensagem({ t: 'visivel', id: 'aparelho-1', v: 'não' }), null);
+});
+
+test('o aviso de vez tem limite: um a cada 8 segundos e 150 por dia', async () => {
+  const { podeAvisar } = await import('../netlify/functions/porco-api.mts');
+  const t0 = Date.UTC(2027, 0, 2, 12);
+  const a = podeAvisar(null, t0);
+  assert.deepEqual(a, { t: t0, dia: '2027-01-02', n: 1 });
+  assert.equal(podeAvisar(a, t0 + 5000), null);
+  assert.equal(podeAvisar(a, t0 + 9000).n, 2);
+  assert.equal(podeAvisar({ t: t0, dia: '2027-01-02', n: 150 }, t0 + 60000), null);
+  assert.equal(podeAvisar({ t: t0, dia: '2027-01-01', n: 150 }, t0 + 60000).n, 1, 'no dia seguinte a conta recomeça');
+});

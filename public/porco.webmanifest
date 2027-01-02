@@ -1,0 +1,19 @@
+{
+  "id": "/porco",
+  "name": "Pig Head · placar dos porquinhos",
+  "short_name": "Pig Head",
+  "description": "Placar para o jogo dos porquinhos: toque em como cada um caiu e ele faz a conta.",
+  "lang": "pt-BR",
+  "start_url": "/porco",
+  "scope": "/porco",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0d12",
+  "theme_color": "#0a0d12",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "/porco-icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/porco-icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/porco-icone-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

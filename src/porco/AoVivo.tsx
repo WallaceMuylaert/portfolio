@@ -4,6 +4,7 @@ import { Check, Copy, Share2, Wifi, WifiOff } from 'lucide-react';
 import { META } from './motor';
 import { entraNaSala, linkDaSala, meuId, qrSvg, type Canal, type Placar, type Situacao } from './sala';
 import { destravaSom, gravar, ler, somLigado, tocaAviso, useTelaAcesa, vibra } from './comum';
+import { AvisoErro, inscreve, inscricaoAtual, temPush } from './aparelho';
 
 const TEXTO_SITUACAO: Record<Situacao, string> = {
   conectando: 'Conectando…',
@@ -110,6 +111,36 @@ export function Espectador({ codigo }: { codigo: string }) {
   }, []);
   const semVibrar = !('vibrate' in navigator);
 
+  // Quem marca precisa saber se esta página está na frente: escondida, o aviso vai por notificação.
+  useEffect(() => {
+    if (situacao !== 'ok') return undefined;
+    const conta = () => canal.current?.enviar({ t: 'visivel', id, v: document.visibilityState === 'visible' });
+    conta();
+    document.addEventListener('visibilitychange', conta);
+    return () => document.removeEventListener('visibilitychange', conta);
+  }, [situacao, id]);
+
+  // Aviso com a tela apagada: depois de ligado uma vez, a inscrição vai de novo a cada conexão.
+  const [push, setPush] = useState<'desligado' | 'ligando' | 'ligado'>(() => (ler('porco:push') === '1' ? 'ligado' : 'desligado'));
+  const [pushErro, setPushErro] = useState('');
+  useEffect(() => {
+    if (situacao !== 'ok' || push !== 'ligado') return;
+    inscricaoAtual().then((sub) => { if (sub) canal.current?.enviar({ t: 'push', id, sub }); else setPush('desligado'); });
+  }, [situacao, push, id]);
+  const ligaPush = async () => {
+    setPushErro('');
+    setPush('ligando');
+    try {
+      const sub = await inscreve();
+      canal.current?.enviar({ t: 'push', id, sub });
+      gravar('porco:push', '1');
+      setPush('ligado');
+    } catch (err) {
+      setPush('desligado');
+      setPushErro(err instanceof AvisoErro ? err.message : 'Não deu para ligar o aviso agora.');
+    }
+  };
+
   const entrar = () => {
     const n = nome.trim();
     if (!n) return;
@@ -151,6 +182,13 @@ export function Espectador({ codigo }: { codigo: string }) {
               </motion.div>
             )}
           </AnimatePresence>
+          {souJogador && push !== 'ligado' && (temPush() || semVibrar) && (
+            <div className="porco-cartao porco-push">
+              <p>Quer o aviso da sua vez mesmo com a tela apagada?</p>
+              <button type="button" className="porco-btn porco-principal porco-largo" disabled={push === 'ligando'} onClick={ligaPush}>{push === 'ligando' ? 'Ligando…' : 'Avisar por notificação'}</button>
+              {pushErro && <p className="porco-nota" role="alert">{pushErro}</p>}
+            </div>
+          )}
           {souJogador && semVibrar && !som && (
             <button type="button" className="porco-btn porco-fraco porco-largo" onClick={() => { destravaSom(); setTimeout(() => setSom(somLigado()), 100); }}>Ligar o som do aviso de vez</button>
           )}

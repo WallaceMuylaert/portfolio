@@ -264,3 +264,6 @@
 .porco-tour-pular { margin-right: auto; min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--tinta-2); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 @media (prefers-reduced-motion: no-preference) { .porco-tour-cartao { animation: porco-entra .28s cubic-bezier(.2, .9, .3, 1.2); } }
 @media (prefers-reduced-motion: reduce) { .porco-tour-buraco { transition: none; } }
+.porco-push { display: grid; gap: 10px; }
+.porco-push p { font-weight: 600; }
+.porco-push .porco-nota { font-weight: 400; color: var(--tinta-2); }

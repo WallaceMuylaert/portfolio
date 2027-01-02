@@ -11,7 +11,8 @@ import {
 import { Janela, gravar, ler, useTelaAcesa, vibra } from '../porco/comum';
 import { Espectador, PainelSala } from '../porco/AoVivo';
 import Tour, { jaViu, type QualTour } from '../porco/Tour';
-import { abreSala, codigoValido, novoCodigo, placarPara, type Canal, type Situacao } from '../porco/sala';
+import { avisaVez, preparaOffline, usaManifesto } from '../porco/aparelho';
+import { abreSala, codigoValido, novoCodigo, placarPara, type Canal, type Inscricao, type Situacao } from '../porco/sala';
 import '../porco/porco.css';
 
 const CHAVE = 'porco:partida';
@@ -268,6 +269,8 @@ export default function Porco() {
   const [busca] = useSearchParams();
   const sala = (busca.get('sala') ?? '').toUpperCase();
   useEffect(() => { document.title = 'Pig Head | Wallace Barbosa'; }, []);
+  // Offline e "adicionar à tela de início" valem para quem marca e para quem assiste.
+  useEffect(() => { preparaOffline(); return usaManifesto(); }, []);
   if (codigoValido(sala)) {
     return (
       <div className="porco">
@@ -325,6 +328,8 @@ function Marcador() {
     if (!sala) return undefined;
     const c = abreSala(sala, (m, de) => {
       ids.current.add(de);
+      if (m.t === 'push') avisos.current.set(de, m.sub);
+      if (m.t === 'visivel') visiveis.current.set(de, m.v);
       if (m.t === 'entrar') {
         const ja = atual.current.jogadores.some((j) => j.id === de);
         despacha({ tipo: 'adicionar', nome: m.nome, id: de });
@@ -337,6 +342,20 @@ function Marcador() {
   }, [sala]);
   // A cada mudança, cada aparelho recebe o placar já dizendo qual jogador é ele.
   useEffect(() => { for (const id of ids.current) canal.current?.enviar({ t: 'placar', placar: placarPara(e, id) }, id); }, [e]);
+  // Chegou a vez de alguém que pediu o aviso e está com a página escondida ou desligada: vai por notificação.
+  const avisos = useRef(new Map<string, Inscricao>());
+  const visiveis = useRef(new Map<string, boolean>());
+  const vezAvisada = useRef('');
+  useEffect(() => {
+    const id = e.jogadores[e.vez]?.id;
+    const chave = e.ativo && id ? `${e.vez}:${id}` : '';
+    if (chave === vezAvisada.current) return;
+    vezAvisada.current = chave;
+    const sub = id && avisos.current.get(id);
+    if (!sala || !sub) return;
+    const ligado = canal.current?.conectados?.().has(id) ?? false;
+    if (!ligado || visiveis.current.get(id) === false) avisaVez(sub, sala);
+  }, [e, sala]);
   const abreAoVivo = () => {
     if (!sala) { const c = novoCodigo(); gravar(CHAVE_SALA, c); setSala(c); }
     setPainel(true);
