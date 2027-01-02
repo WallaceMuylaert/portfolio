@@ -88,7 +88,7 @@ export function joga(e: Estado, a: Acao): Estado {
       return { ...e, tela: 'jogo', ativo: true, fim: null, vez: Math.min(e.vez, e.jogadores.length - 1) };
 
     case 'somar': {
-      if (!e.ativo || !daVez(e) || !(a.pontos > 0)) return e;
+      if (!e.ativo || !daVez(e) || !Number.isInteger(a.pontos) || a.pontos <= 0) return e;
       const s = guarda(e);
       const rodada = s.rodada + a.pontos;
       const acumulado = daVez(s)!.total;

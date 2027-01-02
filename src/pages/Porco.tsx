@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, BookOpen, Check, Radio, Hand, Pencil, Play, Plus, RotateCcw, Trash2, Undo2, UserMinus, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, Check, Hash, PiggyBank, Radio, Hand, Pencil, Play, Plus, RotateCcw, Trash2, Undo2, UserMinus, X } from 'lucide-react';
 import { BotaoTema } from '../components/Casca';
 import Porquinho from '../porco/Porquinho';
 import {
@@ -107,18 +107,46 @@ function Quedas({ faz, ativo }: { faz: (a: Acao, aviso?: string) => void; ativo:
   );
 }
 
+// Pontos direto: digita qualquer valor ou toca num valor pronto. Serve para quem já sabe quanto vale a queda.
 function PontosRapidos({ faz, ativo }: { faz: (a: Acao, aviso?: string) => void; ativo: boolean }) {
+  const [valor, setValor] = useState('');
+  const n = Number(valor);
+  const ok = valor !== '' && Number.isInteger(n) && n >= 1 && n <= META;
+  const soma = () => { if (ok && ativo) { faz({ tipo: 'somar', pontos: n }, `+${n} pontos`); setValor(''); } };
   return (
-    <div className="porco-pontos">
-      {POSICOES.map((p) => (
-        <button key={p.pontos} type="button" className="porco-ponto" disabled={!ativo} onClick={() => faz({ tipo: 'somar', pontos: p.pontos })}>
-          <b>+{p.pontos}</b>
-          <span>{p.nome}</span>
+    <div className="porco-direto">
+      <form className="porco-digitar" onSubmit={(ev) => { ev.preventDefault(); soma(); }}>
+        <label htmlFor="porco-valor">Digite os pontos da jogada</label>
+        <div>
+          <input
+            id="porco-valor"
+            value={valor}
+            onChange={(ev) => setValor(ev.target.value.replace(/\D/g, '').slice(0, 3))}
+            inputMode="numeric"
+            enterKeyHint="done"
+            autoComplete="off"
+            placeholder="Ex.: 25"
+            disabled={!ativo}
+            aria-describedby="porco-valor-dica"
+          />
+          <button type="submit" className="porco-btn porco-principal" disabled={!ativo || !ok}><Plus size={20} aria-hidden />Somar</button>
+        </div>
+        <p id="porco-valor-dica" className="porco-dica">{valor !== '' && !ok ? `Vale de 1 a ${META}.` : 'Ou toque num valor pronto:'}</p>
+      </form>
+      <div className="porco-pontos">
+        {POSICOES.map((p) => (
+          <button key={p.pontos} type="button" className="porco-ponto" disabled={!ativo} onClick={() => faz({ tipo: 'somar', pontos: p.pontos })}>
+            <b>+{p.pontos}</b>
+            <span>{p.nome}</span>
+          </button>
+        ))}
+        <button type="button" className="porco-ponto porco-ponto-perigo" disabled={!ativo} onClick={() => faz({ tipo: 'pigOut' }, 'Pig Out: a rodada foi perdida')}>
+          <b>0</b>
+          <span>Pig Out</span>
         </button>
-      ))}
-      <button type="button" className="porco-ponto porco-ponto-perigo" disabled={!ativo} onClick={() => faz({ tipo: 'pigOut' }, 'Pig Out: a rodada foi perdida')}>
-        <b>0</b>
-        <span>Pig Out</span>
+      </div>
+      <button type="button" className="porco-btn porco-fraco porco-largo" disabled={!ativo} onClick={() => faz({ tipo: 'makinBacon' }, "Makin' Bacon: o total voltou a zero")}>
+        Caíram encostados (Makin' Bacon)
       </button>
     </div>
   );
@@ -178,9 +206,11 @@ function Jogo({ e, faz, modo, setModo, pedeNovo, verFim }: { e: Estado; faz: (a:
       </section>
 
       <section className="porco-cartao" aria-label="Marcar pontos">
-        <div className="porco-abas" data-tour="marcar" role="radiogroup" aria-label="Como marcar">
+        <p className="porco-abas-titulo" id="como-marcar">Como você quer marcar?</p>
+        <div className="porco-abas" data-tour="marcar" role="radiogroup" aria-labelledby="como-marcar">
           {(['quedas', 'pontos'] as const).map((m) => (
             <button key={m} type="button" role="radio" aria-checked={modo === m} onClick={() => setModo(m)}>
+              {m === 'quedas' ? <PiggyBank size={19} aria-hidden /> : <Hash size={19} aria-hidden />}
               {m === 'quedas' ? 'Como caíram' : 'Pontos direto'}
             </button>
           ))}
