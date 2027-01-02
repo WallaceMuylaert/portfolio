@@ -33,7 +33,6 @@
   /* Na tela grande, a vez fica ao lado e as outras partes do lado direito. */
   .porco-miolo:has(.porco-vez) { width: min(1040px, 100% - 48px); grid-template-columns: 380px 1fr; align-items: start; gap: 20px; }
   .porco-miolo:has(.porco-vez) .porco-vez { position: sticky; top: 84px; grid-row: span 2; }
-  .porco-miolo:has(.porco-vez) .porco-rodape { grid-column: 1 / -1; }
 }
 
 .porco-cartao { background: var(--sup); border: 1px solid var(--linha); border-radius: 18px; padding: 18px; }
@@ -126,7 +125,10 @@
 .porco-mais > div { display: grid; gap: 8px; padding-top: 4px; }
 .porco-mais .porco-btn { justify-content: flex-start; min-height: 48px; }
 
-.porco-rodape { text-align: center; color: var(--tinta-2); font-size: .9rem; padding: 12px 0 28px; }
+/* Rodapé de verdade: fica no fim da tela mesmo com pouco conteúdo (a página é uma coluna flex e ele vai para baixo). */
+.porco:has(> .porco-pe) { display: flex; flex-direction: column; }
+.porco-pe { margin-top: auto; display: grid; justify-items: center; gap: 10px; padding: 32px 12px 28px; }
+.porco-rodape { text-align: center; color: var(--tinta-2); font-size: .9rem; }
 
 /* Aviso de baixo, com Desfazer */
 .porco-aviso {
@@ -186,7 +188,7 @@
 .porco-barra-fixa p small { color: var(--tinta-2); font-size: .85rem; }
 .porco-barra-fixa .porco-principal { min-width: 112px; }
 .porco:has(.porco-barra-fixa) .porco-aviso { bottom: calc(88px + env(safe-area-inset-bottom)); }
-.porco:has(.porco-barra-fixa) .porco-rodape { padding-bottom: 110px; }
+.porco:has(.porco-barra-fixa) .porco-pe { padding-bottom: 110px; }
 @media (min-width: 980px) { .porco-barra-fixa { display: none; } .porco:has(.porco-barra-fixa) .porco-aviso { bottom: 16px; } }
 
 /* Sala ao vivo */

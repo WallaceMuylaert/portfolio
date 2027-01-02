@@ -396,9 +396,12 @@ function Marcador() {
 
       <main id="conteudo" className="porco-miolo">
         {e.tela === 'preparo' ? <Preparo e={e} faz={(a) => despacha(a)} /> : <Jogo e={e} faz={faz} pedeNovo={() => setNovo(true)} verFim={() => setFimVisto(false)} />}
+      </main>
+
+      <footer className="porco-pe">
         <p className="porco-rodape">Placar para o jogo dos porquinhos. Feito por <Link to="/">Wallace Barbosa</Link>.</p>
         <Apoiar origem="porco" />
-      </main>
+      </footer>
 
       <AnimatePresence>
         {aviso && (
