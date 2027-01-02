@@ -89,6 +89,12 @@ export class Semaforos {
     return c ? this.luzGrupo(c, this.grupoDe(c, dx, dz)).luz : 'verde';
   }
 
+  /** luz e quanto falta para ela mudar (s), para quem chega ao nó `no` na direção (dx, dz); sem semáforo, verde sem fim */
+  estado(no: number, dx: number, dz: number): { luz: Luz; resta: number } {
+    const c = this.cruzamentos.get(no);
+    return c ? this.luzGrupo(c, this.grupoDe(c, dx, dz)) : { luz: 'verde', resta: Infinity };
+  }
+
   /** os dois grupos vermelhos ao mesmo tempo (o cruzamento está limpo) */
   todoVermelho(c: Cruzamento) { return this.luzGrupo(c, 0).luz === 'vermelho' && this.luzGrupo(c, 1).luz === 'vermelho'; }
 
@@ -116,12 +122,14 @@ export class Semaforos {
 
   /**
    * Motorista a `distLinha` metros da faixa de retenção, a `v` m/s, vendo a luz `luz`:
-   * para no vermelho; no amarelo para só se dá para parar com folga (senão passa).
+   * para no vermelho; no amarelo para só se dá para parar com folga (senão passa). `b`: freada
+   * que o motorista aceita (m/s²). O trânsito usa decisaoAmarelo (motorista.ts), que também
+   * olha quanto falta de amarelo.
    */
-  static deveParar(luz: Luz, distLinha: number, v: number): boolean {
+  static deveParar(luz: Luz, distLinha: number, v: number, b = 3.5): boolean {
     if (luz === 'verde' || distLinha < -0.5) return false;
     if (luz === 'vermelho') return true;
-    const frenagem = (v * v) / (2 * 3.5);
+    const frenagem = (v * v) / (2 * b);
     return distLinha > frenagem;
   }
 }
