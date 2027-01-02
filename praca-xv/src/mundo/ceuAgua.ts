@@ -69,3 +69,14 @@ export function materialAgua(): MeshStandardNodeMaterial {
   m.envMapIntensity = 1.2;
   return m;
 }
+
+/** reserva: se a placa de vídeo recusar o céu novo, volta ao degradê simples (mesmas cores) */
+export function materialCeuSimples(c: Ceu): MeshBasicNodeMaterial {
+  const m = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false, fog: false });
+  const zen = uniform(c.zenite), hor = uniform(c.horizonte);
+  m.colorNode = mix(hor, zen, smoothstep(0.0, 0.45, normalize(positionLocal).y));
+  return m;
+}
+
+/** reserva da água: o azul liso de antes */
+export const materialAguaSimples = () => new MeshStandardNodeMaterial({ color: '#2b5d74', roughness: 0.12, metalness: 0.15 });

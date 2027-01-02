@@ -9,7 +9,7 @@ import {
 } from 'three/webgpu';
 import { attribute, float, mix, texture } from 'three/tsl';
 import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
-import { criarCeu, materialAgua } from './mundo/ceuAgua.ts';
+import { criarCeu, materialAgua, materialAguaSimples, materialCeuSimples } from './mundo/ceuAgua.ts';
 import { carregarRapier, GRUPO, grupos } from './motor/fisica.ts';
 import { alvoDaSombra, corDoSol, solDaHora } from './mundo/luz.ts';
 import { PERFIS, escolhaSalva, nivelDoDegrau, proxima, salvarEscolha, type Escolha, type Nivel } from './motor/graficos.ts';
@@ -118,10 +118,13 @@ async function iniciar() {
   // pós-processamento dos níveis Máximo e Ultra (montado quando o nível pede)
   let pos: Pos | null = null, posAtivo = false, posFalhou = false;
   let erroMostrado = false;
+  let voltouAoSimples = false, voltarAoSimples: (() => void) | null = null;
   dispositivo?.addEventListener('uncapturederror', (ev) => {
     console.error('Erro da placa de vídeo:', ev.error?.message);
     // com pós-processamento ligado, o erro provavelmente é dele: desliga e segue desenhando simples
     if (posAtivo) { posFalhou = true; return; }
+    // céu e água novos são os próximos suspeitos: volta ao simples uma vez antes de mostrar o erro
+    if (!voltouAoSimples && voltarAoSimples) { voltouAoSimples = true; voltarAoSimples(); return; }
     if (erroMostrado) return;
     erroMostrado = true;
     const el = document.createElement('div');
@@ -173,6 +176,7 @@ async function iniciar() {
   // a baía: ondas que andam e refletem o céu (troca o azul chapado)
   const mar = mundo.grupo.getObjectByName('mar') as Mesh | undefined;
   if (mar) mar.material = materialAgua();
+  voltarAoSimples = () => { domo.material = materialCeuSimples(ceuVivo); if (mar) mar.material = materialAguaSimples(); };
   const blocos = mapa.blocos ? new Blocos(mapa.blocos.lista, mapa.blocos.tamanho, `${import.meta.env.BASE_URL}${mapa.blocos.pasta}`, MOVEL ? 340 : 460) : null;
   const alturasDoChao = new Map<number, number>();
   // o que dá para fazer no mundo (sentar, comprar lanche, olhar a baía...), igual para o jogador e
@@ -1223,6 +1227,8 @@ async function iniciar() {
   renderer.setAnimationLoop(() => {
     try { quadro(); } catch (e) {
       console.error(e);
+      // erro montando o céu ou a água novos: volta ao simples e tenta de novo no próximo quadro
+      if (!voltouAoSimples && voltarAoSimples) { voltouAoSimples = true; voltarAoSimples(); return; }
       if (erroDoQuadro) return;
       erroDoQuadro = true;
       const el = document.createElement('div');
