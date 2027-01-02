@@ -238,3 +238,29 @@
 .porco-espectador.minha-vez .porco-vez { border-color: var(--luz-texto); animation: porco-brilha 1s ease-in-out 3; }
 @keyframes porco-brilha { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--luz) 40%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .porco-ao-vivo-btn.ligada svg, .porco-espectador.minha-vez .porco-vez { animation: none; } }
+
+/* Tour de primeira vez */
+.porco-tour { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; overflow: hidden; color: var(--tinta); }
+.porco-tour::backdrop { background: transparent; }
+.porco-tour.centro { background: #000b; }
+.porco-tour-buraco {
+  position: fixed; border-radius: 16px; cursor: pointer;
+  box-shadow: 0 0 0 9999px #000b, 0 0 0 3px var(--luz) inset;
+  transition: left .25s, top .25s, width .25s, height .25s;
+}
+.porco-tour-cartao {
+  position: fixed; left: 50%; translate: -50% 0; width: min(400px, 100% - 24px); overflow: auto;
+  display: grid; gap: 10px; padding: 20px; border-radius: 20px;
+  background: var(--sup); border: 1px solid var(--linha); box-shadow: 0 18px 50px #0008;
+}
+.porco-tour-cartao:focus { outline: none; }
+.porco-tour-cartao h2 { font-size: 1.4rem; }
+.porco-tour-cartao p:not(.porco-rotulo) { color: var(--tinta-2); line-height: 1.5; }
+.porco-tour-pontos { display: flex; gap: 6px; }
+.porco-tour-pontos i { width: 8px; height: 8px; border-radius: 4px; background: var(--linha); transition: width .2s, background-color .2s; }
+.porco-tour-pontos i.on { width: 22px; background: var(--luz); }
+.porco-tour-botoes { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.porco-tour-botoes .porco-btn { min-height: 46px; }
+.porco-tour-pular { margin-right: auto; min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--tinta-2); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) { .porco-tour-cartao { animation: porco-entra .28s cubic-bezier(.2, .9, .3, 1.2); } }
+@media (prefers-reduced-motion: reduce) { .porco-tour-buraco { transition: none; } }

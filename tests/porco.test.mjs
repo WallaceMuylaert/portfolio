@@ -119,3 +119,12 @@ test('a sala só aceita mensagens no formato combinado', async () => {
   assert.ok(codigoValido(novoCodigo()));
   assert.ok(!codigoValido('AB0O'));
 });
+
+test('cada passo do tour aponta para uma parte que existe na página', async () => {
+  const fs = await import('node:fs');
+  const fonte = ['src/pages/Porco.tsx'].map((f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8')).join('\n');
+  const tourTs = fs.readFileSync(new URL('../src/porco/Tour.tsx', import.meta.url), 'utf8');
+  const alvos = [...tourTs.matchAll(/alvo: '([\w-]+)'/g)].map((m) => m[1]);
+  assert.ok(alvos.length >= 8);
+  for (const a of alvos) assert.ok(fonte.includes(`data-tour="${a}"`), `falta data-tour="${a}" na página`);
+});

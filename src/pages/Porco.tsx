@@ -10,6 +10,7 @@ import {
 } from '../porco/motor';
 import { Janela, gravar, ler, useTelaAcesa, vibra } from '../porco/comum';
 import { Espectador, PainelSala } from '../porco/AoVivo';
+import Tour, { jaViu, type QualTour } from '../porco/Tour';
 import { abreSala, codigoValido, novoCodigo, placarPara, type Canal, type Situacao } from '../porco/sala';
 import '../porco/porco.css';
 
@@ -27,7 +28,7 @@ function Preparo({ e, faz }: { e: Estado; faz: (a: Acao) => void }) {
   return (
     <section className="porco-cartao porco-preparo" aria-labelledby="quem-joga">
       <h2 id="quem-joga">Quem vai jogar?</h2>
-      <form className="porco-novo" onSubmit={(ev) => { ev.preventDefault(); adiciona(); }}>
+      <form className="porco-novo" data-tour="nome" onSubmit={(ev) => { ev.preventDefault(); adiciona(); }}>
         <input ref={campo} value={nome} onChange={(ev) => setNome(ev.target.value)} placeholder="Nome do jogador" aria-label="Nome do jogador" maxLength={24} autoComplete="off" enterKeyHint="done" />
         <button type="submit" className="porco-btn" disabled={!nome.trim()}><Plus size={20} aria-hidden />Adicionar</button>
       </form>
@@ -54,7 +55,7 @@ function Preparo({ e, faz }: { e: Estado; faz: (a: Acao) => void }) {
           </AnimatePresence>
         </ol>
       )}
-      <button type="button" className="porco-btn porco-principal porco-largo" disabled={!podeIniciar(e)} onClick={() => faz({ tipo: 'iniciar' })}>
+      <button type="button" data-tour="comecar" className="porco-btn porco-principal porco-largo" disabled={!podeIniciar(e)} onClick={() => faz({ tipo: 'iniciar' })}>
         <Play size={20} aria-hidden />{podeIniciar(e) ? 'Começar a partida' : `Falta${e.jogadores.length === 1 ? '' : 'm'} ${2 - e.jogadores.length} jogador${e.jogadores.length === 1 ? '' : 'es'}`}
       </button>
     </section>
@@ -152,7 +153,7 @@ function Jogo({ e, faz, modo, setModo, pedeNovo, verFim }: { e: Estado; faz: (a:
         <p className="porco-rotulo">{e.ativo ? 'Vez de' : 'Partida encerrada'}</p>
         <h2 id="vez">{e.fim ? `${e.fim.vencedor} venceu` : j?.nome ?? '—'}</h2>
         {e.fim && <button type="button" className="porco-btn porco-principal porco-largo" onClick={verFim}>Revanche ou novo jogo</button>}
-        <div className="porco-rodada" aria-live="polite" aria-atomic="true">
+        <div className="porco-rodada" data-tour="vez" aria-live="polite" aria-atomic="true">
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.b key={e.fim ? 'fim' : e.rodada} initial={{ scale: 1.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 26 }}>
               {e.fim ? e.fim.pontos : e.rodada}
@@ -166,17 +167,17 @@ function Jogo({ e, faz, modo, setModo, pedeNovo, verFim }: { e: Estado; faz: (a:
         </div>
         {!e.fim && <p className="porco-meta"><span>Tem {acumulado}</span><span>Se parar: <b>{total}</b> / {META}</span></p>}
         {!e.fim && <div className="porco-acoes">
-          <button type="button" className="porco-btn porco-principal" disabled={!e.ativo} onClick={parar}>
+          <button type="button" data-tour="parar" className="porco-btn porco-principal" disabled={!e.ativo} onClick={parar}>
             <Hand size={20} aria-hidden />{e.rodada ? `Parar e guardar ${e.rodada}` : 'Passar a vez'}
           </button>
-          <button type="button" className="porco-btn porco-icone-btn" disabled={e.historico.length === 0} onClick={() => faz({ tipo: 'desfazer' }, 'Última jogada desfeita')} aria-label="Desfazer a última jogada" title="Desfazer">
+          <button type="button" data-tour="desfazer" className="porco-btn porco-icone-btn" disabled={e.historico.length === 0} onClick={() => faz({ tipo: 'desfazer' }, 'Última jogada desfeita')} aria-label="Desfazer a última jogada" title="Desfazer">
             <Undo2 size={22} aria-hidden />
           </button>
         </div>}
       </section>
 
       <section className="porco-cartao" aria-label="Marcar pontos">
-        <div className="porco-abas" role="radiogroup" aria-label="Como marcar">
+        <div className="porco-abas" data-tour="marcar" role="radiogroup" aria-label="Como marcar">
           {(['quedas', 'pontos'] as const).map((m) => (
             <button key={m} type="button" role="radio" aria-checked={modo === m} onClick={() => setModo(m)}>
               {m === 'quedas' ? 'Como caíram' : 'Pontos direto'}
@@ -197,7 +198,7 @@ function Jogo({ e, faz, modo, setModo, pedeNovo, verFim }: { e: Estado; faz: (a:
             </motion.li>
           ))}
         </ol>
-        <details className="porco-mais">
+        <details className="porco-mais" data-tour="mais">
           <summary>Mais opções</summary>
           <div>
             <button type="button" className="porco-btn porco-fraco" disabled={!e.ativo} onClick={() => faz({ tipo: 'makinBacon' }, `${j?.nome} voltou a zero`)}><RotateCcw size={18} aria-hidden />Zerar {j?.nome}</button>
@@ -255,8 +256,8 @@ function Topo({ aoVivo, regras, ao }: { aoVivo?: () => void; regras?: () => void
     <header className="porco-topo">
       <Link to="/casos#diversao" className="porco-voltar" aria-label="Voltar ao portfólio"><ArrowLeft size={22} aria-hidden /><span>Portfólio</span></Link>
       <h1><span aria-hidden>🐷</span> Pig Head</h1>
-      {aoVivo && <button type="button" className={`tema porco-ao-vivo-btn${ao ? ' ligada' : ''}`} onClick={aoVivo} aria-label={ao ? 'Sala ao vivo aberta' : 'Abrir placar ao vivo'} title="Placar ao vivo"><Radio size={21} aria-hidden /></button>}
-      {regras && <button type="button" className="tema" onClick={regras} aria-label="Ver as regras" title="Regras"><BookOpen size={21} aria-hidden /></button>}
+      {aoVivo && <button type="button" data-tour="ao-vivo" className={`tema porco-ao-vivo-btn${ao ? ' ligada' : ''}`} onClick={aoVivo} aria-label={ao ? 'Sala ao vivo aberta' : 'Abrir placar ao vivo'} title="Placar ao vivo"><Radio size={21} aria-hidden /></button>}
+      {regras && <button type="button" data-tour="regras" className="tema" onClick={regras} aria-label="Ver as regras" title="Regras"><BookOpen size={21} aria-hidden /></button>}
       <BotaoTema />
     </header>
   );
@@ -285,11 +286,18 @@ function Marcador() {
   const [novo, setNovo] = useState(false);
   const [fimVisto, setFimVisto] = useState(false);
   const [aviso, setAviso] = useState<Aviso | null>(null);
+  const [tour, setTour] = useState<QualTour | null>(null);
 
   useEffect(() => { gravar(CHAVE, salva(e)); }, [e]);
   useEffect(() => { if (!aviso) return undefined; const t = setTimeout(() => setAviso(null), 3800); return () => clearTimeout(t); }, [aviso]);
   useEffect(() => { if (e.fim) vibra([30, 60, 30, 60, 90]); else setFimVisto(false); }, [e.fim]);
   useTelaAcesa(e.tela === 'jogo' && e.ativo);
+  // Primeira vez em cada tela: o tour abre sozinho, depois que a tela já se montou.
+  useEffect(() => {
+    if (jaViu(e.tela) || e.fim) return undefined;
+    const t = setTimeout(() => setTour((x) => x ?? e.tela), 600);
+    return () => clearTimeout(t);
+  }, [e.tela, e.fim]);
 
   const setModo = (m: 'quedas' | 'pontos') => { setModoBruto(m); gravar(CHAVE_MODO, m); };
   const faz = (a: Acao, texto?: string) => {
@@ -349,6 +357,8 @@ function Marcador() {
         )}
       </AnimatePresence>
 
+      {tour && <Tour key={tour} qual={tour} aoFechar={() => setTour(null)} />}
+
       <Janela aberta={painel} aoFechar={() => setPainel(false)} titulo="Placar ao vivo">
         <PainelSala codigo={sala} situacao={situacao} pessoas={pessoas} aoFechar={fechaSala} />
         <button type="button" className="porco-btn porco-fraco porco-largo" onClick={() => setPainel(false)}>Voltar ao placar</button>
@@ -357,6 +367,7 @@ function Marcador() {
       <Janela aberta={regras} aoFechar={() => setRegras(false)} titulo="Regras">
         <Regras />
         <button type="button" className="porco-btn porco-principal porco-largo" onClick={() => setRegras(false)}>Entendi</button>
+        <button type="button" className="porco-btn porco-fraco porco-largo" onClick={() => { setRegras(false); setTour(e.tela); }}>Rever o tour</button>
       </Janela>
 
       <Janela aberta={novo} aoFechar={() => setNovo(false)} titulo="Novo jogo">
