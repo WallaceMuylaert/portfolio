@@ -21,7 +21,7 @@ export const PASSOS: Record<QualTour, Passo[]> = {
   ],
   jogo: [
     { alvo: 'vez', titulo: 'De quem é a vez', texto: 'O número grande é o que a pessoa juntou nesta rodada. A barra mostra quanto ela fica se parar agora. Quem chega a 100 vence, mesmo no meio da rodada.' },
-    { alvo: 'marcar', titulo: 'Dois jeitos de marcar', texto: 'Em Como caíram, você toca em como cada porquinho caiu e o placar faz a conta. Em Pontos direto, você digita o valor ou toca num valor pronto. O aparelho lembra o jeito que você escolheu.' },
+    { alvo: 'marcar', titulo: 'Dois jeitos de marcar', texto: 'Em Como caíram, você toca em como cada porquinho caiu e o placar faz a conta. Em Pontos direto, um toque no desenho da posição já marca, e Outra posição serve para o que não está no manual. O aparelho lembra o jeito que você escolheu.' },
     { alvo: 'parar', titulo: 'Parar', texto: 'Guarda os pontos da rodada no total e passa a vez para o próximo.' },
     { alvo: 'desfazer', titulo: 'Errou? Desfaz', texto: 'Volta a última jogada, qualquer uma, até a que deu a vitória.' },
     { alvo: 'mais', titulo: 'Mais opções', texto: 'Aqui ficam zerar um jogador, tirar alguém por WO, zerar todos e começar um jogo novo.' },

@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, BookOpen, Check, Hash, PiggyBank, Radio, Hand, Pencil, Play, Plus, RotateCcw, Trash2, Undo2, UserMinus, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, Check, CircleHelp, Hash, PiggyBank, Radio, Hand, Pencil, Play, Plus, RotateCcw, Trash2, Undo2, UserMinus, X } from 'lucide-react';
 import { BotaoTema } from '../components/Casca';
 import Porquinho from '../porco/Porquinho';
 import {
@@ -107,48 +107,70 @@ function Quedas({ faz, ativo }: { faz: (a: Acao, aviso?: string) => void; ativo:
   );
 }
 
-// Pontos direto: digita qualquer valor ou toca num valor pronto. Serve para quem já sabe quanto vale a queda.
+// O desenho de um botão de Pontos direto: um ou dois porquinhos na posição.
+function Figura({ poses, encostados = false }: { poses: Pose[]; encostados?: boolean }) {
+  return (
+    <span className={`porco-ponto-fig${encostados ? ' encostados' : ''}`} aria-hidden>
+      {poses.map((p, i) => <Porquinho key={i} pose={p} />)}
+    </span>
+  );
+}
+
+// Pontos direto: um toque por jogada, com o desenho de cada posição para ler rápido.
+// "Outra posição" é para quando os porquinhos param de um jeito que o manual não prevê: a mesa combina os pontos e digita.
 function PontosRapidos({ faz, ativo }: { faz: (a: Acao, aviso?: string) => void; ativo: boolean }) {
+  const [outra, setOutra] = useState(false);
   const [valor, setValor] = useState('');
   const n = Number(valor);
   const ok = valor !== '' && Number.isInteger(n) && n >= 1 && n <= META;
-  const soma = () => { if (ok && ativo) { faz({ tipo: 'somar', pontos: n }, `+${n} pontos`); setValor(''); } };
+  const soma = () => { if (ok && ativo) { faz({ tipo: 'somar', pontos: n }, `Fora do manual: +${n}`); setValor(''); setOutra(false); } };
   return (
-    <div className="porco-direto">
-      <form className="porco-digitar" onSubmit={(ev) => { ev.preventDefault(); soma(); }}>
-        <label htmlFor="porco-valor">Digite os pontos da jogada</label>
-        <div>
-          <input
-            id="porco-valor"
-            value={valor}
-            onChange={(ev) => setValor(ev.target.value.replace(/\D/g, '').slice(0, 3))}
-            inputMode="numeric"
-            enterKeyHint="done"
-            autoComplete="off"
-            placeholder="Ex.: 25"
-            disabled={!ativo}
-            aria-describedby="porco-valor-dica"
-          />
-          <button type="submit" className="porco-btn porco-principal" disabled={!ativo || !ok}><Plus size={20} aria-hidden />Somar</button>
-        </div>
-        <p id="porco-valor-dica" className="porco-dica">{valor !== '' && !ok ? `Vale de 1 a ${META}.` : 'Ou toque num valor pronto:'}</p>
-      </form>
+    <>
       <div className="porco-pontos">
         {POSICOES.map((p) => (
-          <button key={p.pontos} type="button" className="porco-ponto" disabled={!ativo} onClick={() => faz({ tipo: 'somar', pontos: p.pontos })}>
+          <button key={p.nome} type="button" className="porco-ponto" disabled={!ativo} onClick={() => faz({ tipo: 'somar', pontos: p.pontos }, `${p.nome}: +${p.pontos}`)} aria-label={`${p.nome}, mais ${p.pontos}`}>
+            <Figura poses={p.desenho} />
             <b>+{p.pontos}</b>
             <span>{p.nome}</span>
           </button>
         ))}
-        <button type="button" className="porco-ponto porco-ponto-perigo" disabled={!ativo} onClick={() => faz({ tipo: 'pigOut' }, 'Pig Out: a rodada foi perdida')}>
+        <button type="button" className="porco-ponto porco-ponto-perigo" disabled={!ativo} onClick={() => faz({ tipo: 'pigOut' }, 'Pig Out: a rodada foi perdida')} aria-label="Pig Out, perde a rodada">
+          <Figura poses={['ladoPinta', 'ladoLiso']} />
           <b>0</b>
           <span>Pig Out</span>
         </button>
+        <button type="button" className="porco-ponto porco-ponto-perigo" disabled={!ativo} onClick={() => faz({ tipo: 'makinBacon' }, "Makin' Bacon: o total voltou a zero")} aria-label="Makin' Bacon, o total volta a zero">
+          <Figura poses={['ladoPinta', 'trotter']} encostados />
+          <b>0</b>
+          <span>Makin' Bacon</span>
+        </button>
+        <button type="button" className="porco-ponto porco-ponto-outra" disabled={!ativo} onClick={() => setOutra(true)}>
+          <span className="porco-ponto-fig" aria-hidden><CircleHelp size={30} /></span>
+          <b>?</b>
+          <span>Outra posição</span>
+        </button>
       </div>
-      <button type="button" className="porco-btn porco-fraco porco-largo" disabled={!ativo} onClick={() => faz({ tipo: 'makinBacon' }, "Makin' Bacon: o total voltou a zero")}>
-        Caíram encostados (Makin' Bacon)
-      </button>
-    </div>
+      <Janela aberta={outra} aoFechar={() => { setOutra(false); setValor(''); }} titulo="Outra posição">
+        <form className="porco-digitar" onSubmit={(ev) => { ev.preventDefault(); soma(); }}>
+          <p className="porco-dica">Para quando os porquinhos param de um jeito que não está no manual. Combinem quanto vale e digite aqui.</p>
+          <label htmlFor="porco-valor">Pontos desta jogada</label>
+          <div>
+            <input
+              id="porco-valor"
+              value={valor}
+              onChange={(ev) => setValor(ev.target.value.replace(/\D/g, '').slice(0, 3))}
+              inputMode="numeric"
+              enterKeyHint="done"
+              autoComplete="off"
+              placeholder="Ex.: 25"
+              aria-describedby="porco-valor-dica"
+            />
+            <button type="submit" className="porco-btn porco-principal" disabled={!ok}><Plus size={20} aria-hidden />Somar</button>
+          </div>
+          <p id="porco-valor-dica" className="porco-dica" aria-live="polite">{valor !== '' && !ok ? `Vale de 1 a ${META}.` : ''}</p>
+        </form>
+      </Janela>
+    </>
   );
 }
 
