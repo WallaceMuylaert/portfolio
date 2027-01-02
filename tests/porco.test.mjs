@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { acaoDoLance, carrega, inicial, joga, pontua, possivel, salva } from '../src/porco/motor.ts';
+import { POSICOES, acaoDoLance, carrega, inicial, joga, pontua, possivel, salva } from '../src/porco/motor.ts';
 
 const partida = (...nomes) => joga(nomes.reduce((e, nome) => joga(e, { tipo: 'adicionar', nome }), inicial()), { tipo: 'iniciar' });
 const seguidas = (e, ...acoes) => acoes.reduce(joga, e);
@@ -196,4 +196,12 @@ test('pontos digitados: só números inteiros e positivos entram', () => {
   const e = partida('Ana', 'Bia');
   assert.equal(joga(e, { tipo: 'somar', pontos: 25 }).rodada, 25);
   for (const ruim of [0, -5, 2.5, NaN, Infinity]) assert.equal(joga(e, { tipo: 'somar', pontos: ruim }), e);
+});
+
+test('os botões de Pontos direto valem o mesmo que as quedas desenhadas neles', () => {
+  for (const p of POSICOES) {
+    const [a, b = 'ladoPinta'] = p.desenho;
+    assert.equal(pontua(a, b).pontos, p.pontos, p.nome);
+  }
+  assert.equal(new Set(POSICOES.map((p) => p.nome)).size, POSICOES.length);
 });

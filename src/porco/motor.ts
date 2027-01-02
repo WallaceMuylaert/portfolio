@@ -178,15 +178,19 @@ export function carrega(texto: string | null): Estado {
 }
 
 // Pontos de cada posição. "duplo" é quando os dois porquinhos caem na mesma posição.
-export interface Posicao { id: string; nome: string; pontos: number; duplo?: boolean }
+// "desenho" diz como desenhar o botão: um porquinho, ou dois quando a posição pede os dois.
+// Trotter e Razorback valem o mesmo, mas ficam separados para o aviso dizer qual foi.
+export interface Posicao { id: string; nome: string; pontos: number; duplo?: boolean; desenho: Pose[] }
 export const POSICOES: Posicao[] = [
-  { id: 'sider', nome: 'Sider', pontos: 1 },
-  { id: 'trotter', nome: 'Trotter · Razorback', pontos: 5 },
-  { id: 'snouter', nome: 'Snouter', pontos: 10 },
-  { id: 'jowler', nome: 'Leaning Jowler', pontos: 15 },
-  { id: 'trotter', nome: 'Duplo Trotter · Razorback', pontos: 20, duplo: true },
-  { id: 'snouter', nome: 'Duplo Snouter', pontos: 40, duplo: true },
-  { id: 'jowler', nome: 'Duplo Jowler', pontos: 60, duplo: true },
+  { id: 'sider', nome: 'Sider', pontos: 1, desenho: ['ladoPinta', 'ladoPinta'] },
+  { id: 'trotter', nome: 'Trotter', pontos: 5, desenho: ['trotter'] },
+  { id: 'razorback', nome: 'Razorback', pontos: 5, desenho: ['razorback'] },
+  { id: 'snouter', nome: 'Snouter', pontos: 10, desenho: ['snouter'] },
+  { id: 'jowler', nome: 'Leaning Jowler', pontos: 15, desenho: ['jowler'] },
+  { id: 'trotter', nome: 'Duplo Trotter', pontos: 20, duplo: true, desenho: ['trotter', 'trotter'] },
+  { id: 'razorback', nome: 'Duplo Razorback', pontos: 20, duplo: true, desenho: ['razorback', 'razorback'] },
+  { id: 'snouter', nome: 'Duplo Snouter', pontos: 40, duplo: true, desenho: ['snouter', 'snouter'] },
+  { id: 'jowler', nome: 'Duplo Jowler', pontos: 60, duplo: true, desenho: ['jowler', 'jowler'] },
 ];
 
 // Como cada porquinho caiu. De lado conta se a pinta ficou para cima ou para baixo.
