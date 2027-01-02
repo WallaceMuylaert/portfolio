@@ -272,6 +272,8 @@ const es: Textos = {
     email: 'Prefiero correo',
     cafe: 'Hecho con mucho amor, un poco de café y cero bugs... por ahora.',
     flutuante: 'Hablar por WhatsApp',
+    apoiar: 'Apoyar',
+    apoiarRotulo: 'Apoyar mi trabajo con el monto que quieras (abre Stripe en otra pestaña)',
     horario: { titulo: 'Horario de atención', faixa: '{abre} a {fecha}', fechado: 'cerrado' },
   },
   cookies: {

@@ -1,0 +1,18 @@
+/* Botão Apoiar do rodapé. Usa a cor de destaque da página: verde no portfólio, rosa no Pig Head. */
+.apoiar {
+  display: inline-flex; align-items: center; gap: 7px;
+  min-height: 44px; padding: 0 16px; border-radius: 99px;
+  color: var(--tinta); font-weight: 600; text-decoration: none; vertical-align: middle;
+  box-shadow: inset 0 0 0 1.5px var(--borda);
+  transition: box-shadow .25s, color .25s;
+}
+.apoiar svg { color: var(--luz-texto); transition: transform .25s; }
+.apoiar:hover, .apoiar:focus-visible { color: var(--luz-texto); box-shadow: inset 0 0 0 1.5px var(--luz-texto); }
+.apoiar:hover svg { transform: scale(1.15); }
+@media (prefers-reduced-motion: reduce) { .apoiar, .apoiar svg { transition: none; } }
+/* No Pig Head fica logo embaixo do crédito, centralizado e na largura toda da grade no computador.
+   O respiro de baixo, inclusive o que deixa espaço para a barra fixa, passa do crédito para o botão. */
+.porco-rodape:has(+ .apoiar) { padding-bottom: 0; }
+.porco-miolo > .apoiar { display: flex; grid-column: 1 / -1; justify-self: center; width: max-content; margin-bottom: 28px; }
+.porco:has(.porco-barra-fixa) .porco-rodape:has(+ .apoiar) { padding-bottom: 0; }
+.porco:has(.porco-barra-fixa) .porco-miolo > .apoiar { margin-bottom: 110px; }

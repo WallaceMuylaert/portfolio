@@ -29,6 +29,8 @@ export interface Topico { id: string; nome: string; curto?: string; chamada: str
 
 export const NOME = 'Wallace Barbosa';
 export const EMAIL = 'wallacedasilva.barbosa@gmail.com';
+// Link do Stripe do botão Apoiar (valor livre). VITE_APOIO_URL no Netlify troca este sem mexer no código.
+export const APOIO = 'https://donate.stripe.com/3cI8wP0XG1pr6At49Ng7e00';
 // srcset de uma imagem de caso: o navegador escolhe a menor que fica nítida na tela.
 export const conjunto = (c: { imagem?: string; pequena?: string }) => (c.pequena ? `${c.pequena} 640w, ${c.imagem} 1280w` : undefined);
 export const zap = (texto: string) => `https://wa.me/5521994152560?text=${encodeURIComponent(texto)}`;
