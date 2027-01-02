@@ -143,7 +143,8 @@
 .porco-janela::backdrop { background: #0009; backdrop-filter: blur(3px); }
 .porco-janela[open] { animation: porco-entra .28s cubic-bezier(.2, .9, .3, 1.2); }
 @keyframes porco-entra { from { opacity: 0; transform: translateY(16px) scale(.97); } }
-.porco-janela-corpo { position: relative; display: grid; gap: 14px; padding: 22px; }
+/* minmax(0, 1fr): nada dentro da janela pode deixá-la mais larga que a tela. */
+.porco-janela-corpo { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 22px; }
 .porco-janela h2 { font-size: 1.6rem; }
 .porco-janela p { color: var(--tinta-2); }
 .porco-janela-acoes { display: grid; gap: 8px; }
@@ -254,11 +255,11 @@
 .porco-digitar + .porco-btn { margin-top: 14px; }
 .porco-digitar label { display: block; margin: 14px 0 8px; font-weight: 600; }
 .porco-digitar > div { display: flex; gap: 8px; }
-.porco-digitar input { flex: 1; min-width: 0; min-height: 52px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--linha); background: var(--painel); color: var(--tinta); font: 700 1.5rem/1 var(--titulo); font-variant-numeric: tabular-nums; }
+.porco-digitar input { flex: 1 1 0; width: 0; min-width: 0; min-height: 52px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--linha); background: var(--painel); color: var(--tinta); font: 700 1.5rem/1 var(--titulo); font-variant-numeric: tabular-nums; }
 .porco-digitar input:focus-visible { outline: 2px solid var(--luz-texto); outline-offset: 1px; border-color: transparent; }
 .porco-digitar input::placeholder { color: var(--tinta-2); opacity: .6; font-weight: 600; }
 .porco-digitar .porco-btn { min-height: 52px; }
-.porco-dica { margin: 10px 0 0; font-size: .9rem; color: var(--tinta-2); }
+.porco-dica { margin: 0; font-size: .9rem; color: var(--tinta-2); }
 .porco-dica:empty { display: none; }
 
 /* Tela de jogo compacta: no celular comum, placar, vez, rodada e botões cabem sem rolar. */

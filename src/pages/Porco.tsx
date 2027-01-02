@@ -106,6 +106,7 @@ function PontosRapidos({ faz, ativo }: { faz: (a: Acao, aviso?: string) => void;
         </button>
       </div>
       <Janela aberta={outra} aoFechar={() => { setOutra(false); setValor(''); }} titulo="Outra posição">
+        <h2>Outra posição</h2>
         <form className="porco-digitar" onSubmit={(ev) => { ev.preventDefault(); soma(); }}>
           <p className="porco-dica">Para quando os porquinhos param de um jeito que não está no manual. Combinem quanto vale e digite aqui.</p>
           <label htmlFor="porco-valor">Pontos desta jogada</label>
