@@ -9,6 +9,8 @@ import trilha from './assets/trilha.webp';
 import trilhaP from './assets/trilha-640.webp';
 import tributo from './assets/tributo.webp';
 import tributoP from './assets/tributo-640.webp';
+import pigHead from './assets/pig-head.webp';
+import pigHeadP from './assets/pig-head-640.webp';
 import type { IdPublico, IdTopico, TextoCaso, Textos } from './idiomas/pt';
 
 // Aqui ficam as partes que não mudam com o idioma. Os textos estão em src/idiomas/.
@@ -49,7 +51,7 @@ const TOPICOS: [IdTopico, DadosCaso[]][] = [
   ['educacao', [{ imagem: trilha, pequena: trilhaP, links: ['/trilha/'] }, { links: ['https://myteacherapp.com.br/'] }]],
   ['gestao', [{}]],
   ['juridico', [{ imagem: fragosori, pequena: fragosoriP, links: ['https://fragosori.com.br/'] }]],
-  ['diversao', [{ imagem: tributo, pequena: tributoP, links: ['/tributo/'] }, { links: ['/porco'] }]],
+  ['diversao', [{ imagem: tributo, pequena: tributoP, links: ['/tributo/'] }, { imagem: pigHead, pequena: pigHeadP, links: ['/porco'] }]],
 ];
 
 export const PUBLICOS: IdPublico[] = ['escritorios', 'escolas', 'clinicas', 'restaurantes'];

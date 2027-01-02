@@ -395,6 +395,7 @@ const es: Textos = {
         links: ['Cantar (en portugués)'],
       }, {
         nome: 'Pig Head',
+        alt: 'Dos celulares con Pig Head: en uno, el turno de Carla con 25 puntos y los cerditos para tocar cómo cayeron; en el otro, el código y el QR de la sala en vivo',
         dor: 'En el juego de los cerditos, siempre alguien pregunta cuánto vale cada caída y pierde la cuenta en el papel.',
         feito: 'Un marcador para el celular: tocas cómo cayó cada cerdito y él suma los puntos. Quien está en la mesa sigue el marcador en vivo en su propio celular, recibe un aviso cuando le toca, y el juego funciona hasta sin internet.',
         links: ['Jugar (en portugués)'],

@@ -422,6 +422,7 @@ const pt = {
         links: ['Cantar'],
       }, {
         nome: 'Pig Head',
+        alt: 'Dois celulares com o Pig Head: num, a vez da Carla com 25 pontos e os porquinhos para tocar em como caíram; no outro, o código e o QR da sala ao vivo',
         dor: 'No jogo dos porquinhos, toda hora alguém pergunta quanto vale cada queda e perde a conta no papel.',
         feito: 'Um placar para o celular: você toca em como cada porquinho caiu e ele soma os pontos. Quem está na mesa acompanha o placar ao vivo no próprio celular, recebe aviso quando chega a sua vez, e o jogo funciona até sem internet.',
         links: ['Jogar'],
