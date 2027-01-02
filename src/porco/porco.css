@@ -267,3 +267,32 @@
 .porco-push { display: grid; gap: 10px; }
 .porco-push p { font-weight: 600; }
 .porco-push .porco-nota { font-weight: 400; color: var(--tinta-2); }
+
+/* Boas-vindas: os porquinhos são jogados e o nome entra. Cobre a tela toda por menos de 3 segundos. */
+.porco.porco-boas-vindas {
+  min-height: 0;
+  position: fixed; inset: 0; z-index: 60;
+  display: grid; place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(70% 50% at 50% 45%, color-mix(in srgb, var(--luz) 22%, transparent), transparent 72%),
+    var(--fundo);
+  cursor: pointer;
+  overflow: hidden;
+}
+.porco-bv-cena { display: grid; justify-items: center; text-align: center; }
+.porco-bv-mesa { position: relative; width: 300px; height: 120px; display: grid; place-items: end center; margin-bottom: 18px; }
+.porco-bv-porco { position: absolute; bottom: 6px; left: calc(50% - 44px); width: 88px; }
+.porco-bv-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.porco-bv-svg .chao { display: none; }
+.porco-bv-sombra { position: absolute; bottom: 0; left: 50%; width: 220px; height: 12px; margin-left: -110px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--tinta) 22%, transparent), transparent); transform-origin: center; }
+.porco-bv-oi { margin: 0; color: var(--tinta-2); font-weight: 600; font-size: 1.05rem; letter-spacing: .02em; }
+.porco-bv-nome { margin: 2px 0 10px; font-size: clamp(3rem, 14vw, 4.6rem); line-height: 1; letter-spacing: -.02em; color: var(--luz-texto); text-shadow: 0 0 38px color-mix(in srgb, var(--luz) 45%, transparent); }
+.porco-bv-frase { margin: 0; color: var(--tinta); font-size: 1.1rem; }
+.porco-bv-pular {
+  position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom));
+  min-height: 44px; padding: 0 18px; border-radius: 22px;
+  border: 1px solid var(--linha); background: color-mix(in srgb, var(--sup) 80%, transparent);
+  color: var(--tinta-2); font: 600 .95rem var(--texto, inherit); cursor: pointer;
+}
+.porco-bv-pular:hover, .porco-bv-pular:focus-visible { color: var(--luz-texto); border-color: var(--luz-texto); }

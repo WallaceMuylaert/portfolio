@@ -88,7 +88,18 @@
     #carga b { font: 700 30px/1 ui-monospace, monospace; font-variant-numeric: tabular-nums; }
     #carga a { color: var(--c-luz); }
     @keyframes carga-gira { to { transform: rotate(1turn); } }
-    @media (prefers-reduced-motion: reduce) { #carga .helice { animation: none; } }
+    /* No Pig Head, o anel fica rosa e um porquinho toma o lugar da ventoinha. */
+    #carga .porquinho { display: none; }
+    #carga.porco { --c-luz: #ff5fa2; }
+    html[data-tema=claro] #carga.porco { --c-luz: #c2306f; }
+    #carga.porco .helice { display: none; }
+    #carga.porco .porquinho { display: block; transform-origin: 60px 96px; animation: carga-pula .9s cubic-bezier(.3, 0, .4, 1) infinite alternate; }
+    #carga .porquinho .cara { fill: #ffb3cf; } #carga .porquinho .orelha { fill: #ff8fba; } #carga .porquinho .focinho { fill: #ff7fad; }
+    #carga .porquinho .olho, #carga .porquinho .narina { fill: #3a1024; }
+    #carga .porquinho .olho { transform-box: fill-box; transform-origin: center; animation: carga-pisca 3.2s infinite; }
+    @keyframes carga-pula { from { transform: translateY(3px) scale(1.03, .97); } to { transform: translateY(-5px) scale(.98, 1.02); } }
+    @keyframes carga-pisca { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+    @media (prefers-reduced-motion: reduce) { #carga .helice, #carga.porco .porquinho, #carga .porquinho .olho { animation: none; } }
   </style>
   <noscript><style>#carga { display: none; }</style></noscript>
   <script type="module" src="/src/main.tsx"></script>
@@ -104,10 +115,25 @@
       <circle class="trilho" cx="60" cy="60" r="54" />
       <circle class="anel" cx="60" cy="60" r="54" pathLength="100" />
       <g class="helice"><use href="#pa" transform="rotate(0 60 60)" /><use href="#pa" transform="rotate(40 60 60)" /><use href="#pa" transform="rotate(80 60 60)" /><use href="#pa" transform="rotate(120 60 60)" /><use href="#pa" transform="rotate(160 60 60)" /><use href="#pa" transform="rotate(200 60 60)" /><use href="#pa" transform="rotate(240 60 60)" /><use href="#pa" transform="rotate(280 60 60)" /><use href="#pa" transform="rotate(320 60 60)" /><circle cx="60" cy="60" r="13" /></g>
+      <g class="porquinho">
+        <path class="orelha" d="M37 44 31 24 52 35Z" /><path class="orelha" d="M83 44 89 24 68 35Z" />
+        <circle class="cara" cx="60" cy="61" r="29" />
+        <circle class="olho" cx="49" cy="53" r="3.2" /><circle class="olho" cx="71" cy="53" r="3.2" />
+        <ellipse class="focinho" cx="60" cy="69" rx="12" ry="8.5" />
+        <ellipse class="narina" cx="55.5" cy="69" rx="2.3" ry="3.2" /><ellipse class="narina" cx="64.5" cy="69" rx="2.3" ry="3.2" />
+      </g>
     </svg>
     <b aria-hidden="true">0%</b>
     <span data-lenta="A internet está lenta." data-tentar="Tentar de novo">Ligando o site</span>
   </div>
+  <script>
+    // No Pig Head a abertura é dele: porquinho, rosa e o nome do jogo.
+    if (/^\/porco(\/|$)/.test(location.pathname)) {
+      var cp = document.getElementById('carga');
+      cp.classList.add('porco');
+      cp.lastElementChild.textContent = 'Abrindo o Pig Head';
+    }
+  </script>
   <script>
     // Se o código do site nem chegar, oferece tentar de novo em vez de girar para sempre.
     setTimeout(function () {

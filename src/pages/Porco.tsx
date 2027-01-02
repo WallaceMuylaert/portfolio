@@ -11,6 +11,7 @@ import {
 import { Janela, gravar, ler, useTelaAcesa, vibra } from '../porco/comum';
 import { Espectador, PainelSala } from '../porco/AoVivo';
 import Tour, { jaViu, type QualTour } from '../porco/Tour';
+import BoasVindas, { useBoasVindas } from '../porco/BoasVindas';
 import { avisaVez, preparaOffline, usaManifesto } from '../porco/aparelho';
 import { abreSala, adotaAparelho, codigoValido, novoCodigo, placarPara, type Canal, type Inscricao, type Situacao } from '../porco/sala';
 import '../porco/porco.css';
@@ -274,18 +275,22 @@ export default function Porco() {
   // Offline e "adicionar à tela de início" valem para quem marca e para quem assiste.
   useEffect(() => { preparaOffline(); }, []);
   useEffect(() => (aparelho ? usaManifesto(sala, aparelho) : usaManifesto()), [sala, aparelho]);
+  const bv = useBoasVindas();
+  const boasVindas = bv.mostra && <BoasVindas aoFechar={bv.fecha} />;
   if (codigoValido(sala)) {
     return (
       <div className="porco">
         <Topo />
         <Espectador codigo={sala} aparelho={aparelho} />
+        {boasVindas}
       </div>
     );
   }
-  return <Marcador />;
+  return <><Marcador pronto={!bv.mostra} />{boasVindas}</>;
 }
 
-function Marcador() {
+// pronto: as boas-vindas já saíram. Até lá, nem o tour nem a janela de vitória abrem por cima delas.
+function Marcador({ pronto }: { pronto: boolean }) {
   const [e, despacha] = useReducer(joga, null, () => carrega(ler(CHAVE)));
   const [modo, setModoBruto] = useState<'quedas' | 'pontos'>(() => (ler(CHAVE_MODO) === 'pontos' ? 'pontos' : 'quedas'));
   const [regras, setRegras] = useState(false);
@@ -305,10 +310,10 @@ function Marcador() {
   useTelaAcesa(e.tela === 'jogo' && e.ativo);
   // Primeira vez em cada tela: o tour abre sozinho, depois que a tela já se montou.
   useEffect(() => {
-    if (jaViu(e.tela) || e.fim) return undefined;
+    if (!pronto || jaViu(e.tela) || e.fim) return undefined;
     const t = setTimeout(() => setTour((x) => x ?? e.tela), 600);
     return () => clearTimeout(t);
-  }, [e.tela, e.fim]);
+  }, [pronto, e.tela, e.fim]);
 
   const setModo = (m: 'quedas' | 'pontos') => { setModoBruto(m); gravar(CHAVE_MODO, m); };
   const faz = (a: Acao, texto?: string) => {
@@ -407,7 +412,7 @@ function Marcador() {
         </div>
       </Janela>
 
-      <Janela aberta={!!fim && !fimVisto} aoFechar={() => setFimVisto(true)} titulo="Fim de jogo" className="porco-fim">
+      <Janela aberta={pronto && !!fim && !fimVisto} aoFechar={() => setFimVisto(true)} titulo="Fim de jogo" className="porco-fim">
         {fim && (
           <>
             <Confete />
