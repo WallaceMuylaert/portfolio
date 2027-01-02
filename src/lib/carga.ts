@@ -48,8 +48,8 @@ const marcaVisto = () => {
 // As iniciais <WB /> viram o nome, aparece o "bem-vindo" e a tela abre. Um toque ou uma tecla pula para o fim.
 function boasVindas(tela: HTMLElement) {
   marcaVisto();
-  const nome = tela.querySelector<HTMLElement>('.nome')!;
-  const ola = tela.querySelector<HTMLElement>('.ola')!;
+  const nome = tela.querySelector<HTMLElement>('.c-nome')!;
+  const ola = tela.querySelector<HTMLElement>('.c-ola')!;
   ola.textContent = tela.querySelector<HTMLElement>('[data-ola]')?.dataset.ola ?? '';
   const quadros = expande();
   const relogios: number[] = [];
@@ -63,8 +63,8 @@ function boasVindas(tela: HTMLElement) {
     relogios.forEach(clearTimeout);
     // Pulou no meio: mostra o nome inteiro enquanto a tela some, em vez de um pedaço dele.
     nome.textContent = quadros[quadros.length - 1];
-    tela.classList.remove('teclando');
-    tela.classList.add('fechou', 'recado');
+    tela.classList.remove('c-tecla');
+    tela.classList.add('c-fechou', 'c-recado');
     removeEventListener('pointerdown', fim, true);
     removeEventListener('keydown', fim, true);
     abre();
@@ -72,18 +72,18 @@ function boasVindas(tela: HTMLElement) {
   addEventListener('pointerdown', fim, true);
   addEventListener('keydown', fim, true);
 
-  tela.classList.add('ola-vez', 'teclando');
+  tela.classList.add('c-vez', 'c-tecla');
   let t = 0;
   quadros.slice(1).forEach((q) => depois((t += TEMPO.letra), () => { nome.textContent = q; }));
-  depois((t += TEMPO.fecha), () => tela.classList.replace('teclando', 'fechou'));
-  depois((t += TEMPO.recado), () => tela.classList.add('recado'));
+  depois((t += TEMPO.fecha), () => tela.classList.replace('c-tecla', 'c-fechou'));
+  depois((t += TEMPO.recado), () => tela.classList.add('c-recado'));
   depois(t + TEMPO.fica, () => fim());
 }
 
 export function comeca() {
   (window as Window & { cargaComecou?: boolean }).cargaComecou = true;
   const tela = document.getElementById('carga')!;
-  const barra = tela.querySelector<HTMLElement>('.barra i')!;
+  const barra = tela.querySelector<HTMLElement>('.c-barra i')!;
   const numero = tela.querySelector('b')!;
   const inicio = performance.now();
   // Quem toca na tela ainda carregando está com pressa: quando terminar, abre direto.
