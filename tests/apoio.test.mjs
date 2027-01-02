@@ -21,6 +21,13 @@ test('origem fora da regra do Stripe fica de fora, e o link continua valendo', (
   assert.equal(linkDeApoio('https://buy.stripe.com/abc', 'x'.repeat(201)), 'https://buy.stripe.com/abc');
 });
 
-test('aceita domínio próprio do Stripe em wbarbosa.dev.br', () => {
+test('aceita os domínios do Stripe e o próprio em wbarbosa.dev.br', () => {
+  assert.equal(linkDeApoio('https://donate.stripe.com/abc', 'porco'), 'https://donate.stripe.com/abc?client_reference_id=porco');
   assert.equal(linkDeApoio('https://pagar.wbarbosa.dev.br/b/abc', 'porco'), 'https://pagar.wbarbosa.dev.br/b/abc?client_reference_id=porco');
+});
+
+test('o link padrão do site é aceito', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../src/dados.ts', import.meta.url), 'utf8');
+  const [, padrao] = src.match(/export const APOIO = '([^']+)'/);
+  assert.ok(linkDeApoio(padrao, 'portfolio-pt'));
 });

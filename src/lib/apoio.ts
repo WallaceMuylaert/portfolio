@@ -1,12 +1,13 @@
 // Botão "Apoiar": abre um Payment Link do Stripe em que a pessoa escolhe o valor.
-// O link vem de VITE_APOIO_URL no build. Ele é público de propósito (qualquer visitante vê),
-// então pode ir para dentro do site. Sem link válido o botão some: o código pode ir ao ar antes do link existir.
+// O link fica em APOIO (src/dados.ts) e VITE_APOIO_URL no build troca ele. É público de propósito
+// (qualquer visitante vê), então pode ir para dentro do site. Sem link válido o botão some.
 
 // client_reference_id aceita letras, números, - e _, até 200 caracteres (regra do Stripe).
 const REFERENCIA = /^[\w-]{1,200}$/;
-// Só leva para o Stripe ou para um domínio próprio do Stripe em wbarbosa.dev.br (ex.: pagar.wbarbosa.dev.br).
+// Só leva para o Stripe (buy. e donate.stripe.com) ou para um domínio próprio do Stripe em wbarbosa.dev.br (ex.: pagar.wbarbosa.dev.br).
 // Um erro de digitação na variável tira o botão do ar, em vez de mandar o visitante para outro site.
-const confiavel = (host: string) => host === 'buy.stripe.com' || host.endsWith('.wbarbosa.dev.br');
+const STRIPE = new Set(['buy.stripe.com', 'donate.stripe.com']);
+const confiavel = (host: string) => STRIPE.has(host) || host.endsWith('.wbarbosa.dev.br');
 
 // Monta o endereço final com a origem do clique (portfolio-pt, porco...). O Stripe guarda essa origem
 // no pagamento e manda no webhook checkout.session.completed, então dá para saber de onde veio cada apoio.
