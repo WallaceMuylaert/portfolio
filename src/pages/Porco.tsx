@@ -144,6 +144,13 @@ function Jogo({ e, faz, pedeNovo, verFim }: { e: Estado; faz: (a: Acao, aviso?: 
     o.observe(el);
     return () => o.disconnect();
   }, []);
+  // Com muita gente, a faixa do placar rola de lado até quem está na vez, sem mexer na página.
+  const faixa = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const ol = faixa.current;
+    const li = ol?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (ol && li) ol.scrollTo({ left: li.offsetLeft - ol.offsetLeft - (ol.clientWidth - li.clientWidth) / 2, behavior: 'smooth' });
+  }, [e.vez]);
   const parar = () => faz({ tipo: 'parar' }, e.rodada ? `${j?.nome} guardou ${e.rodada}` : undefined);
   return (
     <>
@@ -156,23 +163,40 @@ function Jogo({ e, faz, pedeNovo, verFim }: { e: Estado; faz: (a: Acao, aviso?: 
           </motion.div>
         )}
       </AnimatePresence>
-      <section ref={cartao} className="porco-cartao porco-vez" aria-labelledby="vez">
-        <p className="porco-rotulo">{e.ativo ? 'Vez de' : 'Partida encerrada'}</p>
-        <h2 id="vez">{e.fim ? `${e.fim.vencedor} venceu` : j?.nome ?? '—'}</h2>
-        {e.fim && <button type="button" className="porco-btn porco-principal porco-largo" onClick={verFim}>Revanche ou novo jogo</button>}
-        <div className="porco-rodada" data-tour="vez" aria-live="polite" aria-atomic="true">
-          <AnimatePresence mode="popLayout" initial={false}>
-            <motion.b key={e.fim ? 'fim' : e.rodada} initial={{ scale: 1.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 26 }}>
-              {e.fim ? e.fim.pontos : e.rodada}
-            </motion.b>
-          </AnimatePresence>
-          <span>{e.fim ? 'pontos no total' : 'pontos nesta rodada'}</span>
+      {/* Tudo o que a mesa precisa numa tela só, sem rolar: placar resumido, de quem é a vez, a rodada e os botões de parar. */}
+      <section ref={cartao} className="porco-cartao porco-vez porco-vez-compacta" aria-labelledby="vez">
+        <ol ref={faixa} className="porco-resumo" aria-label="Placar resumido" data-tour="resumo">
+          {e.jogadores.map((p, i) => {
+            const agora = i === e.vez && e.ativo;
+            return (
+              <li key={`${i}-${p.nome}`} className={agora ? 'agora' : undefined} aria-current={agora ? 'true' : undefined}>
+                <a href="#placar" onClick={(ev) => { ev.preventDefault(); document.getElementById('placar')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} aria-label={`${p.nome}: ${p.total} pontos. Ver o placar completo`}>
+                  <span>{p.nome}</span><b>{p.total}</b>
+                </a>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="porco-vez-linha">
+          <div className="porco-quem">
+            <p className="porco-rotulo">{e.ativo ? 'Vez de' : 'Partida encerrada'}</p>
+            <h2 id="vez">{e.fim ? `${e.fim.vencedor} venceu` : j?.nome ?? '—'}</h2>
+            {!e.fim && <p className="porco-meta-curta">Tem {acumulado} · se parar, <b>{total}</b> de {META}</p>}
+          </div>
+          <div className="porco-rodada" data-tour="vez" aria-live="polite" aria-atomic="true">
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.b key={e.fim ? 'fim' : e.rodada} initial={{ scale: 1.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 26 }}>
+                {e.fim ? e.fim.pontos : e.rodada}
+              </motion.b>
+            </AnimatePresence>
+            <span>{e.fim ? 'no total' : 'na rodada'}</span>
+          </div>
         </div>
         <div className="porco-barra" role="meter" aria-valuemin={0} aria-valuemax={META} aria-valuenow={Math.min(total, META)} aria-label={`Total se parar agora: ${total} de ${META}`}>
           <i className="feito" style={{ width: `${Math.min(acumulado, META)}%` }} />
           <i className="rodada" style={{ width: `${Math.max(0, Math.min(total, META) - Math.min(acumulado, META))}%` }} />
         </div>
-        {!e.fim && <p className="porco-meta"><span>Tem {acumulado}</span><span>Se parar: <b>{total}</b> / {META}</span></p>}
+        {e.fim && <button type="button" className="porco-btn porco-principal porco-largo" onClick={verFim}>Revanche ou novo jogo</button>}
         {!e.fim && <div className="porco-acoes">
           <button type="button" data-tour="parar" className="porco-btn porco-principal" disabled={!e.ativo} onClick={parar}>
             <Hand size={20} aria-hidden />{e.rodada ? `Parar e guardar ${e.rodada}` : 'Passar a vez'}

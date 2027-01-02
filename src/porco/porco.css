@@ -260,3 +260,35 @@
 .porco-digitar .porco-btn { min-height: 52px; }
 .porco-dica { margin: 10px 0 0; font-size: .9rem; color: var(--tinta-2); }
 .porco-dica:empty { display: none; }
+
+/* Tela de jogo compacta: no celular comum, placar, vez, rodada e botões cabem sem rolar. */
+.porco-vez-compacta { text-align: left; gap: 10px; padding: 12px 14px 14px; }
+.porco-resumo { position: relative; display: flex; gap: 6px; margin: 0 -4px; padding: 0 4px 2px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.porco-resumo::-webkit-scrollbar { display: none; }
+.porco-resumo li { flex: 0 0 auto; scroll-snap-align: center; }
+.porco-resumo a { display: flex; align-items: baseline; gap: 6px; min-height: 36px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--linha); background: var(--painel); color: var(--tinta-2); text-decoration: none; font-size: .88rem; }
+.porco-resumo a span { max-width: 9ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.porco-resumo a b { font: 700 1rem var(--titulo); color: var(--tinta); font-variant-numeric: tabular-nums; }
+.porco-resumo .agora a { border-color: var(--luz-texto); background: var(--rosa-suave); color: var(--tinta); }
+.porco-resumo .agora a b { color: var(--luz-texto); }
+.porco-vez-linha { display: flex; align-items: center; gap: 12px; }
+.porco-quem { flex: 1; min-width: 0; }
+.porco-quem .porco-rotulo { margin-bottom: 4px; }
+.porco-vez-compacta h2 { font-size: clamp(1.5rem, 6.5vw, 2rem); line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.porco-meta-curta { margin-top: 4px; color: var(--tinta-2); font-size: .88rem; }
+.porco-meta-curta b { color: var(--tinta); }
+.porco-vez-compacta .porco-rodada { flex: 0 0 auto; justify-items: end; text-align: right; }
+.porco-vez-compacta .porco-rodada b { font-size: clamp(3rem, 15vw, 4.2rem); }
+.porco-vez-compacta .porco-rodada span { font-size: .8rem; margin-top: -2px; }
+.porco-vez-compacta .porco-barra { height: 10px; }
+.porco-vez-compacta .porco-acoes .porco-principal { min-height: 52px; font-size: 1.05rem; }
+.porco-vez-compacta .porco-acoes .porco-icone-btn { min-height: 52px; }
+@media (max-width: 979px) {
+  .porco-miolo:has(.porco-vez-compacta) { margin-top: 10px; gap: 10px; }
+  .porco-cartao:has(> .porco-pontos) { padding: 10px; }
+  .porco-pontos { gap: 6px; }
+  .porco-ponto { min-height: 0; padding: 6px 2px 7px; gap: 2px; }
+  .porco-ponto-fig { height: 30px; }
+  .porco-ponto b { font-size: 1.3rem; }
+  .porco-ponto span { font-size: .68rem; }
+}

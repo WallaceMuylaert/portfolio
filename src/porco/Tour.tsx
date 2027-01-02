@@ -20,6 +20,7 @@ export const PASSOS: Record<QualTour, Passo[]> = {
     { alvo: 'regras', titulo: 'Regras e ajuda', texto: 'A tabela de pontos fica aqui, e dá para rever este tour quando quiser.' },
   ],
   jogo: [
+    { alvo: 'resumo', titulo: 'Placar de todos', texto: 'Aqui em cima fica o total de cada um, com a vez marcada em rosa. Toque num nome para ver o placar completo, lá embaixo.' },
     { alvo: 'vez', titulo: 'De quem é a vez', texto: 'O número grande é o que a pessoa juntou nesta rodada. A barra mostra quanto ela fica se parar agora. Quem chega a 100 vence, mesmo no meio da rodada.' },
     { alvo: 'marcar', titulo: 'Marcar a jogada', texto: 'Toque no desenho de como os porquinhos caíram e os pontos entram na hora. Se pararem de um jeito que não está no manual, use Outra posição. As regras ficam no livro, lá em cima.' },
     { alvo: 'parar', titulo: 'Parar', texto: 'Guarda os pontos da rodada no total e passa a vez para o próximo.' },
