@@ -18,7 +18,7 @@ const CHAVE = 'porco:partida';
 const CHAVE_MODO = 'porco:modo';
 const CHAVE_SALA = 'porco:sala';
 
-interface Aviso { id: number; texto: string; desfaz?: boolean }
+interface Aviso { id: number; texto: string; desfaz?: boolean; ate?: number } // ate: o Desfazer do aviso só vale até a próxima jogada
 
 function Preparo({ e, faz }: { e: Estado; faz: (a: Acao) => void }) {
   const [nome, setNome] = useState('');
@@ -203,7 +203,7 @@ function Jogo({ e, faz, modo, setModo, pedeNovo, verFim }: { e: Estado; faz: (a:
           <div>
             <button type="button" className="porco-btn porco-fraco" disabled={!e.ativo} onClick={() => faz({ tipo: 'makinBacon' }, `${j?.nome} voltou a zero`)}><RotateCcw size={18} aria-hidden />Zerar {j?.nome}</button>
             <button type="button" className="porco-btn porco-fraco" disabled={!e.ativo} onClick={() => faz({ tipo: 'wo' }, `${j?.nome} saiu por WO`)}><UserMinus size={18} aria-hidden />Tirar {j?.nome} (WO)</button>
-            <button type="button" className="porco-btn porco-fraco" onClick={() => faz({ tipo: 'zerarTudo' }, 'Pontos de todos zerados')}><RotateCcw size={18} aria-hidden />Zerar os pontos de todos</button>
+            <button type="button" className="porco-btn porco-fraco" disabled={!podeIniciar(e)} onClick={() => faz({ tipo: 'zerarTudo' }, 'Pontos de todos zerados')}><RotateCcw size={18} aria-hidden />Zerar os pontos de todos</button>
             <button type="button" className="porco-btn porco-fraco porco-perigo-texto" onClick={pedeNovo}><Trash2 size={18} aria-hidden />Novo jogo, com outros jogadores</button>
           </div>
         </details>
@@ -289,8 +289,13 @@ function Marcador() {
   const [tour, setTour] = useState<QualTour | null>(null);
 
   useEffect(() => { gravar(CHAVE, salva(e)); }, [e]);
+  // Conta as mudanças do placar; o aviso com Desfazer só vale para a jogada que ele descreve.
+  const mudancas = useRef(0);
+  const ultimo = useRef(e);
+  if (ultimo.current !== e) { ultimo.current = e; mudancas.current += 1; }
   useEffect(() => { if (!aviso) return undefined; const t = setTimeout(() => setAviso(null), 3800); return () => clearTimeout(t); }, [aviso]);
-  useEffect(() => { if (e.fim) vibra([30, 60, 30, 60, 90]); else setFimVisto(false); }, [e.fim]);
+  // Cada fim novo abre a janela de vitória, mesmo que a anterior tenha sido fechada.
+  useEffect(() => { setFimVisto(false); if (e.fim) vibra([30, 60, 30, 60, 90]); }, [e.fim]);
   useTelaAcesa(e.tela === 'jogo' && e.ativo);
   // Primeira vez em cada tela: o tour abre sozinho, depois que a tela já se montou.
   useEffect(() => {
@@ -303,7 +308,7 @@ function Marcador() {
   const faz = (a: Acao, texto?: string) => {
     despacha(a);
     vibra(a.tipo === 'somar' ? 12 : 20);
-    if (texto) setAviso({ id: Date.now(), texto, desfaz: a.tipo !== 'desfazer' });
+    if (texto) setAviso({ id: Date.now(), texto, desfaz: a.tipo !== 'desfazer', ate: mudancas.current + 1 });
   };
   const fim = e.fim;
 
@@ -352,7 +357,7 @@ function Marcador() {
         {aviso && (
           <motion.div key={aviso.id} className="porco-aviso" role="status" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }}>
             <span>{aviso.texto}</span>
-            {aviso.desfaz && e.historico.length > 0 && <button type="button" onClick={() => faz({ tipo: 'desfazer' })}>Desfazer</button>}
+            {aviso.desfaz && e.historico.length > 0 && aviso.ate === mudancas.current && <button type="button" onClick={() => faz({ tipo: 'desfazer' })}>Desfazer</button>}
           </motion.div>
         )}
       </AnimatePresence>
@@ -360,7 +365,7 @@ function Marcador() {
       {tour && <Tour key={tour} qual={tour} aoFechar={() => setTour(null)} />}
 
       <Janela aberta={painel} aoFechar={() => setPainel(false)} titulo="Placar ao vivo">
-        <PainelSala codigo={sala} situacao={situacao} pessoas={pessoas} aoFechar={fechaSala} />
+        <PainelSala codigo={sala} situacao={situacao} pessoas={pessoas} aoFechar={fechaSala} aoTrocar={() => { const c = novoCodigo(); gravar(CHAVE_SALA, c); ids.current.clear(); setSala(c); }} />
         <button type="button" className="porco-btn porco-fraco porco-largo" onClick={() => setPainel(false)}>Voltar ao placar</button>
       </Janela>
 

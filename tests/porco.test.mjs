@@ -33,7 +33,7 @@ test('Pig Out perde a rodada e Makin Bacon zera o total', () => {
 test('chegar a 100 no meio da rodada já dá a vitória', () => {
   const e = seguidas(partida('Ana', 'Bia'), { tipo: 'somar', pontos: 60 }, { tipo: 'parar' }, { tipo: 'pigOut' }, { tipo: 'somar', pontos: 40 });
   assert.equal(e.ativo, false);
-  assert.deepEqual(e.fim, { vencedor: 'Ana', pontos: 100, acumulado: 60, rodada: 40, porWO: false });
+  assert.deepEqual(e.fim, { vencedor: 'Ana', pontos: 100, acumulado: 60, rodada: 40, porWO: false, indice: 0 });
   assert.deepEqual([e.rodada, possivel(e), e.jogadores[0].total], [0, 100, 100]);
   assert.equal(joga(e, { tipo: 'somar', pontos: 5 }), e, 'com o jogo encerrado, ponto não entra');
 });
@@ -127,4 +127,36 @@ test('cada passo do tour aponta para uma parte que existe na página', async () 
   const alvos = [...tourTs.matchAll(/alvo: '([\w-]+)'/g)].map((m) => m[1]);
   assert.ok(alvos.length >= 8);
   for (const a of alvos) assert.ok(fonte.includes(`data-tour="${a}"`), `falta data-tour="${a}" na página`);
+});
+
+test('com menos de dois jogadores, zerar tudo não reabre a partida e ninguém quebra o placar', () => {
+  let e = seguidas(partida('Ana', 'Bia'), { tipo: 'wo' });
+  assert.equal(e.fim?.vencedor, 'Bia');
+  assert.equal(joga(e, { tipo: 'zerarTudo' }), e);
+  e = { ...e, ativo: true };
+  e = joga(e, { tipo: 'wo' });
+  assert.deepEqual([e.jogadores.length, e.ativo], [0, false]);
+  for (const a of ['parar', 'pigOut', 'makinBacon']) assert.equal(joga(e, { tipo: a }), e);
+  assert.equal(joga(e, { tipo: 'somar', pontos: 5 }), e);
+});
+
+test('a lista aceita no máximo 12 jogadores', () => {
+  let e = inicial();
+  for (let i = 0; i < 20; i++) e = joga(e, { tipo: 'adicionar', nome: 'J' + i, id: 'aparelho-' + i });
+  assert.equal(e.jogadores.length, 12);
+});
+
+test('um histórico estragado é descartado inteiro, sem derrubar o jogo', () => {
+  const e = seguidas(partida('Ana', 'Bia'), { tipo: 'somar', pontos: 15 });
+  const d = JSON.parse(salva(e));
+  d.historico.push({});
+  const volta = carrega(JSON.stringify(d));
+  assert.deepEqual([volta.historico.length, volta.rodada, volta.jogadores.length], [0, 15, 2]);
+  assert.equal(joga(volta, { tipo: 'desfazer' }), volta);
+});
+
+test('o vencedor fica marcado pela posição, mesmo com nomes repetidos', () => {
+  const e = seguidas(partida('Ana', 'Ana'), { tipo: 'parar' }, { tipo: 'somar', pontos: 60 }, { tipo: 'somar', pontos: 60 });
+  assert.deepEqual([e.fim?.vencedor, e.fim?.indice], ['Ana', 1]);
+  assert.equal(carrega(salva(e)).fim?.indice, 1);
 });

@@ -131,6 +131,10 @@ export function abreSala(codigo: string, aoReceber: (m: Mensagem, de: string) =>
       c.on('data', (d) => {
         const m = leMensagem(d);
         if (!m || m.t === 'placar') return;
+        // Cada conexão fica presa ao primeiro id que mandou: ninguém se passa por outro aparelho
+        // nem cria vários jogadores pela mesma conexão.
+        const dono = conexoes.get(c);
+        if (dono && dono !== m.id) return;
         conexoes.set(c, m.id);
         avisa('ok');
         aoReceber(m, m.id);
@@ -146,9 +150,12 @@ export function abreSala(codigo: string, aoReceber: (m: Mensagem, de: string) =>
       if (t === 'peer-unavailable') return;
       if (t === 'unavailable-id') {
         // o código ficou preso (página recarregada) ou está aberto noutra aba
+        // O servidor do PeerJS leva um tempo para soltar o código de uma página que fechou de repente.
+        // Tenta por cerca de um minuto e meio; se continuar preso, quem marca pode trocar o código.
         p.destroy();
-        if (++tentativas >= 4) { avisa('ocupada'); return; }
-        setTimeout(abre, 2500);
+        if (++tentativas >= 14) { avisa('ocupada'); return; }
+        avisa('conectando');
+        setTimeout(abre, Math.min(8000, 2500 + tentativas * 1000));
         return;
       }
       if (t === 'browser-incompatible') { avisa('sem-suporte'); return; }
@@ -177,10 +184,14 @@ export function entraNaSala(codigo: string, id: string, aoReceber: (m: Mensagem)
 
   const liga = () => {
     if (fechada || !peer || peer.destroyed) return;
-    try { conexao?.close(); } catch { /* ok */ }
+    clearTimeout(relogio);
+    // Solta a conexão antiga antes de fechar: o "close" dela não pode agendar outra tentativa.
+    const velha = conexao;
+    conexao = null;
+    try { velha?.close(); } catch { /* ok */ }
     const c = peer.connect(PREFIXO + codigo, { serialization: 'json', reliable: true });
     conexao = c;
-    c.on('open', () => { espera = 1500; aoMudar('ok'); c.send({ t: 'ola', id } satisfies Mensagem); });
+    c.on('open', () => { clearTimeout(relogio); espera = 1500; aoMudar('ok'); c.send({ t: 'ola', id } satisfies Mensagem); });
     c.on('data', (d) => { const m = leMensagem(d); if (m) aoReceber(m); });
     c.on('close', () => { if (!fechada && conexao === c) { aoMudar('caiu'); depois(liga); } });
   };

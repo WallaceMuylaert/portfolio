@@ -3,6 +3,7 @@
 // e permite testar tudo com node --test (tests/porco.test.mjs).
 
 export const META = 100;
+export const MAX_JOGADORES = 12; // também barra quem tentar encher a sala ao vivo de nomes
 const LIMITE_HISTORICO = 60; // jogadas que dá para desfazer; o resto sai do começo da pilha
 
 // id: o aparelho de quem entrou pela sala ao vivo, para o celular dele saber qual jogador é.
@@ -14,6 +15,7 @@ export interface Fim {
   acumulado: number; // o que ele tinha antes da rodada da vitória
   rodada: number;
   porWO: boolean;
+  indice: number; // posição do vencedor na lista: quem compara é o índice, porque dois podem ter o mesmo nome
 }
 
 // O que dá para desfazer: tudo, menos o próprio histórico.
@@ -61,7 +63,7 @@ const zerados = (e: Estado) => e.jogadores.map((j) => ({ ...j, total: 0 }));
 function vitoria(e: Estado, acumulado: number): Estado {
   const j = daVez(e)!;
   // A rodada já entrou no total: ela fica registrada no fim, e o placar volta a mostrar 0 na rodada.
-  return { ...e, rodada: 0, ativo: false, fim: { vencedor: j.nome, pontos: j.total, acumulado, rodada: e.rodada, porWO: false } };
+  return { ...e, rodada: 0, ativo: false, fim: { vencedor: j.nome, pontos: j.total, acumulado, rodada: e.rodada, porWO: false, indice: e.vez } };
 }
 
 export function joga(e: Estado, a: Acao): Estado {
@@ -71,7 +73,7 @@ export function joga(e: Estado, a: Acao): Estado {
       if (!nome) return e;
       const ja = a.id ? e.jogadores.findIndex((j) => j.id === a.id) : -1;
       if (ja >= 0) return joga(e, { tipo: 'renomear', indice: ja, nome });
-      if (e.tela !== 'preparo') return e; // no meio da partida, quem chega só assiste
+      if (e.tela !== 'preparo' || e.jogadores.length >= MAX_JOGADORES) return e; // no meio da partida, quem chega só assiste
       return { ...e, jogadores: [...e.jogadores, a.id ? { nome, total: 0, id: a.id } : { nome, total: 0 }] };
     }
     case 'renomear': {
@@ -86,7 +88,7 @@ export function joga(e: Estado, a: Acao): Estado {
       return { ...e, tela: 'jogo', ativo: true, fim: null, vez: Math.min(e.vez, e.jogadores.length - 1) };
 
     case 'somar': {
-      if (!e.ativo || !(a.pontos > 0)) return e;
+      if (!e.ativo || !daVez(e) || !(a.pontos > 0)) return e;
       const s = guarda(e);
       const rodada = s.rodada + a.pontos;
       const acumulado = daVez(s)!.total;
@@ -95,16 +97,16 @@ export function joga(e: Estado, a: Acao): Estado {
       return { ...s, rodada };
     }
     case 'parar': {
-      if (!e.ativo) return e;
+      if (!e.ativo || !daVez(e)) return e;
       const s = guarda(e);
       const acumulado = daVez(s)!.total;
       const com = { ...s, jogadores: comTotal(s, s.vez, acumulado + s.rodada) };
       return acumulado + s.rodada >= META ? vitoria(com, acumulado) : proximo(com);
     }
     case 'pigOut':
-      return e.ativo ? proximo(guarda(e)) : e;
+      return e.ativo && daVez(e) ? proximo(guarda(e)) : e;
     case 'makinBacon': {
-      if (!e.ativo) return e;
+      if (!e.ativo || !daVez(e)) return e;
       const s = guarda(e);
       return proximo({ ...s, jogadores: comTotal(s, s.vez, 0) });
     }
@@ -112,14 +114,15 @@ export function joga(e: Estado, a: Acao): Estado {
       if (!e.ativo || e.jogadores.length === 0) return e;
       const s = guarda(e);
       const jogadores = s.jogadores.filter((_, i) => i !== s.vez);
+      if (jogadores.length === 0) return { ...s, jogadores, vez: 0, rodada: 0, ativo: false };
       if (jogadores.length === 1) {
         const [v] = jogadores;
-        return { ...s, jogadores, vez: 0, rodada: 0, ativo: false, fim: { vencedor: v.nome, pontos: v.total, acumulado: v.total, rodada: 0, porWO: true } };
+        return { ...s, jogadores, vez: 0, rodada: 0, ativo: false, fim: { vencedor: v.nome, pontos: v.total, acumulado: v.total, rodada: 0, porWO: true, indice: 0 } };
       }
       return { ...s, jogadores, vez: s.vez >= jogadores.length ? 0 : s.vez, rodada: 0 };
     }
     case 'zerarTudo':
-      if (e.tela !== 'jogo') return e;
+      if (e.tela !== 'jogo' || !podeIniciar(e)) return e;
       return { ...guarda(e), jogadores: zerados(e), vez: 0, rodada: 0, ativo: true, fim: null };
     case 'novaRodada':
       return { ...e, jogadores: zerados(e), vez: 0, rodada: 0, ativo: e.jogadores.length >= 2, fim: null, historico: [] };
@@ -141,24 +144,34 @@ export function salva(e: Estado): string {
   return JSON.stringify({ v: VERSAO, ...foto(e), historico: e.historico.slice(-20) });
 }
 
+// Confere uma foto do estado vinda do aparelho: qualquer coisa fora do formato é descartada.
+function fotoValida(d: unknown): Foto | null {
+  if (!d || typeof d !== 'object') return null;
+  const x = d as Record<string, unknown>;
+  const ok = (j: unknown): j is Jogador => !!j && typeof (j as Jogador).nome === 'string' && Number.isFinite((j as Jogador).total) && ['string', 'undefined'].includes(typeof (j as Jogador).id);
+  if (!Array.isArray(x.jogadores) || !x.jogadores.every(ok)) return null;
+  const jogadores = x.jogadores.map((j: Jogador) => (j.id ? { nome: j.nome, total: j.total, id: j.id } : { nome: j.nome, total: j.total }));
+  const f = x.fim as Fim | null;
+  return {
+    tela: x.tela === 'jogo' && jogadores.length > 0 ? 'jogo' : 'preparo',
+    jogadores,
+    vez: Number.isInteger(x.vez) && (x.vez as number) >= 0 && (x.vez as number) < jogadores.length ? (x.vez as number) : 0,
+    rodada: Number.isFinite(x.rodada) && (x.rodada as number) >= 0 ? (x.rodada as number) : 0,
+    ativo: x.ativo === true && jogadores.length > 0,
+    fim: f && typeof f.vencedor === 'string' && Number.isFinite(f.pontos) ? { ...f, indice: Number.isInteger(f.indice) ? f.indice : jogadores.findIndex((j) => j.nome === f.vencedor) } : null,
+  };
+}
+
 export function carrega(texto: string | null): Estado {
   if (!texto) return inicial();
   try {
     const d = JSON.parse(texto);
-    const ok = (x: unknown): x is Jogador => !!x && typeof (x as Jogador).nome === 'string' && Number.isFinite((x as Jogador).total) && ['string', 'undefined'].includes(typeof (x as Jogador).id);
-    if (d?.v !== VERSAO || !Array.isArray(d.jogadores) || !d.jogadores.every(ok)) return inicial();
-    const base = inicial();
-    const e: Estado = {
-      ...base,
-      tela: d.tela === 'jogo' && d.jogadores.length > 0 ? 'jogo' : 'preparo',
-      jogadores: d.jogadores.map((j: Jogador) => (j.id ? { nome: j.nome, total: j.total, id: j.id } : { nome: j.nome, total: j.total })),
-      vez: Number.isInteger(d.vez) && d.vez >= 0 && d.vez < d.jogadores.length ? d.vez : 0,
-      rodada: Number.isFinite(d.rodada) && d.rodada >= 0 ? d.rodada : 0,
-      ativo: d.ativo === true,
-      fim: d.fim && typeof d.fim.vencedor === 'string' ? d.fim : null,
-      historico: Array.isArray(d.historico) ? d.historico : [],
-    };
-    return e;
+    if (d?.v !== VERSAO) return inicial();
+    const atual = fotoValida(d);
+    if (!atual) return inicial();
+    // O histórico só vale inteiro: uma foto estragada derrubaria o jogo no próximo Desfazer.
+    const fotos = Array.isArray(d.historico) ? d.historico.map(fotoValida) : [];
+    return { ...atual, historico: fotos.every(Boolean) ? (fotos as Foto[]) : [] };
   } catch {
     return inicial();
   }

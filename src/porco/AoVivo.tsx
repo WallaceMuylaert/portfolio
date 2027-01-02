@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Copy, Share2, Wifi, WifiOff } from 'lucide-react';
 import { META } from './motor';
 import { entraNaSala, linkDaSala, meuId, qrSvg, type Canal, type Placar, type Situacao } from './sala';
-import { destravaSom, gravar, ler, tocaAviso, useTelaAcesa, vibra } from './comum';
+import { destravaSom, gravar, ler, somLigado, tocaAviso, useTelaAcesa, vibra } from './comum';
 
 const TEXTO_SITUACAO: Record<Situacao, string> = {
   conectando: 'Conectando…',
@@ -25,7 +25,7 @@ export function Selo({ s }: { s: Situacao }) {
 }
 
 // Janela de quem marca: código grande, QR e link para os outros entrarem.
-export function PainelSala({ codigo, situacao, pessoas, aoFechar }: { codigo: string | null; situacao: Situacao; pessoas: number; aoFechar: () => void }) {
+export function PainelSala({ codigo, situacao, pessoas, aoFechar, aoTrocar }: { codigo: string | null; situacao: Situacao; pessoas: number; aoFechar: () => void; aoTrocar: () => void }) {
   const [svg, setSvg] = useState('');
   const [copiado, setCopiado] = useState(false);
   const link = codigo ? linkDaSala(codigo) : '';
@@ -55,6 +55,7 @@ export function PainelSala({ codigo, situacao, pessoas, aoFechar }: { codigo: st
         {podeMandar ? <Share2 size={20} aria-hidden /> : copiado ? <Check size={20} aria-hidden /> : <Copy size={20} aria-hidden />}
         {podeMandar ? 'Mandar o link' : copiado ? 'Link copiado' : 'Copiar o link'}
       </button>
+      {situacao === 'ocupada' && <button type="button" className="porco-btn porco-fraco porco-largo" onClick={aoTrocar}>Usar outro código</button>}
       <button type="button" className="porco-btn porco-fraco porco-largo" onClick={aoFechar}>Fechar a sala</button>
     </>
   );
@@ -87,15 +88,33 @@ export function Espectador({ codigo }: { codigo: string }) {
     const minha = placar.ativo && placar.vez === placar.voce;
     const eraMinha = !!antes && antes.ativo && antes.vez === antes.voce;
     if (minha && !eraMinha) { vibra([220, 90, 220]); tocaAviso(); setAlerta((n) => n + 1); }
-    if (placar.fim && !antes?.fim && placar.jogadores[placar.voce]?.nome === placar.fim.vencedor) vibra([60, 60, 60, 60, 300]);
+    if (placar.fim && !antes?.fim && placar.fim.indice === placar.voce) vibra([60, 60, 60, 60, 300]);
   }, [placar]);
 
   useTelaAcesa(situacao === 'ok' && !!placar);
+
+  // O pedido para entrar volta a valer quando a pessoa já entrou, quando a partida muda de tela
+  // ou quando ninguém respondeu em alguns segundos (a mensagem pode ter se perdido na conexão).
+  const voce = placar?.voce ?? -1;
+  const tela = placar?.tela;
+  useEffect(() => { setPediu(false); }, [voce, tela]);
+  useEffect(() => { if (!pediu) return undefined; const t = setTimeout(() => setPediu(false), 6000); return () => clearTimeout(t); }, [pediu]);
+
+  // O navegador só libera som depois de um toque. Quem volta para a página já como jogador
+  // não passa pelo botão Entrar, então o primeiro toque em qualquer lugar liga o som do aviso.
+  const [som, setSom] = useState(somLigado);
+  useEffect(() => {
+    const liga = () => { destravaSom(); setTimeout(() => setSom(somLigado()), 100); };
+    document.addEventListener('pointerdown', liga, { once: true });
+    return () => document.removeEventListener('pointerdown', liga);
+  }, []);
+  const semVibrar = !('vibrate' in navigator);
 
   const entrar = () => {
     const n = nome.trim();
     if (!n) return;
     destravaSom();
+    setTimeout(() => setSom(somLigado()), 100);
     gravar('porco:nome', n);
     canal.current?.enviar({ t: 'entrar', id, nome: n });
     setPediu(true);
@@ -132,6 +151,9 @@ export function Espectador({ codigo }: { codigo: string }) {
               </motion.div>
             )}
           </AnimatePresence>
+          {souJogador && semVibrar && !som && (
+            <button type="button" className="porco-btn porco-fraco porco-largo" onClick={() => { destravaSom(); setTimeout(() => setSom(somLigado()), 100); }}>Ligar o som do aviso de vez</button>
+          )}
           <section className="porco-cartao porco-vez" aria-labelledby="vez-ao-vivo">
             <p className="porco-rotulo">{placar.fim ? 'Fim de jogo' : placar.tela === 'preparo' ? 'Esperando começar' : placar.ativo ? 'Vez de' : 'Partida parada'}</p>
             <h2 id="vez-ao-vivo">{placar.fim ? `${placar.fim.vencedor} venceu!` : placar.tela === 'preparo' ? `${placar.jogadores.length} na sala` : minhaVez ? 'Você' : j?.nome ?? '—'}</h2>
