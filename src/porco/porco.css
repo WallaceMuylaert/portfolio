@@ -94,34 +94,6 @@
 .porco-acoes { display: flex; gap: 8px; }
 .porco-acoes .porco-principal { flex: 1; min-height: 60px; font-size: 1.1rem; }
 
-/* Abas */
-.porco-abas-titulo { margin: 0 0 8px; font-size: .9rem; font-weight: 600; color: var(--tinta-2); }
-.porco-abas { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 18px; background: var(--painel); border: 1px solid var(--linha); border-radius: 14px; }
-.porco-abas button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 0; border-radius: 10px; background: none; color: var(--tinta-2); font-weight: 700; font-size: 1rem; cursor: pointer; transition: background-color .2s, color .2s; }
-.porco-abas button:hover:not([aria-checked=true]) { color: var(--tinta); background: color-mix(in srgb, var(--luz) 8%, transparent); }
-/* A escolhida fica em rosa cheio, para ninguém ficar em dúvida de qual está ligada. */
-.porco-abas [aria-checked=true] { background: var(--luz); color: #1d0912; box-shadow: 0 4px 18px -8px var(--luz); }
-
-/* Como caíram */
-.porco-quedas { display: grid; gap: 16px; }
-.porco-poses { border: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.porco-poses legend { font-weight: 600; margin-bottom: 8px; color: var(--tinta-2); font-size: .95rem; }
-.porco-poses label {
-  position: relative; display: grid; justify-items: center; gap: 2px; padding: 8px 4px 10px; min-height: 96px;
-  border: 1px solid var(--linha); border-radius: 14px; background: var(--painel); cursor: pointer; text-align: center;
-  transition: border-color .2s, background-color .2s, transform .12s; -webkit-tap-highlight-color: transparent;
-}
-.porco-poses label:active { transform: scale(.96); }
-.porco-poses label:hover { border-color: var(--borda); }
-.porco-poses label.marcada { border-color: var(--luz-texto); background: var(--rosa-suave); box-shadow: 0 0 0 1px var(--luz-texto) inset; }
-.porco-poses label:has(input:focus-visible) { outline: 3px solid var(--luz-texto); outline-offset: 2px; }
-.porco-poses input { position: absolute; opacity: 0; pointer-events: none; }
-.porco-poses svg { width: 64px; height: 52px; }
-.porco-poses span { font-size: .8rem; line-height: 1.2; font-weight: 600; }
-.porco-poses:disabled label { opacity: .45; cursor: not-allowed; }
-.porco-lance { display: grid; gap: 8px; }
-.porco-lance .porco-principal, .porco-lance .porco-perigo { min-height: 58px; font-size: 1.05rem; }
-
 /* Porquinho desenhado */
 .porco svg .pele { fill: #ffb3cf; stroke: #c9577f; stroke-width: 1.4; stroke-linejoin: round; }
 .porco svg .pele .rabo { fill: none; stroke-width: 2; stroke-linecap: round; }
