@@ -26,8 +26,16 @@ test('aceita os domínios do Stripe e o próprio em wbarbosa.dev.br', () => {
   assert.equal(linkDeApoio('https://pagar.wbarbosa.dev.br/b/abc', 'porco'), 'https://pagar.wbarbosa.dev.br/b/abc?client_reference_id=porco');
 });
 
+const le = async (arquivo) => (await import('node:fs')).readFileSync(new URL(arquivo, import.meta.url), 'utf8');
+
 test('o link padrão do site é aceito', async () => {
-  const src = (await import('node:fs')).readFileSync(new URL('../src/dados.ts', import.meta.url), 'utf8');
-  const [, padrao] = src.match(/export const APOIO = '([^']+)'/);
+  const [, padrao] = (await le('../src/dados.ts')).match(/export const APOIO = '([^']+)'/);
   assert.ok(linkDeApoio(padrao, 'portfolio-pt'));
+});
+
+// O Tributo é HTML puro, fora do React: o link fica escrito lá e precisa ser o mesmo do site.
+test('o Apoiar do Tributo usa o mesmo link do site, marcado como tributo', async () => {
+  const [, padrao] = (await le('../src/dados.ts')).match(/export const APOIO = '([^']+)'/);
+  const [, href] = (await le('../tributo/public/index.html')).match(/id="w-apoiar"[^>]*href="([^"]+)"/);
+  assert.equal(href, linkDeApoio(padrao, 'tributo'));
 });
