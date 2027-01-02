@@ -9,12 +9,13 @@
 
 export type TipoInfracao = 'roubo_veiculo' | 'furto_veiculo' | 'lesao_transito' | 'fuga_local' | 'vias_de_fato';
 
-export const INFRACOES: Record<TipoInfracao, { nome: string; lei: string; gravidade: number; violencia: boolean }> = {
+export const INFRACOES: Record<TipoInfracao, { nome: string; lei: string; gravidade: number; violencia: boolean; contravencao?: boolean }> = {
   roubo_veiculo: { nome: 'roubo de veículo', lei: 'art. 157 do Código Penal', gravidade: 3, violencia: true },
   furto_veiculo: { nome: 'furto de veículo', lei: 'art. 155 do Código Penal', gravidade: 2, violencia: false },
   lesao_transito: { nome: 'lesão corporal no trânsito', lei: 'art. 303 do Código de Trânsito', gravidade: 2, violencia: false },
   fuga_local: { nome: 'fugir do local do acidente', lei: 'art. 305 do Código de Trânsito', gravidade: 1, violencia: false },
-  vias_de_fato: { nome: 'vias de fato (empurrar e derrubar alguém)', lei: 'art. 21 da Lei das Contravenções Penais', gravidade: 1, violencia: true },
+  // contravenção, não crime: não cabe prisão preventiva (CPP, art. 313)
+  vias_de_fato: { nome: 'vias de fato (empurrar e derrubar alguém)', lei: 'art. 21 da Lei das Contravenções Penais', gravidade: 1, violencia: false, contravencao: true },
 };
 
 export interface Infracao { tipo: TipoInfracao; quando: number; x: number; z: number; testemunhas: number }

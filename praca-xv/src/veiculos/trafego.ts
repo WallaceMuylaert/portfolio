@@ -40,6 +40,8 @@ export interface Carro {
   freando: boolean;
   /** alguém está tirando o motorista à força: o carro fica parado, freado */
   roubando?: boolean;
+  /** segundos em que alguém empurra o carro com as mãos: solta o freio e não o prende no lugar */
+  empurrado?: number;
   /** foto do carro no começo do passo do trânsito (cada motorista olha os outros por ela) */
   agora?: Instante;
 }
@@ -438,7 +440,11 @@ export class Trafego {
     for (const c of this.carros.slice()) {
       if (!c.ia) {
         // carro sem motorista: freio puxado (a não ser o do jogador, que é controlado fora)
-        if (c !== carroDoJogador) {
+        if (c !== carroDoJogador && (c.empurrado ?? 0) > 0) {
+          // alguém empurrando: ponto morto, sem freio, rola devagar
+          c.empurrado! -= dt;
+          c.fisica.controlar(0, 0, 0, false, dt); c.freando = false;
+        } else if (c !== carroDoJogador) {
           c.fisica.controlar(0, 0, 1, true, dt); c.freando = false;
           // estacionado e quase parado: segura no lugar (o carro de rodas por raio "escorregava"
           // devagar com o freio puxado, e o ônibus andava sozinho metros); uma batida forte ainda

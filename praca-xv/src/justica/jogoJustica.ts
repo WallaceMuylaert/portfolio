@@ -62,7 +62,7 @@ export class JogoJustica {
     const testemunhas = this.porta.populacao.testemunhas(x, z, 25, vitima);
     const nivel = this.ficha.registrar({ tipo, quando: Date.now(), x, z, testemunhas });
     const i = INFRACOES[tipo];
-    this.porta.aviso(`Isso é crime: ${i.nome} (${i.lei})${testemunhas ? `. ${testemunhas} pessoa${testemunhas > 1 ? 's' : ''} viu` : ''}`, 4);
+    this.porta.aviso(`${i.contravencao ? 'Isso é contravenção penal' : 'Isso é crime'}: ${i.nome} (${i.lei})${testemunhas ? `. ${testemunhas} pessoa${testemunhas > 1 ? 's' : ''} viu` : ''}`, 4);
     const base = this.porta.baseDaPolicia();
     this.policia.comecar(nivel >= 3 ? 3 : nivel >= 2 ? 2 : 1, base.x, base.z);
     this.salvar();

@@ -138,7 +138,7 @@ export class FisicaCarro {
     const limite = Math.abs(v) < d.velMax;
     const forca = acelerador * this.modelo.forcaMotor * d.forca * engasgo(this.dano, this.relogio) * (limite || Math.sign(acelerador) !== Math.sign(v) ? 1 : 0);
     // acima do que o motor machucado aguenta, ele segura o carro (freio-motor), até na descida
-    const excesso = Math.abs(v) > d.velMax * 1.05 + 0.5 ? 6 : 0;
+    const excesso = this.dano <= 0.95 && Math.abs(v) > d.velMax * 1.05 + 0.5 ? 6 : 0; // motor morto só rola
     const n = this.nRodas, fr = this.frente, [aF, aT] = this.modelo.aderencia;
     // freio proporcional ao peso (o ônibus precisa de muito mais que a bicicleta)
     const escalaFreio = this.modelo.massa / 1300;

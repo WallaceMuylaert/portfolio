@@ -126,3 +126,9 @@ test('dívida: paga com a carteira, e parcela sem dinheiro atrasa e cresce', asy
   assert.equal(f.pagar(10_000), Math.round(antes * 1.02));
   assert.equal(f.total(), 0);
 });
+
+test('vias de fato é contravenção: sem violência que leve à preventiva', async () => {
+  const { INFRACOES } = await import('../src/justica/justica.ts');
+  assert.equal(INFRACOES.vias_de_fato.contravencao, true);
+  assert.equal(INFRACOES.vias_de_fato.violencia, false);
+});

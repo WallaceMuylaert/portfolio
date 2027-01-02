@@ -472,8 +472,8 @@ async function iniciar() {
   // ---------- interface ----------
   const toque = entrada.toque;
   $('lista-ajuda').innerHTML = toque
-    ? '<li>Arraste do lado esquerdo para andar: de leve anda, até o fim corre</li><li>Arraste do lado direito para olhar</li><li><b>Correr</b> dispara, <b>Pular</b> pula, <b>✋ Empurrar</b> empurra quem ou o que está na frente</li><li>Perto de um carro parado aparece <b>Entrar</b></li><li>No carro: o joystick acelera, freia e vira; <b>Freio</b> puxa o freio de mão</li><li>Chegue perto dos lugares históricos para completar o caderno</li><li>Tomar o carro de alguém, atropelar e fugir são crimes: a polícia vem e o caso vai até o juiz</li>'
-    : '<li><kbd>W A S D</kbd> ou setas: andar</li><li>Mouse: olhar (clique na tela para travar o cursor)</li><li><kbd>Shift</kbd> correr, <kbd>Espaço</kbd> pular, <kbd>Q</kbd> empurrar</li><li><kbd>E</kbd> perto de um carro parado: entrar e sair</li><li>No carro: <kbd>W S</kbd> acelera e freia, <kbd>A D</kbd> vira, <kbd>Espaço</kbd> freio de mão, <kbd>H</kbd> buzina, <kbd>R</kbd> desvira</li><li>Chegue perto dos lugares históricos para completar o caderno</li><li>Tomar o carro de alguém, atropelar e fugir são crimes: a polícia vem e o caso vai até o juiz</li>';
+    ? '<li>Arraste do lado esquerdo para andar: de leve anda, até o fim corre</li><li>Arraste do lado direito para olhar</li><li><b>Correr</b> dispara, <b>Pular</b> pula, <b>✋ Empurrar</b> empurra quem ou o que está na frente</li><li>Perto de um carro parado aparece <b>Entrar</b></li><li>No carro: o joystick acelera, freia e vira; <b>Freio</b> puxa o freio de mão</li><li>Perto de um lugar histórico, toque em <b>Ler a placa</b> para completar o caderno</li><li>Tomar o carro de alguém, atropelar e fugir são crimes: a polícia vem e o caso vai até o juiz</li>'
+    : '<li><kbd>W A S D</kbd> ou setas: andar</li><li>Mouse: olhar (clique na tela para travar o cursor)</li><li><kbd>Shift</kbd> correr, <kbd>Espaço</kbd> pular, <kbd>Q</kbd> empurrar</li><li><kbd>E</kbd> perto de um carro parado: entrar e sair</li><li>No carro: <kbd>W S</kbd> acelera e freia, <kbd>A D</kbd> vira, <kbd>Espaço</kbd> freio de mão, <kbd>H</kbd> buzina, <kbd>R</kbd> desvira</li><li>Perto de um lugar histórico, aperte <kbd>E</kbd> para ler a placa e completar o caderno</li><li>Tomar o carro de alguém, atropelar e fugir são crimes: a polícia vem e o caso vai até o juiz</li>';
   const mostrarAjuda = (v: boolean) => ($('ajuda').style.display = v ? 'grid' : 'none');
   $('jogar').onclick = () => { audio.iniciar(); mostrarAjuda(false); };
   $('b-ajuda').onclick = () => mostrarAjuda(true);
@@ -685,6 +685,7 @@ async function iniciar() {
       vizinhosTmp.length = 0;
       populacao.hash.vizinhos(p.x, p.z, mz + 1.2, (eid) => vizinhosTmp.push(eid));
       for (const eid of vizinhosTmp) {
+        if (populacao.caido(eid)) continue; // quem já está no chão não é atropelado de novo a cada passo
         const rx = Posicao.x[eid] - p.x, rz = Posicao.z[eid] - p.z;
         const frente = rx * fx + rz * fz, lado = rx * fz - rz * fx;
         if (Math.abs(frente) < mz + 0.35 && Math.abs(lado) < mx + 0.3) {
@@ -731,10 +732,10 @@ async function iniciar() {
   };
   const gesto = new Gesto();
   let avisouViasDeFato = false;
-  let alvoGesto: Alvo | null = null;
+  let alvoGesto: Alvo | null = null, carroGesto: Carro | null = null, dirGestoX = 0, dirGestoZ = 1, apertouEmpurrar = false;
   const candidatosEmpurrao = (): Alvo[] => {
     const cand: Alvo[] = [];
-    populacao.hash.vizinhos(jogador.x, jogador.z, 2.2, (eid) => cand.push({ tipo: 'pessoa', id: eid, x: Posicao.x[eid], z: Posicao.z[eid] }));
+    populacao.hash.vizinhos(jogador.x, jogador.z, 2.2, (eid) => { if (!populacao.caido(eid)) cand.push({ tipo: 'pessoa', id: eid, x: Posicao.x[eid], z: Posicao.z[eid] }); });
     trafego.carros.forEach((c, i) => {
       if (c === jogador.carro) return;
       const d = distanciaAoVeiculo(c);
@@ -749,16 +750,19 @@ async function iniciar() {
   const comecarEmpurrao = () => {
     if (!gesto.pedir()) return;
     alvoGesto = alvoDoEmpurrao(jogador.x, jogador.z, jogador.rumo, candidatosEmpurrao());
+    carroGesto = alvoGesto?.tipo === 'veiculo' ? trafego.carros[alvoGesto.id] ?? null : null;
     if (alvoGesto) jogador.rumo = Math.atan2(alvoGesto.x - jogador.x, alvoGesto.z - jogador.z);
+    // a direção do empurrão fica presa no começo do gesto (andar no meio não desvia)
+    dirGestoX = Math.sin(jogador.rumo); dirGestoZ = Math.cos(jogador.rumo);
   };
   const empurrarAgora = () => {
-    const a = alvoGesto;
-    alvoGesto = null;
+    const a = alvoGesto, c = carroGesto;
+    alvoGesto = null; carroGesto = null;
     if (!a) return;
-    const fx = Math.sin(jogador.rumo), fz = Math.cos(jogador.rumo);
+    const fx = dirGestoX, fz = dirGestoZ;
     if (a.tipo === 'veiculo') {
-      const c = trafego.carros[a.id];
-      if (!c || distanciaAoVeiculo(c) > 1.4 || Math.abs(c.fisica.velocidade()) > 3) return;
+      if (!c || !trafego.carros.includes(c) || distanciaAoVeiculo(c) > 1.4 || Math.abs(c.fisica.velocidade()) > 3) return;
+      c.empurrado = 0.6;
       audio.batida(0.05);
       const dv = deltaVNoVeiculo(a.massa ?? 1000), m = c.fisica.corpo.mass();
       c.fisica.corpo.applyImpulse({ x: fx * dv * m, y: 0, z: fz * dv * m }, true);
@@ -767,9 +771,10 @@ async function iniciar() {
     }
     if (Math.hypot(Posicao.x[a.id] - jogador.x, Posicao.z[a.id] - jogador.z) > 2.3) return;
     audio.batida(0.05);
+    if (populacao.caido(a.id)) return;
     const vel = forcaNaPessoa(jogador.velocidadeAPe);
-    const derruba = vel >= TROMBADA.derruba;
     populacao.trombar(a.id, fx, fz, vel);
+    const derruba = vel >= TROMBADA.derruba && populacao.caido(a.id); // só conta se caiu mesmo
     if (!derruba) populacao.falar(a.id, ['Ei, sem empurrar!', 'Qual é, cara?', 'Calma aí!'][Math.floor(Math.random() * 3)]);
     eventos.emitir('esbarrao', Posicao.x[a.id], Posicao.z[a.id], derruba ? 0.6 : 0.3, derruba ? 16 : 8, a.id);
     // derrubar alguém de propósito é contravenção; só empurrar, o jogo ensina uma vez
@@ -791,6 +796,7 @@ async function iniciar() {
     }
     empurrandoCarro = !!melhor;
     if (!melhor) return;
+    melhor.empurrado = 0.3; // solta o freio enquanto as mãos estão nele
     const v = melhor.fisica.corpo.linvel(), vAoLongo = v.x * fx + v.z * fz;
     const f = forcaEmpurrando(vAoLongo) * dt;
     melhor.fisica.corpo.applyImpulse({ x: fx * f, y: 0, z: fz * f }, true);
@@ -821,6 +827,8 @@ async function iniciar() {
     if (relogioFps > 0.5) { fps = Math.round(quadros / relogioFps); quadros = 0; relogioFps = 0; }
 
     const e = entrada.ler();
+
+    if (e.empurrar) apertouEmpurrar = true; // o toque não se perde em quadro sem passo de física
     const t0 = performance.now();
     // ações de um toque
     let sairDaInteracao = false;
@@ -911,7 +919,8 @@ async function iniciar() {
         jogador.andar(PASSO, e, camera.frente());
         // empurrar com as mãos: um toque dá um empurrão (vira para quem está perto); segurando
         // encostado num carro, empurra devagar. A animação de empurrar toca nos dois casos.
-        if (e.empurrar && jogador.caido <= 0) comecarEmpurrao();
+        if (apertouEmpurrar && jogador.caido <= 0) comecarEmpurrao();
+        apertouEmpurrar = false;
         gesto.passo(PASSO);
         if (gesto.contato(PASSO)) empurrarAgora();
         if (e.segurandoEmpurrar && jogador.caido <= 0 && !gesto.ativo) empurrarSegurando(PASSO); else empurrandoCarro = false;
@@ -1126,7 +1135,7 @@ async function iniciar() {
     interagivelPerto = !jogador.carro && !jogador.interacao && !pertoDeCarro && !ambulantePerto ? interacoes.perto(jogador.x, jogador.z) : null;
     if (ambulantePerto) novoAviso = toque ? 'Toque em Comprar' : 'E: comprar';
     else if (interagivelPerto) novoAviso = toque ? `Toque em ${interagivelPerto.item.tipo.verbo}` : `E: ${interagivelPerto.item.tipo.verbo.toLowerCase()}`;
-    else if (placaPerto && cartaoDe !== placaPerto && !jogador.carro) novoAviso = toque ? `Placa: ${placaPerto}. Toque em Ler a placa` : `Placa: ${placaPerto}. E: ler a placa`;
+    else if (placaPerto && cartaoDe !== placaPerto && !jogador.carro && !jogador.interacao) novoAviso = toque ? `Placa: ${placaPerto}. Toque em Ler a placa` : `Placa: ${placaPerto}. E: ler a placa`;
     else if (jogador.interacao?.fase === 'dentro' && !jogador.interacao.tipo.duracao) novoAviso = toque ? 'Mexa o joystick para levantar' : 'Mexa-se ou aperte E para levantar';
     if (jogador.carro) novoAviso = jogador.carro.fisica.capotado() ? (toque ? 'Carro virado: toque em Desvirar' : 'Carro virado: R para desvirar') : '';
     else if (pertoDeCarro) novoAviso = toque ? 'Toque em Entrar para entrar no carro' : 'E para entrar no carro';

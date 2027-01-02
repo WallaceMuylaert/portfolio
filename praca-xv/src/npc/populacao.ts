@@ -801,9 +801,12 @@ export class Populacao {
   tirar(eid: number) { this.controlados.delete(eid); this.remover(eid); }
 
   /** quantas pessoas viram o que aconteceu ali (testemunhas) */
+  /** a pessoa está no chão (caiu ou foi derrubada) */
+  caido(eid: number) { return hasComponent(this.mundo, eid, Queda); }
+
   testemunhas(x: number, z: number, raio = 25, menos = -1) {
     let n = 0;
-    this.hash.vizinhos(x, z, raio, (e) => { if (e !== menos && !this.controlados.has(e)) n++; });
+    this.hash.vizinhos(x, z, raio, (e) => { if (e !== menos && !this.controlados.has(e) && !this.caido(e)) n++; });
     return n;
   }
 
