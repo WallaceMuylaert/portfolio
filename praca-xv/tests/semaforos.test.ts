@@ -68,3 +68,20 @@ test('sinais só em cruzamentos de verdade, com o poste na calçada e não no me
   assert.ok(cruz.length > 3, `só ${cruz.length} cruzamentos com sinal`);
   console.log(`cruzamentos com sinal: ${cruz.length}, postes: ${postes.length}, no asfalto: ${noAsfalto}`);
 });
+
+test('estado da luz: diz quanto falta para mudar; sem sinal, verde sem fim; freada do motorista no amarelo', () => {
+  const rede = montarRede(existsSync(MAPA) ? JSON.parse(readFileSync(MAPA, 'utf8')) : ESBOCO);
+  const s = new Semaforos(rede);
+  const c = [...s.cruzamentos.values()][0];
+  const dx = Math.sin(c.eixo), dz = Math.cos(c.eixo);
+  s.t = (CICLO - c.fase + 1) % CICLO; // 1 s de verde do grupo 0
+  const e = s.estado(c.no, dx, dz);
+  assert.equal(e.luz, 'verde');
+  assert.ok(Math.abs(e.resta - 14) < 0.01, `resta ${e.resta}`);
+  assert.equal(s.estado(c.no, dx, dz).luz, s.luz(c.no, dx, dz));
+  const semSinal = rede.nos.find((n) => !s.cruzamentos.has(n.id))!;
+  assert.deepEqual(s.estado(semSinal.id, 1, 0), { luz: 'verde', resta: Infinity });
+  // quem freia mais macio (b menor) passa no amarelo numa distância em que o outro para
+  assert.equal(Semaforos.deveParar('amarelo', 20, 11, 3.5), true);
+  assert.equal(Semaforos.deveParar('amarelo', 20, 11, 2.5), false);
+});
