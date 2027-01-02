@@ -395,6 +395,7 @@ const en: Textos = {
         links: ['Sing (in Portuguese)'],
       }, {
         nome: 'Pig Head',
+        alt: 'Two phones running Pig Head: one shows Carla\'s turn with 25 points and the pigs to tap how they landed; the other shows the live room code and QR',
         dor: 'In the pig dice game, someone always asks what each landing is worth and loses count on paper.',
         feito: 'A phone scoreboard: tap how each pig landed and it adds up the points. Everyone at the table follows the score live on their own phone, gets an alert when it is their turn, and the game works even offline.',
         links: ['Play (in Portuguese)'],

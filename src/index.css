@@ -254,6 +254,7 @@ main > .caminho { background: var(--sup); }
 .voz blockquote::before { content: "“"; } .voz blockquote::after { content: "”"; }
 .voz figcaption { display: grid; margin-top: 14px; color: var(--tinta-2); } .voz figcaption b { color: var(--tinta); }
 .vitrine { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px 36px; margin: 64px 0 0; }
+@media (min-width: 1101px) { .vitrine.duas { grid-template-columns: repeat(2, minmax(0, 1fr)); } } /* no celular continua uma coluna */
 .vitrine-item .tela { margin-bottom: 18px; }
 .mais-casos { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 20px; margin: 64px 0 56px; }
 .mais-casos li { padding: 24px; background: var(--sup); border: 1px solid var(--linha); transition: border-color .2s; }

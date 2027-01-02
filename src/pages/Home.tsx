@@ -176,6 +176,8 @@ function CasosResumo() {
   const comVoz = lista.filter((c) => c.depoimento);
   const comTela = lista.filter((c) => !c.depoimento && c.imagem);
   const outros = lista.filter((c) => !c.depoimento && !c.imagem);
+  // Em três colunas, 4 ou 7 casos deixariam um sozinho na última linha: aí a vitrine usa duas colunas.
+  const duas = comTela.length > 3 && comTela.length % 3 === 1;
   const imagem = (c: (typeof lista)[number], sizes: string) => (
     <span className="tela"><img src={c.imagem} srcSet={conjunto(c)} sizes={sizes} alt={c.alt} loading="lazy" width="1280" height="800" /></span>
   );
@@ -200,10 +202,10 @@ function CasosResumo() {
             </div>
           </Surge>
         ))}
-        <div className="vitrine">
+        <div className={duas ? 'vitrine duas' : 'vitrine'}>
           {comTela.map((c) => (
             <Surge key={c.nome} className="vitrine-item">
-              {imagem(c, '(max-width: 760px) 92vw, (max-width: 1100px) 46vw, 360px')}
+              {imagem(c, `(max-width: 760px) 92vw, (max-width: 1100px) 46vw, ${duas ? 560 : 360}px`)}
               <p className="assunto">{c.assunto}</p>
               <h3><Link className="cartao-link" to={para(`/casos#${c.topico}`)}>{c.nome}</Link></h3>
               <p>{c.feito}</p>
