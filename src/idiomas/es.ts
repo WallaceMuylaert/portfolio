@@ -393,6 +393,11 @@ const es: Textos = {
         feito: 'Un karaoke que escucha tu voz, la compara con la melodía y puntúa las notas que acertaste. Hasta 4 personas cantan juntas, y el celular se convierte en micrófono.',
         alt: 'Pantalla inicial del karaoke Tributo',
         links: ['Cantar (en portugués)'],
+      }, {
+        nome: 'Pig Head',
+        dor: 'En el juego de los cerditos, siempre alguien pregunta cuánto vale cada caída y pierde la cuenta en el papel.',
+        feito: 'Un marcador para el celular: tocas cómo cayó cada cerdito y él hace la cuenta, con dobles, Pig Out, deshacer y la pantalla siempre encendida durante la partida.',
+        links: ['Jugar (en portugués)'],
       }],
     },
   },

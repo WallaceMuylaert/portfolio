@@ -9,6 +9,7 @@ const buscaCasos = () => import('./pages/Casos');
 const Casos = lazy(buscaCasos);
 const Publico = lazy(() => import('./pages/Publico'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
+const Porco = lazy(() => import('./pages/Porco'));
 
 // /en e /es são os outros idiomas; qualquer outro endereço volta ao início.
 function Inicio() {
@@ -37,6 +38,7 @@ export default function App() {
             <Route path="/es/casos" element={<Casos />} />
             {['', '/en', '/es'].flatMap((l) => PUBLICOS.map((p) => <Route key={l + p} path={`${l}/para-${p}`} element={<Publico key={p} id={p} />} />))}
             <Route path="/admin" element={<AdminPage />} />
+            <Route path="/porco" element={<Porco />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           <Chegou />

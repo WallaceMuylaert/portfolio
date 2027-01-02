@@ -97,11 +97,12 @@ export const vapid = () => {
 };
 
 // Envia um aviso. Devolve "sumiu" quando o serviço diz que a inscrição não existe mais.
-export async function enviar(sub: Inscricao, corpo: { titulo: string; texto: string; url: string }) {
+// "opcoes" deixa outro uso (a vez no Pig Head) pedir um aviso urgente e curto; a Trilha segue com o padrão.
+export async function enviar(sub: Inscricao, corpo: { titulo: string; texto: string; url: string }, opcoes: { TTL?: number; urgency?: "normal" | "high"; topic?: string } = {}) {
   const v = vapid();
   if (!v) throw new Error("Faltam as chaves VAPID no Netlify.");
   try {
-    await webpush.sendNotification(sub, JSON.stringify(corpo), { vapidDetails: { subject: v.assunto, publicKey: v.pub, privateKey: v.priv }, TTL: 3 * 3600, urgency: "normal", topic: "lembrete" });
+    await webpush.sendNotification(sub, JSON.stringify(corpo), { vapidDetails: { subject: v.assunto, publicKey: v.pub, privateKey: v.priv }, TTL: 3 * 3600, urgency: "normal", topic: "lembrete", ...opcoes });
     return "ok" as const;
   } catch (e) {
     const s = (e as { statusCode?: number }).statusCode;

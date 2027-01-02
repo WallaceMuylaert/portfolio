@@ -1,0 +1,269 @@
+/* Pig Head: placar do jogo dos porquinhos. Usa as cores e fontes do portfólio,
+   com o rosa como cor de destaque no lugar do verde. Pensado primeiro para o celular na mesa. */
+.porco {
+  --luz: #ff5fa2;
+  --luz-texto: var(--luz); /* redefinida aqui: a do :root já vem calculada com o verde */
+  --rosa-suave: color-mix(in srgb, var(--luz) 14%, var(--sup));
+  --perigo: #ff6b5a;
+  min-height: 100dvh;
+  background:
+    radial-gradient(120% 60% at 50% -10%, color-mix(in srgb, var(--luz) 16%, transparent), transparent 70%),
+    var(--fundo);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+:root[data-tema=claro] .porco { --perigo: #c8321f; --luz-texto: color-mix(in srgb, var(--luz) 62%, #000); }
+
+.porco-topo {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 4px;
+  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--fundo) 82%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--linha);
+}
+.porco-topo h1 { margin-right: auto; font-size: 1.35rem; letter-spacing: -.01em; display: flex; gap: 8px; align-items: center; }
+.porco-voltar { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px 0 4px; margin-right: 6px; border-radius: 22px; text-decoration: none; color: var(--tinta-2); font-weight: 600; }
+.porco-voltar:hover { color: var(--luz-texto); }
+.porco-topo .tema { margin-right: 0; }
+.porco-topo .tema:hover { color: var(--luz-texto); }
+@media (max-width: 420px) { .porco-voltar span { display: none; } }
+
+.porco-miolo { width: min(560px, 100% - 24px); margin: 16px auto 0; display: grid; gap: 14px; }
+@media (min-width: 980px) {
+  /* Na tela grande, a vez fica ao lado e as outras partes do lado direito. */
+  .porco-miolo:has(.porco-vez) { width: min(1040px, 100% - 48px); grid-template-columns: 380px 1fr; align-items: start; gap: 20px; }
+  .porco-miolo:has(.porco-vez) .porco-vez { position: sticky; top: 84px; grid-row: span 2; }
+  .porco-miolo:has(.porco-vez) .porco-rodape { grid-column: 1 / -1; }
+}
+
+.porco-cartao { background: var(--sup); border: 1px solid var(--linha); border-radius: 18px; padding: 18px; }
+.porco-cartao h2 { font-size: 1.6rem; }
+.porco-sub { font-size: 1.15rem !important; margin-bottom: 10px; }
+.porco-rotulo { font: 600 .8rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--luz-texto); margin-bottom: 6px; }
+
+/* Botões */
+.porco-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 52px; padding: 0 18px; border-radius: 14px;
+  border: 1px solid var(--linha); background: var(--sup2); color: var(--tinta);
+  font-weight: 600; font-size: 1rem; line-height: 1.2; text-align: center;
+  transition: transform .12s, background-color .2s, border-color .2s, opacity .2s;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.porco-btn:active:not(:disabled), .porco-ponto:active:not(:disabled) { transform: scale(.96); }
+.porco-btn:disabled, .porco-ponto:disabled { opacity: .45; cursor: not-allowed; }
+.porco-principal { background: var(--luz); border-color: var(--luz); color: var(--sobre-luz); box-shadow: 0 6px 22px -10px var(--luz); }
+.porco-principal:hover:not(:disabled) { background: color-mix(in srgb, var(--luz) 88%, #fff); }
+.porco-perigo { background: var(--perigo); border-color: var(--perigo); color: #fff; }
+.porco-fraco { background: transparent; }
+.porco-fraco:hover:not(:disabled) { border-color: var(--luz-texto); }
+.porco-perigo-texto { color: var(--perigo); }
+.porco-largo { width: 100%; }
+.porco-icone { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; border-radius: 50%; color: var(--tinta-2); flex: none; }
+.porco-icone:hover { color: var(--luz-texto); background: var(--sup2); }
+.porco-icone-btn { width: 56px; padding: 0; flex: none; }
+
+/* Preparo */
+.porco-preparo { display: grid; gap: 16px; }
+.porco-novo { display: flex; gap: 8px; }
+.porco input {
+  flex: 1; min-width: 0; min-height: 52px; padding: 0 16px; border-radius: 14px;
+  border: 1px solid var(--linha); background: var(--painel); color: var(--tinta); font: inherit;
+}
+.porco input:focus { outline: none; border-color: var(--luz-texto); box-shadow: 0 0 0 3px color-mix(in srgb, var(--luz) 25%, transparent); }
+@media (max-width: 380px) { .porco-novo .porco-btn { padding: 0 14px; } }
+.porco-lista { display: grid; gap: 8px; }
+.porco-lista li { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 6px 4px 12px; background: var(--painel); border: 1px solid var(--linha); border-radius: 14px; }
+.porco-num { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--rosa-suave); color: var(--luz-texto); font: 700 .95rem var(--titulo); flex: none; }
+.porco-nome { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.porco-edita { flex: 1; display: flex; gap: 4px; }
+.porco-edita input { min-height: 44px; }
+
+/* Vez */
+.porco-vez { text-align: center; display: grid; gap: 12px; }
+.porco-vez h2 { font-size: clamp(1.8rem, 7vw, 2.4rem); overflow-wrap: anywhere; }
+.porco-rodada { display: grid; justify-items: center; }
+.porco-rodada b { font: 700 clamp(4.2rem, 22vw, 6.2rem)/1 var(--titulo); font-variant-numeric: tabular-nums; color: var(--luz-texto); text-shadow: 0 0 40px color-mix(in srgb, var(--luz) 35%, transparent); }
+.porco-rodada span { color: var(--tinta-2); font-size: .95rem; }
+.porco-barra { display: flex; height: 14px; border-radius: 8px; background: var(--painel); border: 1px solid var(--linha); overflow: hidden; }
+.porco-barra i { display: block; height: 100%; transition: width .45s cubic-bezier(.2, .8, .2, 1); }
+.porco-barra .feito { background: color-mix(in srgb, var(--luz) 55%, var(--sup2)); }
+.porco-barra .rodada { background: repeating-linear-gradient(-45deg, var(--luz), var(--luz) 6px, color-mix(in srgb, var(--luz) 75%, #fff) 6px, color-mix(in srgb, var(--luz) 75%, #fff) 12px); }
+.porco-meta { display: flex; justify-content: space-between; color: var(--tinta-2); font-size: .95rem; }
+.porco-meta b { color: var(--tinta); }
+.porco-acoes { display: flex; gap: 8px; }
+.porco-acoes .porco-principal { flex: 1; min-height: 60px; font-size: 1.1rem; }
+
+/* Abas */
+.porco-abas { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; margin-bottom: 16px; background: var(--painel); border: 1px solid var(--linha); border-radius: 14px; }
+.porco-abas button { min-height: 44px; border: 0; border-radius: 10px; background: none; color: var(--tinta-2); font-weight: 600; transition: background-color .2s, color .2s; }
+.porco-abas [aria-checked=true] { background: var(--sup2); color: var(--tinta); box-shadow: inset 0 0 0 1px var(--linha); }
+
+/* Como caíram */
+.porco-quedas { display: grid; gap: 16px; }
+.porco-poses { border: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.porco-poses legend { font-weight: 600; margin-bottom: 8px; color: var(--tinta-2); font-size: .95rem; }
+.porco-poses label {
+  position: relative; display: grid; justify-items: center; gap: 2px; padding: 8px 4px 10px; min-height: 96px;
+  border: 1px solid var(--linha); border-radius: 14px; background: var(--painel); cursor: pointer; text-align: center;
+  transition: border-color .2s, background-color .2s, transform .12s; -webkit-tap-highlight-color: transparent;
+}
+.porco-poses label:active { transform: scale(.96); }
+.porco-poses label:hover { border-color: var(--borda); }
+.porco-poses label.marcada { border-color: var(--luz-texto); background: var(--rosa-suave); box-shadow: 0 0 0 1px var(--luz-texto) inset; }
+.porco-poses label:has(input:focus-visible) { outline: 3px solid var(--luz-texto); outline-offset: 2px; }
+.porco-poses input { position: absolute; opacity: 0; pointer-events: none; }
+.porco-poses svg { width: 64px; height: 52px; }
+.porco-poses span { font-size: .8rem; line-height: 1.2; font-weight: 600; }
+.porco-poses:disabled label { opacity: .45; cursor: not-allowed; }
+.porco-lance { display: grid; gap: 8px; }
+.porco-lance .porco-principal, .porco-lance .porco-perigo { min-height: 58px; font-size: 1.05rem; }
+
+/* Porquinho desenhado */
+.porco svg .pele { fill: #ffb3cf; stroke: #c9577f; stroke-width: 1.4; stroke-linejoin: round; }
+.porco svg .pele .rabo { fill: none; stroke-width: 2; stroke-linecap: round; }
+.porco svg .focinho { fill: #ff8fb8; }
+.porco svg .olho, .porco svg .narina { fill: #3a1424; }
+.porco svg .pinta { fill: #3a1424; }
+.porco svg .chao { stroke: var(--borda); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 2 4; }
+
+/* Pontos direto */
+.porco-pontos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.porco-ponto {
+  display: grid; align-content: center; justify-items: center; gap: 4px; min-height: 84px; padding: 8px 4px;
+  border: 1px solid var(--linha); border-radius: 14px; background: var(--painel); transition: transform .12s, border-color .2s;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.porco-ponto:hover:not(:disabled) { border-color: var(--luz-texto); }
+.porco-ponto b { font: 700 1.6rem/1 var(--titulo); color: var(--luz-texto); }
+.porco-ponto span { font-size: .72rem; line-height: 1.2; color: var(--tinta-2); }
+.porco-ponto-perigo b { color: var(--perigo); }
+
+/* Placar */
+.porco-placar { display: grid; gap: 6px; }
+.porco-placar li { display: grid; grid-template-columns: minmax(0, 1fr) 30% 3ch; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid transparent; }
+.porco-placar li.agora { background: var(--rosa-suave); border-color: color-mix(in srgb, var(--luz) 45%, transparent); }
+.porco-placar b { font: 700 1.25rem var(--titulo); text-align: right; font-variant-numeric: tabular-nums; }
+.porco-mini { height: 6px; border-radius: 4px; background: var(--painel); overflow: hidden; }
+.porco-mini i { display: block; height: 100%; background: var(--luz); transition: width .45s; }
+.porco-mais { margin-top: 14px; border-top: 1px solid var(--linha); padding-top: 6px; }
+.porco-mais summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--tinta-2); font-weight: 600; }
+.porco-mais > div { display: grid; gap: 8px; padding-top: 4px; }
+.porco-mais .porco-btn { justify-content: flex-start; min-height: 48px; }
+
+.porco-rodape { text-align: center; color: var(--tinta-2); font-size: .9rem; padding: 12px 0 28px; }
+
+/* Aviso de baixo, com Desfazer */
+.porco-aviso {
+  position: fixed; z-index: 30; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); translate: -50% 0;
+  display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100% - 24px);
+  padding: 10px 10px 10px 18px; border-radius: 14px; background: var(--tinta); color: var(--fundo);
+  box-shadow: 0 10px 30px -10px #000a; font-weight: 600;
+}
+.porco-aviso button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--luz); font-weight: 700; }
+:root[data-tema=claro] .porco-aviso button { color: #ff8fc0; }
+
+/* Janelas */
+.porco-janela { margin: auto; width: min(520px, 100% - 24px); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--linha); border-radius: 20px; background: var(--sup); color: var(--tinta); overflow: auto; }
+.porco-janela::backdrop { background: #0009; backdrop-filter: blur(3px); }
+.porco-janela[open] { animation: porco-entra .28s cubic-bezier(.2, .9, .3, 1.2); }
+@keyframes porco-entra { from { opacity: 0; transform: translateY(16px) scale(.97); } }
+.porco-janela-corpo { position: relative; display: grid; gap: 14px; padding: 22px; }
+.porco-janela h2 { font-size: 1.6rem; }
+.porco-janela p { color: var(--tinta-2); }
+.porco-janela-acoes { display: grid; gap: 8px; }
+.porco-fim .porco-janela-corpo { text-align: center; overflow: hidden; }
+.porco-fim h2 { font-size: clamp(2rem, 8vw, 2.6rem); }
+.porco-fim-conta { font-size: 1.15rem; }
+.porco-fim-conta b { color: var(--luz-texto); }
+
+.porco-tabela { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.porco-tabela caption { text-align: left; font-weight: 700; margin-bottom: 6px; }
+.porco-tabela th { text-align: left; font-weight: 500; padding: 6px 8px; }
+.porco-tabela td { padding: 6px 0; white-space: nowrap; font-weight: 700; text-align: right; }
+.porco-tabela tr + tr { border-top: 1px solid var(--linha); }
+.porco-regra-fig { display: flex; gap: 2px; width: 76px; }
+.porco-regra-fig svg { width: 36px; height: 30px; }
+.porco-nota { font-size: .9rem; }
+
+/* Confete da vitória: só CSS, e some para quem pede menos movimento */
+.porco-confete { position: absolute; inset: 0; pointer-events: none; }
+.porco-confete i {
+  position: absolute; top: -12px; left: calc(var(--i) * 3.6%); width: 8px; height: 14px; border-radius: 2px;
+  background: hsl(calc(var(--i) * 47) 90% 65%);
+  animation: porco-cai calc(1.6s + var(--i) * 45ms) calc(var(--i) * 30ms) ease-in forwards;
+}
+@keyframes porco-cai { to { transform: translateY(420px) rotate(calc(var(--i) * 80deg)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .porco-confete { display: none; } .porco-janela[open] { animation: none; } }
+
+/* Barra fixa da vez, só no celular e só quando o cartão da vez saiu da tela */
+.porco-barra-fixa {
+  position: fixed; z-index: 25; left: 0; right: 0; bottom: 0;
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--sup) 90%, transparent); backdrop-filter: blur(14px);
+  border-top: 1px solid var(--linha);
+}
+.porco-barra-fixa p { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; line-height: 1.2; }
+.porco-barra-fixa p span { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.porco-barra-fixa p b { grid-row: span 2; align-self: center; font: 700 2rem/1 var(--titulo); color: var(--luz-texto); font-variant-numeric: tabular-nums; }
+.porco-barra-fixa p small { color: var(--tinta-2); font-size: .85rem; }
+.porco-barra-fixa .porco-principal { min-width: 112px; }
+.porco:has(.porco-barra-fixa) .porco-aviso { bottom: calc(88px + env(safe-area-inset-bottom)); }
+.porco:has(.porco-barra-fixa) .porco-rodape { padding-bottom: 110px; }
+@media (min-width: 980px) { .porco-barra-fixa { display: none; } .porco:has(.porco-barra-fixa) .porco-aviso { bottom: 16px; } }
+
+/* Sala ao vivo */
+.porco-ao-vivo-btn.ligada { color: var(--luz-texto); }
+.porco-ao-vivo-btn.ligada svg { animation: porco-pulsa 1.8s ease-in-out infinite; }
+@keyframes porco-pulsa { 50% { opacity: .45; } }
+.porco-faixa {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 40px;
+  border: 0; border-bottom: 1px solid var(--linha); background: var(--rosa-suave); color: var(--luz-texto); font-weight: 600; font-size: .9rem;
+}
+.porco-sala { display: grid; grid-template-columns: 148px 1fr; gap: 16px; align-items: center; }
+.porco-qr { width: 148px; aspect-ratio: 1; border-radius: 14px; background: #fff; padding: 6px; }
+.porco-qr svg { width: 100%; height: 100%; }
+.porco-codigo { display: block; font: 700 2.6rem/1.05 var(--mono); letter-spacing: .12em; color: var(--tinta); margin: 2px 0 8px; }
+.porco-pessoas { font-size: .9rem; margin-top: 6px; }
+@media (max-width: 380px) { .porco-sala { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
+.porco-selo { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 20px; font-size: .8rem; font-weight: 600; background: var(--painel); color: var(--tinta-2); border: 1px solid var(--linha); }
+.porco-selo.ok { color: var(--luz-texto); border-color: color-mix(in srgb, var(--luz) 45%, transparent); }
+.porco-espectador-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.porco-voce { margin-left: 8px; padding: 1px 8px; border-radius: 10px; background: var(--luz); color: var(--sobre-luz); font: 700 .7rem/1.5 var(--texto); text-transform: uppercase; vertical-align: 2px; }
+.porco-sua-vez {
+  text-align: center; padding: 18px; border-radius: 18px; background: var(--luz); color: var(--sobre-luz);
+  font: 700 clamp(2rem, 10vw, 3rem)/1 var(--titulo); box-shadow: 0 10px 40px -10px var(--luz);
+}
+.porco-espectador.minha-vez .porco-vez { border-color: var(--luz-texto); animation: porco-brilha 1s ease-in-out 3; }
+@keyframes porco-brilha { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--luz) 40%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .porco-ao-vivo-btn.ligada svg, .porco-espectador.minha-vez .porco-vez { animation: none; } }
+
+/* Tour de primeira vez */
+.porco-tour { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; overflow: hidden; color: var(--tinta); }
+.porco-tour::backdrop { background: transparent; }
+.porco-tour.centro { background: #000b; }
+.porco-tour-buraco {
+  position: fixed; border-radius: 16px; cursor: pointer;
+  box-shadow: 0 0 0 9999px #000b, 0 0 0 3px var(--luz) inset;
+  transition: left .25s, top .25s, width .25s, height .25s;
+}
+.porco-tour-cartao {
+  position: fixed; left: 50%; translate: -50% 0; width: min(400px, 100% - 24px); overflow: auto;
+  display: grid; gap: 10px; padding: 20px; border-radius: 20px;
+  background: var(--sup); border: 1px solid var(--linha); box-shadow: 0 18px 50px #0008;
+}
+.porco-tour-cartao:focus { outline: none; }
+.porco-tour-cartao h2 { font-size: 1.4rem; }
+.porco-tour-cartao p:not(.porco-rotulo) { color: var(--tinta-2); line-height: 1.5; }
+.porco-tour-pontos { display: flex; gap: 6px; }
+.porco-tour-pontos i { width: 8px; height: 8px; border-radius: 4px; background: var(--linha); transition: width .2s, background-color .2s; }
+.porco-tour-pontos i.on { width: 22px; background: var(--luz); }
+.porco-tour-botoes { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.porco-tour-botoes .porco-btn { min-height: 46px; }
+.porco-tour-pular { margin-right: auto; min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--tinta-2); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) { .porco-tour-cartao { animation: porco-entra .28s cubic-bezier(.2, .9, .3, 1.2); } }
+@media (prefers-reduced-motion: reduce) { .porco-tour-buraco { transition: none; } }
+.porco-push { display: grid; gap: 10px; }
+.porco-push p { font-weight: 600; }
+.porco-push .porco-nota { font-weight: 400; color: var(--tinta-2); }
