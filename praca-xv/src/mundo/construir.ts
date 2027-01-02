@@ -67,6 +67,7 @@ export function construirMundo(mapa: Mapa, R: Rapier, fisica: World, arte = fals
       grupo.add(malhaCais(cais));
     }
     const mar = new Mesh(new PlaneGeometry(6000, 6000), new MeshStandardMaterial({ color: '#2b5d74', roughness: 0.12, metalness: 0.15 }));
+    mar.name = 'mar';
     mar.rotation.x = -Math.PI / 2;
     mar.position.y = -0.7;
     grupo.add(mar);

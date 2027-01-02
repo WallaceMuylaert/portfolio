@@ -4,11 +4,12 @@
 // O laço do jogo usa passo fixo para a física e a simulação (60 por segundo, sempre igual,
 // independente da tela) e desenha na taxa que o aparelho conseguir.
 import {
-  ACESFilmicToneMapping, BackSide, BoxGeometry, Color, DirectionalLight, EquirectangularReflectionMapping, Fog, Group, HemisphereLight, Mesh, MeshBasicNodeMaterial,
-  MeshStandardNodeMaterial, PCFSoftShadowMap, Scene, SphereGeometry, Vector3, WebGPURenderer, type Texture,
+  ACESFilmicToneMapping, BoxGeometry, Color, DirectionalLight, EquirectangularReflectionMapping, Fog, Group, HemisphereLight, Mesh,
+  MeshStandardNodeMaterial, PCFSoftShadowMap, Scene, Vector3, WebGPURenderer, type Texture,
 } from 'three/webgpu';
-import { attribute, float, mix, positionLocal, smoothstep, texture, uniform } from 'three/tsl';
+import { attribute, float, mix, texture } from 'three/tsl';
 import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
+import { criarCeu, materialAgua } from './mundo/ceuAgua.ts';
 import { carregarRapier, GRUPO, grupos } from './motor/fisica.ts';
 import { alvoDaSombra, corDoSol, solDaHora } from './mundo/luz.ts';
 import { PERFIS, escolhaSalva, nivelDoDegrau, proxima, salvarEscolha, type Escolha, type Nivel } from './motor/graficos.ts';
@@ -142,13 +143,10 @@ async function iniciar() {
   const ceu = new Color('#a9cbe3');
   cena.background = ceu;
   cena.fog = new Fog(ceu, 140, MOVEL ? 360 : 560);
-  // céu em degradê (horizonte claro, zênite mais azul) desenhado na placa de vídeo com TSL
-  const corZenite = uniform(new Color('#5b8fc7')), corHorizonte = uniform(new Color('#cfe2ef'));
-  const matCeu = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false, fog: false });
-  matCeu.colorNode = mix(corHorizonte, corZenite, smoothstep(0.0, 0.45, positionLocal.normalize().y));
-  const domo = new Mesh(new SphereGeometry(1000, 24, 12), matCeu);
-  domo.renderOrder = -1;
-  domo.frustumCulled = false;
+  // céu com sol, halo e nuvens que andam (TSL, sem imagem): segue a hora e a chuva
+  const ceuVivo = criarCeu();
+  const domo = ceuVivo.malha;
+  const corZenite = { value: ceuVivo.zenite }, corHorizonte = { value: ceuVivo.horizonte };
   cena.add(domo);
   // luz de ambiente de uma foto 360° de cidade (HDRI CC0 da Poly Haven): reflexos e sombras suaves realistas
   import('@pmndrs/assets/hdri/city.exr').then(({ default: url }) => new EXRLoader().loadAsync(url)).then((t) => {
@@ -172,6 +170,9 @@ async function iniciar() {
   const comArte = !!mapa.blocos;
   const mundo = construirMundo(mapa, R, fisica, comArte);
   cena.add(mundo.grupo);
+  // a baía: ondas que andam e refletem o céu (troca o azul chapado)
+  const mar = mundo.grupo.getObjectByName('mar') as Mesh | undefined;
+  if (mar) mar.material = materialAgua();
   const blocos = mapa.blocos ? new Blocos(mapa.blocos.lista, mapa.blocos.tamanho, `${import.meta.env.BASE_URL}${mapa.blocos.pasta}`, MOVEL ? 340 : 460) : null;
   const alturasDoChao = new Map<number, number>();
   // o que dá para fazer no mundo (sentar, comprar lanche, olhar a baía...), igual para o jogador e
@@ -1191,6 +1192,10 @@ async function iniciar() {
     (cena.fog as Fog).color.copy(ceu);
     corHorizonte.value.copy(ceu).lerp(corTarde, tarde * 0.4);
     corZenite.value.copy(corNoite).lerp(corZeniteDia, dia).lerp(corChuva, nublado * 0.85 * Math.max(0.3, dia));
+    ceuVivo.sol.copy(_dirSol);
+    ceuVivo.corSol.copy(sol.color);
+    ceuVivo.luz.value = dia;
+    ceuVivo.cobertura.value = Math.min(1, 0.2 + nublado * 0.9);
     // chuva: o horizonte some mais perto
     const nevoa = cena.fog as Fog;
     nevoa.near = (140 - 100 * nublado) * distanciaNevoa; nevoa.far = ((MOVEL ? 360 : 560) - (MOVEL ? 170 : 300) * nublado) * distanciaNevoa;
