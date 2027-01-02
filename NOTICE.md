@@ -15,6 +15,12 @@ Os dados do mapa (`blender/osm/`, `mapa.json` e os blocos em `cenario/`, derivad
 (https://opendatacommons.org/licenses/odbl/1-0/). Detalhes em `praca-xv/mapa/README.md`.
 The map data is © OpenStreetMap contributors, available under the ODbL 1.0.
 
+## Praça Viva: gente e luz (`praca-xv/assets/humanos/`, `@pmndrs/assets`)
+
+Os corpos, cabelos e animações vêm da *Universal Base Characters* e da *Universal Animation Library* 1 e 2
+da Quaternius (https://quaternius.com), sob CC0 1.0 (domínio público); detalhes em `praca-xv/assets/humanos/LEIA-ME.md`. A luz ambiente usa o HDRI
+*city* da Poly Haven (https://polyhaven.com), também CC0, distribuído pelo pacote `@pmndrs/assets`.
+
 ## Tributo: acervo de músicas (`tributo/public/acervo/`)
 
 Cada música tem a licença original em `LICENCA.txt` na própria pasta, e o

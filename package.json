@@ -6,16 +6,21 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && tsc -p praca-xv && vite build",
     "preview": "vite preview",
     "test": "pytest",
-    "postbuild": "node tributo/scripts/publicar-no-portfolio.js && node trilha/scripts/montar.mjs && node scripts/paginas.mjs",
-    "test:js": "node --experimental-strip-types --test trilha/tests/*.test.mjs tests/*.test.mjs"
+    "postbuild": "node praca-xv/scripts/preparar-mapa.mjs && vite build --config praca-xv/vite.config.ts && node tributo/scripts/publicar-no-portfolio.js && node trilha/scripts/montar.mjs && node scripts/paginas.mjs",
+    "test:js": "node --experimental-strip-types --test trilha/tests/*.test.mjs tests/*.test.mjs praca-xv/tests/*.test.ts",
+    "dev:praca": "node praca-xv/scripts/preparar-mapa.mjs && vite --config praca-xv/vite.config.ts"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@dimforge/rapier3d-simd-compat": "^0.21.0",
     "@netlify/blobs": "^10.7.4",
     "@netlify/functions": "^5.2.0",
     "@netlify/identity": "^2.0.1",
+    "@pmndrs/assets": "^1.7.0",
+    "bitecs": "^0.4.0",
     "framer-motion": "^11.0.0",
     "lucide-react": "^1.11.0",
     "react": "^18.2.0",
@@ -25,6 +30,9 @@
     "web-push": "^3.6.7"
   },
   "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "@types/node": "^22.20.8",
     "@types/react": "^18.3.33",
     "@types/react-dom": "^18.3.7",
@@ -32,6 +40,7 @@
     "@types/web-push": "^3.6.4",
     "@vitejs/plugin-react": "^4.0.0",
     "esbuild": "^0.21.5",
+    "meshoptimizer": "^1.3.0",
     "playwright": "^1.44.0",
     "typescript": "~5.9",
     "vite": "^5.0.0"

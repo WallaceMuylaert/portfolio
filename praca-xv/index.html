@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <title>Praça Viva | Praça XV, Rio de Janeiro</title>
+  <meta name="description" content="Jogo de mundo aberto no navegador: ande pela Praça XV, dirija pelo Centro do Rio e conheça a história do Paço Imperial, do Arco do Teles e da Antiga Sé." />
+  <meta name="theme-color" content="#0f1720" />
+  <link rel="icon" href="/favicon.svg" />
+  <style>
+    :root { --fundo: rgba(12, 18, 26, 0.72); --borda: rgba(255, 255, 255, 0.14); --texto: #f3f1ea; --destaque: #f2c318; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1720; color: var(--texto); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-user-select: none; user-select: none; touch-action: none; }
+    #tela { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .painel { background: var(--fundo); border: 1px solid var(--borda); border-radius: 14px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+    #carregando { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 30%, #23384a, #0f1720 70%); z-index: 20; transition: opacity .5s; }
+    #carregando .caixa { width: min(420px, 86vw); text-align: center; }
+    #carregando h1 { margin: 0 0 4px; font-size: 34px; letter-spacing: .5px; }
+    #carregando p { margin: 6px 0; opacity: .8; font-size: 14px; }
+    #barra { height: 6px; background: rgba(255,255,255,.12); border-radius: 3px; overflow: hidden; margin: 18px 0 8px; }
+    #barra i { display: block; height: 100%; width: 0; background: var(--destaque); transition: width .25s; }
+    #ajuda { position: fixed; inset: 0; display: none; place-items: center; z-index: 15; background: rgba(8, 12, 18, .55); }
+    #ajuda .painel { width: min(440px, 90vw); padding: 22px 24px; }
+    #ajuda h2 { margin: 0 0 10px; font-size: 22px; }
+    #ajuda ul { margin: 0 0 16px; padding-left: 18px; line-height: 1.6; font-size: 14px; }
+    #ajuda kbd { background: rgba(255,255,255,.12); border-radius: 4px; padding: 1px 6px; font-family: inherit; font-size: 12px; }
+    button.principal { width: 100%; border: 0; border-radius: 10px; padding: 12px; font-size: 16px; font-weight: 700; background: var(--destaque); color: #1b1b1b; cursor: pointer; }
+    #topo { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; gap: 8px; align-items: flex-start; pointer-events: none; z-index: 5; }
+    #relogio { padding: 8px 12px; font-size: 14px; line-height: 1.3; }
+    #relogio b { font-size: 18px; display: block; }
+    #dinheiro { display: block; font-weight: 800; color: #2f7d32; }
+    #dinheiro.pisca[data-sinal=mais] { animation: ganhou .9s ease-out; } #dinheiro.pisca[data-sinal=menos] { animation: gastou .9s ease-out; }
+    @keyframes ganhou { 0% { transform: scale(1.35); color: #1fae3a; } 100% { transform: none; } }
+    @keyframes gastou { 0% { transform: scale(1.25); color: #c62828; } 100% { transform: none; } }
+    #topo .direita { margin-left: auto; display: flex; gap: 6px; pointer-events: auto; }
+    .redondo { width: 40px; height: 40px; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--texto); cursor: pointer; }
+    /* folga embaixo: a barra do sistema (safe area) e, na prévia do Netlify, a barra de colaboração
+       dele (não dá para tirar pelo código; ela fica por cima dos últimos ~60 px da tela) */
+    :root { --folga-baixo: env(safe-area-inset-bottom, 0px); }
+    body.previa { --folga-baixo: calc(env(safe-area-inset-bottom, 0px) + 64px); }
+    #aviso { position: fixed; left: 50%; bottom: calc(150px + var(--folga-baixo)); transform: translateX(-50%); padding: 8px 14px; font-size: 14px; display: none; z-index: 5; white-space: nowrap; }
+    #velocimetro { position: fixed; right: 14px; bottom: calc(14px + var(--folga-baixo)); padding: 8px 14px; font-size: 13px; text-align: right; display: none; z-index: 5; }
+    #velocimetro b { font-size: 28px; display: block; line-height: 1; }
+    #velocimetro .vida { margin-top: 6px; height: 5px; width: 74px; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; margin-left: auto; }
+    #vida-carro { display: block; height: 100%; width: 100%; background: #5fd17a; transition: width .3s; }
+    #motor { display: none; color: #ff8a7a; font-size: 11px; font-weight: 700; margin-top: 4px; }
+    #cartao { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); width: min(420px, 92vw); padding: 14px 16px; z-index: 6; display: none; }
+    #fechar-cartao { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border: 0; border-radius: 16px; background: rgba(0,0,0,.08); color: inherit; font-size: 16px; cursor: pointer; }
+    #cartao h3 { margin: 0 28px 6px 0; font-size: 17px; color: var(--destaque); }
+    #cartao p { margin: 0; font-size: 14px; line-height: 1.5; }
+    #cartao small { display: block; margin-top: 8px; opacity: .7; }
+    #falas { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
+    .fala { position: absolute; transform: translate(-50%, -100%); background: #fff; color: #1a1a1a; border-radius: 10px; padding: 4px 9px; font-size: 13px; font-weight: 600; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+    .fala::after { content: ''; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-top-color: #fff; border-bottom: 0; }
+    #botoes { position: fixed; right: 12px; bottom: calc(14px + var(--folga-baixo)); display: none; grid-template-columns: repeat(2, 64px); grid-template-areas: "usar buzina" "correr pular"; gap: 10px; z-index: 6; }
+    /* cada botão tem lugar fixo: o polegar acha o Pular sempre no mesmo canto */
+    #botoes button[data-acao=usar] { grid-area: usar; } #botoes button[data-acao=buzina], #botoes button[data-acao=empurrar] { grid-area: buzina; }
+    #botoes button[data-acao=empurrar] { font-size: 12px; line-height: 1.1; }
+    #botoes button[data-acao=correr], #botoes button[data-acao=desvirar] { grid-area: correr; } #botoes button[data-acao=pular] { grid-area: pular; }
+    #botoes button { width: 64px; height: 64px; border-radius: 50%; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); font-size: 12px; font-weight: 700; touch-action: none; }
+    #botoes button:active { background: rgba(242, 195, 24, .5); }
+    body.toque #botoes { display: grid; }
+    body.toque #velocimetro { right: 160px; }
+    #joy { position: fixed; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); opacity: 0; pointer-events: none; z-index: 6; }
+    #joy-pino { position: absolute; left: 30px; top: 30px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.55); }
+    /* só a marca do mapa fica na tela (a licença ODbL pede); o resto dos créditos fica na ajuda */
+    #creditos { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(2px + var(--folga-baixo)); font-size: 9px; opacity: .5; z-index: 5; pointer-events: auto; text-shadow: 0 0 3px rgba(0,0,0,.6); color: #fff; }
+    #creditos a { color: inherit; text-decoration: none; }
+    #creditos-ajuda { font-size: 12px; opacity: .8; margin: 10px 0 0; }
+    #creditos-ajuda a { color: inherit; }
+    #debug { position: fixed; left: 10px; top: 80px; font: 11px ui-monospace, monospace; white-space: pre; padding: 6px 8px; display: none; z-index: 5; }
+    #justica { position: fixed; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); display: none; gap: 8px; align-items: center; padding: 6px 8px 6px 12px; z-index: 7; font-weight: 700; color: #ffd75a; }
+    #justica button { border: 0; border-radius: 8px; padding: 6px 10px; font-weight: 700; background: rgba(255,255,255,.15); color: var(--texto); }
+    #missao { position: fixed; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 54px); transform: translateX(-50%); max-width: min(520px, 80vw); padding: 6px 12px; font-size: 13px; display: none; z-index: 5; text-align: center; }
+    #missao b { color: var(--destaque); }
+    #dividas, #servico { position: fixed; left: 10px; top: 128px; padding: 6px 10px; font-size: 13px; font-weight: 700; display: none; z-index: 5; cursor: pointer; }
+    #servico { top: 164px; cursor: default; }
+    #processo { position: fixed; inset: 0; display: none; place-items: center; z-index: 16; background: rgba(8, 12, 18, .6); }
+    #processo .painel { width: min(460px, 92vw); padding: 20px 22px; }
+    #processo h2 { margin: 0 0 8px; font-size: 21px; color: var(--destaque); }
+    #processo p { margin: 0 0 16px; font-size: 15px; line-height: 1.55; }
+    #processo .opcoes { display: grid; gap: 8px; }
+    #erro { position: fixed; inset: 0; display: none; place-items: center; text-align: center; padding: 24px; z-index: 30; background: #0f1720; }
+  </style>
+</head>
+<body>
+  <script>if (/deploy-preview|--/.test(location.hostname)) document.body.classList.add('previa');</script>
+  <canvas id="tela"></canvas>
+  <div id="carregando"><div class="caixa">
+    <h1>Praça Viva</h1>
+    <p>Praça XV, Centro do Rio de Janeiro</p>
+    <div id="barra"><i></i></div>
+    <p id="etapa">Preparando a física…</p>
+  </div></div>
+  <div id="ajuda"><div class="painel">
+    <h2>Como jogar</h2>
+    <ul id="lista-ajuda"></ul>
+    <p id="creditos-ajuda"></p>
+    <button class="principal" id="jogar">Jogar</button>
+  </div></div>
+  <div id="topo">
+    <div id="relogio" class="painel"><b>10:00</b><span id="local">Praça XV</span><span id="dinheiro" title="Dinheiro no bolso">R$ 50</span></div>
+    <div class="direita">
+      <div class="painel redondo" id="b-caderno" title="Caderno de história">0/8</div>
+      <div class="painel redondo" id="b-grafico" title="Gráfico (toque para trocar)" style="font-size:11px">Auto</div>
+      <div class="painel redondo" id="b-som" title="Som">Som</div>
+      <div class="painel redondo" id="b-ajuda" title="Ajuda">?</div>
+    </div>
+  </div>
+  <div id="aviso" class="painel"></div>
+  <div id="velocimetro" class="painel"><b>0</b>km/h<div class="vida"><i id="vida-carro"></i></div><div id="motor">Motor parou</div></div>
+  <div id="cartao" class="painel"><button id="fechar-cartao" aria-label="Fechar">✕</button><h3></h3><p></p><small></small></div>
+  <div id="falas"></div>
+  <div id="joy"><div id="joy-pino"></div></div>
+  <div id="botoes">
+    <button data-acao="usar">Entrar</button>
+    <button data-acao="buzina">Buzina</button>
+    <button data-acao="empurrar" style="visibility:hidden" title="Empurrar">✋ Empurrar</button>
+    <button data-acao="correr">Correr</button>
+    <button data-acao="pular">Pular</button>
+    <button data-acao="desvirar" style="visibility:hidden">Desvirar</button>
+  </div>
+  <div id="justica" class="painel"><span id="estrelas"></span><button id="entregar">Me entregar</button></div>
+  <div id="dividas" class="painel"></div>
+  <div id="missao" class="painel"></div>
+  <div id="servico" class="painel"></div>
+  <div id="processo"><div class="painel"><h2></h2><p></p><div class="opcoes"></div></div></div>
+  <div id="creditos"></div>
+  <div id="debug" class="painel"></div>
+  <div id="erro"><div><h2>Não deu para abrir o jogo</h2><p id="erro-texto"></p></div></div>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>
