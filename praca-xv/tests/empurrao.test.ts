@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alvoDoEmpurrao, deltaVNoVeiculo, forcaNaPessoa, Gesto, EMPURRAO, type Alvo } from '../src/jogador/empurrao.ts';
+import { alvoDoEmpurrao, deltaVNoVeiculo, forcaEmpurrando, forcaNaPessoa, Gesto, EMPURRAO, type Alvo } from '../src/jogador/empurrao.ts';
 import { TROMBADA } from '../src/npc/populacao.ts';
 
 test('empurrar: pega o mais perto na frente, ignora quem está atrás ou longe', () => {
@@ -12,7 +12,8 @@ test('empurrar: pega o mais perto na frente, ignora quem está atrás ou longe',
   ];
   assert.equal(alvoDoEmpurrao(0, 0, 0, c)?.id, 3);
   assert.equal(alvoDoEmpurrao(0, 0, Math.PI, c)?.id, 1);
-  assert.equal(alvoDoEmpurrao(0, 0, Math.PI / 2, c), null);
+  assert.equal(alvoDoEmpurrao(0, 0, Math.PI / 2, c)?.id, 3, 'de lado ainda acha e vira para ele');
+  assert.equal(alvoDoEmpurrao(0, 0, -Math.PI / 2, c), null, 'nada do outro lado');
 });
 
 test('empurrar: parado faz tropeçar, correndo derruba; bicicleta anda mais que carro', () => {
@@ -30,4 +31,10 @@ test('empurrar: o gesto tem contato uma vez e espera antes do próximo', () => {
   assert.equal(contatos, 1);
   assert.ok(picos > 0.95);
   assert.equal(g.pedir(), true);
+});
+
+test('empurrar segurando: a força some quando o veículo já anda mais que um passo', () => {
+  assert.equal(forcaEmpurrando(0), EMPURRAO.forcaContinua);
+  assert.ok(forcaEmpurrando(1) < forcaEmpurrando(0.2));
+  assert.equal(forcaEmpurrando(5), 0);
 });

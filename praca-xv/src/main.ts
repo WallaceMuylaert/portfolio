@@ -38,8 +38,8 @@ import { Interpolador, type Pose } from './motor/interpolacao.ts';
 import { Semaforos } from './veiculos/semaforos.ts';
 import { contatoComCarro } from './veiculos/contatoPessoa.ts';
 import { RouboCarro, portaDoMotorista } from './jogador/roubo.ts';
-import { pilotar, segurar } from './humanos/piloto.ts';
-import { alvoDoEmpurrao, deltaVNoVeiculo, forcaNaPessoa, Gesto, type Alvo } from './jogador/empurrao.ts';
+import { pilotar } from './humanos/piloto.ts';
+import { alvoDoEmpurrao, deltaVNoVeiculo, forcaEmpurrando, forcaNaPessoa, Gesto, type Alvo } from './jogador/empurrao.ts';
 import { definirVerniz } from './veiculos/pinturaCarro.ts';
 import { Fumaca } from './veiculos/fumaca.ts';
 import { VisualSemaforos } from './veiculos/visualSemaforos.ts';
@@ -715,29 +715,42 @@ async function iniciar() {
   };
   const gesto = new Gesto();
   let avisouViasDeFato = false;
-  const empurrarAgora = () => {
+  let alvoGesto: Alvo | null = null;
+  const candidatosEmpurrao = (): Alvo[] => {
     const cand: Alvo[] = [];
-    populacao.hash.vizinhos(jogador.x, jogador.z, 2, (eid) => cand.push({ tipo: 'pessoa', id: eid, x: Posicao.x[eid], z: Posicao.z[eid] }));
+    populacao.hash.vizinhos(jogador.x, jogador.z, 2.2, (eid) => cand.push({ tipo: 'pessoa', id: eid, x: Posicao.x[eid], z: Posicao.z[eid] }));
     trafego.carros.forEach((c, i) => {
       if (c === jogador.carro) return;
       const d = distanciaAoVeiculo(c);
-      if (d > 1.1) return;
+      if (d > 1.2) return;
       // o ponto do veículo mais perto fica na direção do centro, à distância da lataria
       const p = c.fisica.corpo.translation(), dx = p.x - jogador.x, dz = p.z - jogador.z, l = Math.hypot(dx, dz) || 1;
       cand.push({ tipo: 'veiculo', id: i, x: jogador.x + (dx / l) * Math.max(0.3, d + 0.3), z: jogador.z + (dz / l) * Math.max(0.3, d + 0.3), massa: c.fisica.modelo.massa });
     });
-    const a = alvoDoEmpurrao(jogador.x, jogador.z, jogador.rumo, cand);
-    const fx = Math.sin(jogador.rumo), fz = Math.cos(jogador.rumo);
+    return cand;
+  };
+  /** apertou: vira de frente para quem está perto e começa o gesto (o empurrão chega no meio dele) */
+  const comecarEmpurrao = () => {
+    if (!gesto.pedir()) return;
+    alvoGesto = alvoDoEmpurrao(jogador.x, jogador.z, jogador.rumo, candidatosEmpurrao());
+    if (alvoGesto) jogador.rumo = Math.atan2(alvoGesto.x - jogador.x, alvoGesto.z - jogador.z);
+  };
+  const empurrarAgora = () => {
+    const a = alvoGesto;
+    alvoGesto = null;
     if (!a) return;
-    audio.batida(0.05);
+    const fx = Math.sin(jogador.rumo), fz = Math.cos(jogador.rumo);
     if (a.tipo === 'veiculo') {
       const c = trafego.carros[a.id];
-      if (Math.abs(c.fisica.velocidade()) > 3) return;
+      if (!c || distanciaAoVeiculo(c) > 1.4 || Math.abs(c.fisica.velocidade()) > 3) return;
+      audio.batida(0.05);
       const dv = deltaVNoVeiculo(a.massa ?? 1000), m = c.fisica.corpo.mass();
       c.fisica.corpo.applyImpulse({ x: fx * dv * m, y: 0, z: fz * dv * m }, true);
-      if ((a.massa ?? 0) > 400) mostrarAviso('Pesado demais para empurrar sozinho', 2);
+      if ((a.massa ?? 0) > 400) mostrarAviso('Carro é pesado: segure ✋ Empurrar encostado nele', 2.5);
       return;
     }
+    if (Math.hypot(Posicao.x[a.id] - jogador.x, Posicao.z[a.id] - jogador.z) > 2.3) return;
+    audio.batida(0.05);
     const vel = forcaNaPessoa(jogador.velocidadeAPe);
     const derruba = vel >= TROMBADA.derruba;
     populacao.trombar(a.id, fx, fz, vel);
@@ -747,7 +760,25 @@ async function iniciar() {
     if (derruba) justica.crime('vias_de_fato', Posicao.x[a.id], Posicao.z[a.id], a.id);
     else if (!avisouViasDeFato) { avisouViasDeFato = true; mostrarAviso('Empurrar alguém pode ser vias de fato (art. 21 da Lei das Contravenções Penais)', 4); }
   };
-  const _alvoMao = new Vector3(), _poloMao = new Vector3();
+  /** segurando o botão encostado num veículo: empurra devagar, como um carro enguiçado */
+  let empurrandoCarro = false;
+  const empurrarSegurando = (dt: number) => {
+    const fx = Math.sin(jogador.rumo), fz = Math.cos(jogador.rumo);
+    let melhor: Carro | null = null, dm = 0.55;
+    for (const c of trafego.carros) {
+      if (c === jogador.carro) continue;
+      const d = distanciaAoVeiculo(c);
+      if (d > dm) continue;
+      const p = c.fisica.corpo.translation(), dx = p.x - jogador.x, dz = p.z - jogador.z, l = Math.hypot(dx, dz) || 1;
+      if ((dx * fx + dz * fz) / l < 0.5) continue; // só o que está na frente
+      melhor = c; dm = d;
+    }
+    empurrandoCarro = !!melhor;
+    if (!melhor) return;
+    const v = melhor.fisica.corpo.linvel(), vAoLongo = v.x * fx + v.z * fz;
+    const f = forcaEmpurrando(vAoLongo) * dt;
+    melhor.fisica.corpo.applyImpulse({ x: fx * f, y: 0, z: fz * f }, true);
+  };
   const velAnterior = new Map<number, [number, number]>();
   // interpolação de quadro: desenha entre o passo de física anterior e o atual (tira o tranco)
   const interp = new Interpolador();
@@ -859,10 +890,13 @@ async function iniciar() {
         else if (d > 6 || jogador.caido > 0) { c.roubando = false; jogador.animForcada = null; c.visual.abrirPorta(0); roubo = null; }
       } else {
         jogador.andar(PASSO, e, camera.frente());
-        // empurrar com as mãos: o gesto estica os braços e, no meio dele, a força passa
-        if (e.empurrar && jogador.caido <= 0) gesto.pedir();
+        // empurrar com as mãos: um toque dá um empurrão (vira para quem está perto); segurando
+        // encostado num carro, empurra devagar. A animação de empurrar toca nos dois casos.
+        if (e.empurrar && jogador.caido <= 0) comecarEmpurrao();
         gesto.passo(PASSO);
         if (gesto.contato(PASSO)) empurrarAgora();
+        if (e.segurandoEmpurrar && jogador.caido <= 0 && !gesto.ativo) empurrarSegurando(PASSO); else empurrandoCarro = false;
+        jogador.animForcada = gesto.ativo || empurrandoCarro ? 'empurrar' : null;
         // esbarrou em alguém: andando a pessoa abre caminho, correndo tropeça, em disparada cai
         for (const t of jogador.esbarroes) {
           const eid = corposPessoas.pessoa(t.colisor);
@@ -892,17 +926,6 @@ async function iniciar() {
       jogador.humano.raiz.rotation.y = 2 * Math.atan2(pj.qy, pj.qw);
       // a animação anda no ritmo da tela (e não só nos quadros em que a física deu passo)
       jogador.humano.atualizar(dtReal);
-      // braços esticados no empurrão, por cima da animação
-      const pesoMao = gesto.peso, ossosJ = pesoMao > 0 ? jogador.humano.partesVivas?.().ossos : undefined;
-      if (ossosJ) {
-        const r = jogador.humano.raiz; r.updateMatrixWorld(true);
-        const fx = Math.sin(r.rotation.y), fz = Math.cos(r.rotation.y), ex = fz, ez = -fx;
-        for (const [lado, s] of [['l', 1], ['r', -1]] as const) {
-          _alvoMao.set(jx + fx * 0.62 + ex * s * 0.2, jy + 1.3, jz + fz * 0.62 + ez * s * 0.2);
-          _poloMao.set(jx + ex * s * 0.7 - fx * 0.2, jy + 0.9, jz + ez * s * 0.7 - fz * 0.2);
-          segurar(ossosJ, lado, _alvoMao, _poloMao, pesoMao);
-        }
-      }
       // vida no jogador: pisca, respira (forte depois de correr) e olha para quem está perto;
       // parado, olha para onde a câmera aponta
       if (jogador.humano.partesVivas && jogador.caido <= 0) {

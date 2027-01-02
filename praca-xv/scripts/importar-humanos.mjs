@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Importa os humanos CC0 da Quaternius para o jogo (roda uma vez, à mão; o resultado fica no
 // repositório em assets/humanos/ e o build só copia):
-//   node praca-xv/scripts/importar-humanos.mjs <pasta com base/, hair/ e animations/>
+//   node praca-xv/scripts/importar-humanos.mjs <pasta com base/, hair/ e animations/> [--so-animacoes]
 // - Universal Base Characters (versão gratuita): corpos masculino e feminino com rosto, olhos e
 //   sobrancelhas, cabelos e barba. Texturas reduzidas para 1024 px em WebP.
 // - Universal Animation Library 1 e 2 (versões gratuitas): só as animações que o jogo usa,
@@ -17,7 +17,8 @@ import sharp from 'sharp';
 
 const fonte = path.resolve(process.argv[2] ?? '');
 const destino = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'humanos');
-if (!fs.existsSync(path.join(fonte, 'base'))) { console.error('uso: importar-humanos.mjs <pasta com base/, hair/, animations/>'); process.exit(1); }
+const soAnimacoes = process.argv.includes('--so-animacoes');
+if (!soAnimacoes && !fs.existsSync(path.join(fonte, 'base'))) { console.error('uso: importar-humanos.mjs <pasta com base/, hair/, animations/>'); process.exit(1); }
 fs.mkdirSync(destino, { recursive: true });
 await MeshoptEncoder.ready; await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
@@ -43,13 +44,13 @@ async function malha(de, para, tamanho) {
 }
 
 const relato = [];
-for (const [de, para] of [['base/Superhero_Male_FullBody.gltf', 'homem.glb'], ['base/Superhero_Female_FullBody.gltf', 'mulher.glb']])
+if (!soAnimacoes) for (const [de, para] of [['base/Superhero_Male_FullBody.gltf', 'homem.glb'], ['base/Superhero_Female_FullBody.gltf', 'mulher.glb']])
   relato.push([para, await malha(path.join(fonte, de), path.join(destino, para), 1024)]);
-for (const c of ['Hair_SimpleParted', 'Hair_Buzzed', 'Hair_Long', 'Hair_Buns', 'Hair_Beard'])
+if (!soAnimacoes) for (const c of ['Hair_SimpleParted', 'Hair_Buzzed', 'Hair_Long', 'Hair_Buns', 'Hair_Beard'])
   relato.push([`${c}.glb`, await malha(path.join(fonte, 'hair', `${c}.gltf`), path.join(destino, `${c}.glb`), 512)]);
 const CLIPES = {
   'UAL1_Standard.glb': ['Idle_Loop', 'Walk_Loop', 'Walk_Formal_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Idle_Talking_Loop', 'Sitting_Idle_Loop', 'Sitting_Talking_Loop',
-    'Sitting_Enter', 'Sitting_Exit', 'Death01', 'Hit_Chest', 'Hit_Head', 'Crouch_Idle_Loop', 'Fixing_Kneeling', 'Driving_Loop', 'Jump_Start', 'Jump_Loop', 'Jump_Land', 'Interact', 'Dance_Loop'],
+    'Sitting_Enter', 'Sitting_Exit', 'Death01', 'Hit_Chest', 'Hit_Head', 'Crouch_Idle_Loop', 'Fixing_Kneeling', 'Driving_Loop', 'Jump_Start', 'Jump_Loop', 'Jump_Land', 'Interact', 'Dance_Loop', 'Push_Loop'],
   'UAL2_Standard.glb': ['LayToIdle', 'Hit_Knockback', 'Idle_TalkingPhone_Loop', 'Idle_FoldArms_Loop', 'Consume', 'Yes', 'Idle_No_Loop'],
 };
 for (const [arq, manter] of Object.entries(CLIPES)) {

@@ -24,7 +24,7 @@ const CLIPES: Record<string, [string, number?, boolean?]> = {
   sentado: ['Sitting_Idle_Loop'], conversar: ['Idle_Talking_Loop'], acenar: ['Yes'], assustado: ['Crouch_Idle_Loop'],
   caido: ['Hit_Knockback', 0, true], agachado: ['Crouch_Idle_Loop'], ajudar: ['Fixing_Kneeling'], comer: ['Consume'],
   olhar: ['Idle_FoldArms_Loop'], pular: ['Jump_Loop'], dirigir: ['Driving_Loop'], tropecar: ['Hit_Chest', 0, true],
-  levantar: ['LayToIdle', 0, true], sentar: ['Sitting_Enter', 0, true], levantar_banco: ['Sitting_Exit', 0, true], telefone: ['Idle_TalkingPhone_Loop'], negar: ['Idle_No_Loop'], dancar: ['Dance_Loop'],
+  levantar: ['LayToIdle', 0, true], sentar: ['Sitting_Enter', 0, true], levantar_banco: ['Sitting_Exit', 0, true], telefone: ['Idle_TalkingPhone_Loop'], empurrar: ['Push_Loop'], negar: ['Idle_No_Loop'], dancar: ['Dance_Loop'],
 };
 
 /** região do corpo pelo osso que mais puxa o vértice (esqueleto no padrão da Quaternius) */

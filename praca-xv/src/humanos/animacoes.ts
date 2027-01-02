@@ -84,6 +84,17 @@ export const POSES: Record<string, { duracao: number; laco: boolean; f: (fase: n
       quadril: [0.008 * S(t), -0.005, 0],
     }),
   },
+  // empurrar: tronco inclinado, braços esticados à frente na altura do peito, um pé atrás fazendo força
+  empurrar: {
+    duracao: 1.2, laco: true, f: (t) => ({
+      r: {
+        coluna: [16, 0, 0], peito: [8, 0, 0], cabeca: [-14, 0, 0],
+        bracoE: [-78 + 4 * S(t), 0, 10], bracoD: [-78 + 4 * S(t + 0.5), 0, -10], antebracoE: [-18, 0, 0], antebracoD: [-18, 0, 0],
+        coxaE: [-28 + 6 * S(t), 0, 4], coxaD: [18 - 6 * S(t), 0, -4], canelaE: [22, 0, 0], canelaD: [12, 0, 0], peE: [8, 0, 0], peD: [-18, 0, 0],
+      },
+      quadril: [0, -0.05, -0.04],
+    }),
+  },
   acenar: {
     duracao: 1.2, laco: true, f: (t) => ({
       r: { bracoD: [-10, 0, -150], antebracoD: [0, 0, -25 + 25 * S(t * 2)], cabeca: [-6, -10, 0], peito: [0, -6, -3], bracoE: [2, 0, 4], antebracoE: [-10, 0, 0] },

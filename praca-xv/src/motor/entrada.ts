@@ -15,6 +15,8 @@ export interface EstadoEntrada {
   desvirar: boolean;
   /** empurrar com as mãos (a pé) */
   empurrar?: boolean;
+  /** botão de empurrar seguro (para empurrar um carro devagar) */
+  segurandoEmpurrar?: boolean;
   /** quanto girar a câmera neste quadro (radianos) */
   olharX: number;
   olharY: number;
@@ -122,6 +124,7 @@ export class Entrada {
     e.camera = ap('KeyC', 'camera');
     e.desvirar = ap('KeyR', 'desvirar');
     e.empurrar = ap('KeyQ', 'empurrar');
+    e.segurandoEmpurrar = k.has('KeyQ') || !!b.get('empurrar');
     e.correr = k.has('ShiftLeft') || k.has('ShiftRight') || !!b.get('correr') || (this.joy.id >= 0 && Math.hypot(mx, my) > 0.95);
     // um toque rápido no Pular (apertou e soltou no mesmo quadro) também pula
     e.pular = k.has('Space') || !!b.get('pular') || this.apertos.has('btn:pular');
