@@ -54,7 +54,12 @@ function boasVindas(tela: HTMLElement) {
   const quadros = expande();
   const relogios: number[] = [];
   const depois = (ms: number, f: () => void) => relogios.push(window.setTimeout(f, ms));
-  const fim = () => {
+  const fim = (e?: Event) => {
+    // Atalhos (Ctrl+C, Alt+Tab) e teclas sozinhas como Shift não pulam; a tecla que pula não rola a página por baixo.
+    if (e instanceof KeyboardEvent) {
+      if (e.ctrlKey || e.metaKey || e.altKey || ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return;
+      e.preventDefault();
+    }
     relogios.forEach(clearTimeout);
     // Pulou no meio: mostra o nome inteiro enquanto a tela some, em vez de um pedaço dele.
     nome.textContent = quadros[quadros.length - 1];
@@ -72,7 +77,7 @@ function boasVindas(tela: HTMLElement) {
   quadros.slice(1).forEach((q) => depois((t += TEMPO.letra), () => { nome.textContent = q; }));
   depois((t += TEMPO.fecha), () => tela.classList.replace('teclando', 'fechou'));
   depois((t += TEMPO.recado), () => tela.classList.add('recado'));
-  depois(t + TEMPO.fica, fim);
+  depois(t + TEMPO.fica, () => fim());
 }
 
 export function comeca() {
@@ -110,5 +115,12 @@ export function paginaMontou() {
   const imagens = [...document.images].filter((i) => i.loading !== 'lazy');
   Promise.allSettled(imagens.map((i) => i.decode())).then(() => pronta('imagens'));
 }
+
+// Para quem precisa esperar a abertura sair antes de começar um trabalho pesado (o 3D sem placa de vídeo).
+export const quandoAberto = () => new Promise<void>((ok) => {
+  if (aberto) return ok();
+  const f = () => { ouvintes.delete(f); ok(); };
+  ouvintes.add(f);
+});
 
 export const useAberto = () => useSyncExternalStore((f) => { ouvintes.add(f); return () => ouvintes.delete(f); }, () => aberto);

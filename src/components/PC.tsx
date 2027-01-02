@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Power } from 'lucide-react';
 import { NICHOS } from '../dados';
 import { useIdioma } from '../idiomas';
-import { pronta, useAberto } from '../lib/carga';
+import { pronta, quandoAberto, useAberto } from '../lib/carga';
 import type { PC3D } from '../lib/pc3d';
 import Tela from './Tela';
 import { useClaro } from '../lib/tema';
@@ -71,7 +71,8 @@ export default function PC() {
     // e o 3D monta no primeiro gesto da pessoa, entrando por cima da foto com um fade, no mesmo lugar.
     import('../lib/qualidade').then(async ({ nivelInicial, sondaAparelho, semPlaca }) => {
       const aparelho = sondaAparelho();
-      if (semPlaca(aparelho)) { pronta('pc'); await gesto; }
+      // E só depois que a abertura sai: montar a cena trava a página, e travaria a digitação das boas-vindas.
+      if (semPlaca(aparelho)) { pronta('pc'); await gesto; await quandoAberto(); }
       const { criaPC } = await import('../lib/pc3d');
       if (fora) return;
       // Todo aparelho recebe o 3D; o nível de detalhe é que muda, e continua se ajustando pelo tempo de cada quadro.
