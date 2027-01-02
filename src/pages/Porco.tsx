@@ -145,7 +145,7 @@ function PontosRapidos({ faz, ativo }: { faz: (a: Acao, aviso?: string) => void;
           <span>Makin' Bacon</span>
         </button>
         <button type="button" className="porco-ponto porco-ponto-outra" disabled={!ativo} onClick={() => setOutra(true)}>
-          <span className="porco-ponto-fig" aria-hidden><CircleHelp size={30} /></span>
+          <span className="porco-ponto-fig" aria-hidden><CircleHelp size={34} /></span>
           <b>?</b>
           <span>Outra posição</span>
         </button>
@@ -169,6 +169,7 @@ function PontosRapidos({ faz, ativo }: { faz: (a: Acao, aviso?: string) => void;
           </div>
           <p id="porco-valor-dica" className="porco-dica" aria-live="polite">{valor !== '' && !ok ? `Vale de 1 a ${META}.` : ''}</p>
         </form>
+        <button type="button" className="porco-btn porco-fraco porco-largo" onClick={() => { setOutra(false); setValor(''); }}>Cancelar</button>
       </Janela>
     </>
   );
