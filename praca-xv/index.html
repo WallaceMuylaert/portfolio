@@ -45,7 +45,8 @@
     #vida-carro { display: block; height: 100%; width: 100%; background: #5fd17a; transition: width .3s; }
     #motor { display: none; color: #ff8a7a; font-size: 11px; font-weight: 700; margin-top: 4px; }
     #cartao { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); width: min(420px, 92vw); padding: 14px 16px; z-index: 6; display: none; }
-    #cartao h3 { margin: 0 0 6px; font-size: 17px; color: var(--destaque); }
+    #fechar-cartao { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border: 0; border-radius: 16px; background: rgba(0,0,0,.08); color: inherit; font-size: 16px; cursor: pointer; }
+    #cartao h3 { margin: 0 28px 6px 0; font-size: 17px; color: var(--destaque); }
     #cartao p { margin: 0; font-size: 14px; line-height: 1.5; }
     #cartao small { display: block; margin-top: 8px; opacity: .7; }
     #falas { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
@@ -108,7 +109,7 @@
   </div>
   <div id="aviso" class="painel"></div>
   <div id="velocimetro" class="painel"><b>0</b>km/h<div class="vida"><i id="vida-carro"></i></div><div id="motor">Motor parou</div></div>
-  <div id="cartao" class="painel"><h3></h3><p></p><small></small></div>
+  <div id="cartao" class="painel"><button id="fechar-cartao" aria-label="Fechar">✕</button><h3></h3><p></p><small></small></div>
   <div id="falas"></div>
   <div id="joy"><div id="joy-pino"></div></div>
   <div id="botoes">

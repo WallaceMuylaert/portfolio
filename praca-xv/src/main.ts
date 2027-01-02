@@ -538,14 +538,23 @@ async function iniciar() {
   const debug = params.has('debug');
   if (debug) $('debug').style.display = 'block';
 
-  let cartaoAte = 0, ultimoLugar = '';
+  let cartaoAte = 0, placaPerto = '', cartaoDe = '';
+  const fecharCartao = () => { $('cartao').style.display = 'none'; cartaoAte = 0; cartaoDe = ''; };
+  // fecha no X, num toque no cartão ou arrastando para cima
+  {
+    const c = $('cartao');
+    let y0 = 0;
+    c.addEventListener('pointerdown', (ev) => { y0 = ev.clientY; ev.stopPropagation(); });
+    c.addEventListener('pointerup', (ev) => { ev.stopPropagation(); if (Math.abs(ev.clientY - y0) < 12 || y0 - ev.clientY > 30) fecharCartao(); });
+  }
   const mostrarTexto = (titulo: string, texto: string, rodape: string) => {
     const c = $('cartao');
     c.querySelector('h3')!.textContent = titulo;
     c.querySelector('p')!.textContent = texto;
     c.querySelector('small')!.textContent = rodape;
     c.style.display = 'block';
-    cartaoAte = performance.now() + 11000;
+    cartaoAte = performance.now() + 9000;
+    cartaoDe = '';
   };
   const mostrarCartao = (nome: string) => {
     const h = HISTORIA[nome];
@@ -556,7 +565,9 @@ async function iniciar() {
     c.querySelector('p')!.textContent = h.texto;
     c.querySelector('small')!.textContent = novo ? 'Anotado no seu caderno de história.' : 'Já está no seu caderno.';
     c.style.display = 'block';
-    cartaoAte = performance.now() + 11000;
+    // a história fica até você fechar ou se afastar da placa
+    cartaoAte = 0;
+    cartaoDe = nome;
     atualizarCaderno();
   };
 
@@ -823,6 +834,9 @@ async function iniciar() {
         mostrarAviso(`“${v.produto.pedido}” (${Carteira.formatar(PRECOS.ambulante)})`, 2.5);
         setTimeout(() => populacao.falar(v.eid, v.produto.resposta), 900);
         }
+      } else if (!pertoDeVeiculo() && !interagivelPerto && placaPerto) {
+        // ler a placa do lugar histórico: só quando você pede
+        if (cartaoDe === placaPerto) fecharCartao(); else mostrarCartao(placaPerto);
       } else if (!pertoDeVeiculo() && interagivelPerto) {
         // sentar no banco, comprar um lanche...: o mesmo cadastro que as pessoas da rua usam
         const { item, vaga } = interagivelPerto;
@@ -1112,13 +1126,14 @@ async function iniciar() {
     interagivelPerto = !jogador.carro && !jogador.interacao && !pertoDeCarro && !ambulantePerto ? interacoes.perto(jogador.x, jogador.z) : null;
     if (ambulantePerto) novoAviso = toque ? 'Toque em Comprar' : 'E: comprar';
     else if (interagivelPerto) novoAviso = toque ? `Toque em ${interagivelPerto.item.tipo.verbo}` : `E: ${interagivelPerto.item.tipo.verbo.toLowerCase()}`;
+    else if (placaPerto && cartaoDe !== placaPerto && !jogador.carro) novoAviso = toque ? `Placa: ${placaPerto}. Toque em Ler a placa` : `Placa: ${placaPerto}. E: ler a placa`;
     else if (jogador.interacao?.fase === 'dentro' && !jogador.interacao.tipo.duracao) novoAviso = toque ? 'Mexa o joystick para levantar' : 'Mexa-se ou aperte E para levantar';
     if (jogador.carro) novoAviso = jogador.carro.fisica.capotado() ? (toque ? 'Carro virado: toque em Desvirar' : 'Carro virado: R para desvirar') : '';
     else if (pertoDeCarro) novoAviso = toque ? 'Toque em Entrar para entrar no carro' : 'E para entrar no carro';
     if (performance.now() < avisoFixoAte) novoAviso = avisoFixo;
     if (novoAviso !== aviso) { aviso = novoAviso; $('aviso').textContent = aviso; $('aviso').style.display = aviso ? 'block' : 'none'; }
     // botões de toque mudam com a situação: a pé, perto de um carro, dirigindo
-    const modo = jogador.carro ? (jogador.carro.fisica.capotado() ? 'virado' : 'carro') : pertoDeCarro ? 'perto' : jogador.interacao ? 'interagindo' : interagivelPerto ? `objeto:${interagivelPerto.item.tipo.verbo}` : 'pe';
+    const modo = jogador.carro ? (jogador.carro.fisica.capotado() ? 'virado' : 'carro') : pertoDeCarro ? 'perto' : jogador.interacao ? 'interagindo' : interagivelPerto ? `objeto:${interagivelPerto.item.tipo.verbo}` : placaPerto && !ambulantePerto ? `objeto:${cartaoDe === placaPerto ? 'Fechar a placa' : 'Ler a placa'}` : 'pe';
     if (modo !== modoBotoes) {
       modoBotoes = modo;
       const mostra: Record<string, string> = modo === 'pe' ? { correr: 'Correr', pular: 'Pular', empurrar: '✋ Empurrar' }
@@ -1137,7 +1152,8 @@ async function iniciar() {
     // lugar histórico perto
     let lugar = '';
     for (const l of historicos) if (Math.hypot(l.x - jogador.x, l.z - jogador.z) < 14) { lugar = l.nome ?? ''; break; }
-    if (lugar && lugar !== ultimoLugar) mostrarCartao(lugar);
+    placaPerto = lugar && HISTORIA[lugar] ? lugar : '';
+    if (cartaoDe && cartaoDe !== lugar) fecharCartao();
     if (lugar && missoes.chegou(lugar) && !dialogoAberto()) perguntar(lugar);
     // pista da missão: para onde ir, a quantos metros
     const etapaM = missoes.etapa();
@@ -1151,9 +1167,8 @@ async function iniciar() {
         $('missao').innerHTML = `<b>Missão</b> ${etapaM.pista} · ${seta} ${Math.round(Math.hypot(dx, dz))} m`;
       }
     }
-    if (lugar) ultimoLugar = lugar; else if (performance.now() > cartaoAte) ultimoLugar = '';
     $('local').textContent = lugar || (jogador.carro ? 'Centro do Rio' : 'Praça XV');
-    if (cartaoAte && performance.now() > cartaoAte) { $('cartao').style.display = 'none'; cartaoAte = 0; }
+    if (cartaoAte && performance.now() > cartaoAte) fecharCartao();
     // falas
     for (let i = falas.length - 1; i >= 0; i--) {
       const f = falas[i];
