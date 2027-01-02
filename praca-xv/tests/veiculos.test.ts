@@ -17,7 +17,7 @@ import type { Mapa } from '../src/mundo/tipos.ts';
 
 const R = RAPIER as unknown as Rapier;
 const DT = 1 / 60;
-const E = (o: Partial<EstadoEntrada>): EstadoEntrada => ({ mx: 0, my: 0, correr: false, pular: false, freio: false, usar: false, buzina: false, camera: false, desvirar: false, olharX: 0, olharY: 0, ...o });
+const E = (o: Partial<EstadoEntrada>): EstadoEntrada => ({ mx: 0, my: 0, correr: false, pular: false, freio: false, usar: false, buzina: false, camera: false, desvirar: false, empurrar: false, olharX: 0, olharY: 0, ...o });
 
 async function mundo() {
   await RAPIER.init();

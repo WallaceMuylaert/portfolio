@@ -15,7 +15,7 @@ test('a pé: fica no chão, acelera, para, pula, sobe meio-fio e para na parede'
   w.createCollider(R.ColliderDesc.cuboid(5, 3, 0.3).setTranslation(0, 3, 40).setCollisionGroups(grupos(GRUPO.PREDIO, 0xffff)), c);
   w.createCollider(R.ColliderDesc.cuboid(5, 0.075, 2).setTranslation(0, 0.115, 20).setCollisionGroups(grupos(GRUPO.CHAO, 0xffff)), c);
   const j = new Jogador(R as never, w, fabricaProcedural(), 0, 0);
-  const E = (o: Partial<EstadoEntrada>): EstadoEntrada => ({ mx: 0, my: 0, correr: false, pular: false, freio: false, usar: false, buzina: false, camera: false, desvirar: false, olharX: 0, olharY: 0, ...o });
+  const E = (o: Partial<EstadoEntrada>): EstadoEntrada => ({ mx: 0, my: 0, correr: false, pular: false, freio: false, usar: false, buzina: false, camera: false, desvirar: false, empurrar: false, olharX: 0, olharY: 0, ...o });
   const passo = (e: EstadoEntrada, n: number) => { for (let i = 0; i < n; i++) { j.andar(1 / 60, e, [0, 1]); w.step(); } };
   passo(E({}), 300);
   assert.ok(Math.abs(j.y - 0.04) < 0.01, `parado afundou: y ${j.y}`);
@@ -48,7 +48,7 @@ test('a pé: não atravessa outras pessoas e avisa em quem esbarrou, com a veloc
     let esbarrou = 0, velNoEsbarrao = 0;
     for (let i = 0; i < 240; i++) {
       npcs.atualizar([pessoa], j.x, j.z);
-      j.andar(1 / 60, { mx: 0, my: 1, correr: correndo, pular: false, freio: false, usar: false, buzina: false, camera: false, desvirar: false, olharX: 0, olharY: 0 }, [0, 1]);
+      j.andar(1 / 60, { mx: 0, my: 1, correr: correndo, pular: false, freio: false, usar: false, buzina: false, camera: false, desvirar: false, empurrar: false, olharX: 0, olharY: 0 }, [0, 1]);
       for (const t of j.esbarroes) if (npcs.pessoa(t.colisor) === 7) { esbarrou++; velNoEsbarrao = Math.max(velNoEsbarrao, t.vel); }
       w.step();
     }

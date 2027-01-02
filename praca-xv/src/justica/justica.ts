@@ -7,13 +7,14 @@
 //
 // Só lógica, sem desenho: roda igual no jogo, nos testes e no executável de PC.
 
-export type TipoInfracao = 'roubo_veiculo' | 'furto_veiculo' | 'lesao_transito' | 'fuga_local';
+export type TipoInfracao = 'roubo_veiculo' | 'furto_veiculo' | 'lesao_transito' | 'fuga_local' | 'vias_de_fato';
 
 export const INFRACOES: Record<TipoInfracao, { nome: string; lei: string; gravidade: number; violencia: boolean }> = {
   roubo_veiculo: { nome: 'roubo de veículo', lei: 'art. 157 do Código Penal', gravidade: 3, violencia: true },
   furto_veiculo: { nome: 'furto de veículo', lei: 'art. 155 do Código Penal', gravidade: 2, violencia: false },
   lesao_transito: { nome: 'lesão corporal no trânsito', lei: 'art. 303 do Código de Trânsito', gravidade: 2, violencia: false },
   fuga_local: { nome: 'fugir do local do acidente', lei: 'art. 305 do Código de Trânsito', gravidade: 1, violencia: false },
+  vias_de_fato: { nome: 'vias de fato (empurrar e derrubar alguém)', lei: 'art. 21 da Lei das Contravenções Penais', gravidade: 1, violencia: true },
 };
 
 export interface Infracao { tipo: TipoInfracao; quando: number; x: number; z: number; testemunhas: number }
@@ -61,13 +62,33 @@ export class Ficha {
   /** acordo: parcela tudo o que deve a um dono (a PGE e a PGM fazem acordo para quem quer pagar) */
   parcelar(dono: Dono, vezes = 6) { for (const d of this.dividas) if (d.dono === dono && !d.parcelas) d.parcelas = { total: vezes, pagas: 0 }; }
 
-  /** virou o dia: paga uma parcela de cada acordo; quem não fez acordo vê a dívida crescer (juros e multa) */
-  virarDia() {
+  /**
+   * virou o dia: paga uma parcela de cada acordo; quem não fez acordo vê a dívida crescer (juros e multa).
+   * `pagar` tira a parcela do bolso; sem dinheiro a parcela atrasa e a dívida cresce como sem acordo.
+   */
+  virarDia(pagar: (valor: number, oque: string) => boolean = () => true) {
     for (const d of this.dividas) {
-      if (d.parcelas) d.parcelas.pagas = Math.min(d.parcelas.total, d.parcelas.pagas + 1);
+      if (d.parcelas && pagar(Math.round(d.valor / d.parcelas.total), `parcela: ${d.oque}`)) d.parcelas.pagas = Math.min(d.parcelas.total, d.parcelas.pagas + 1);
       else d.valor = Math.round(d.valor * 1.02);
     }
     this.dividas = this.dividas.filter((d) => !d.parcelas || d.parcelas.pagas < d.parcelas.total);
+  }
+
+  /** paga à vista o que der com `dinheiro`, das dívidas mais antigas para as mais novas; devolve quanto pagou */
+  pagar(dinheiro: number, dono?: Dono): number {
+    let resta = Math.floor(dinheiro), pago = 0;
+    for (const d of this.dividas) {
+      if (resta <= 0) break;
+      if (dono && d.dono !== dono) continue;
+      const falta = Math.round(d.valor * (d.parcelas ? 1 - d.parcelas.pagas / d.parcelas.total : 1));
+      const v = Math.min(falta, resta);
+      resta -= v; pago += v;
+      if (v >= falta) d.valor = 0;
+      else if (d.parcelas) d.valor = Math.round((falta - v) * d.parcelas.total / (d.parcelas.total - d.parcelas.pagas));
+      else d.valor -= v;
+    }
+    this.dividas = this.dividas.filter((d) => d.valor > 0);
+    return pago;
   }
 
   salvar(): Estado { return { infracoes: this.infracoes, dividas: this.dividas, antecedentes: this.antecedentes }; }

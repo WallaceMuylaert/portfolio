@@ -23,6 +23,8 @@ export interface PortaJustica {
   cartao(titulo: string, texto: string, rodape: string): void;
   /** o tempo passa (prisão): avança dias e põe o jogador no começo */
   cumprirPrisao(dias: number): void;
+  /** o bolso do jogador: paga parcelas e dívidas (sem ele, a parcela sai de graça como antes) */
+  carteira?: { readonly saldo: number; pagar(valor: number, motivo: string): boolean };
 }
 
 const CHAVE = 'pracaViva.ficha';
@@ -101,7 +103,13 @@ export class JogoJustica {
     if (this.relogioHud <= 0) { this.relogioHud = 0.5; this.atualizarHud(); }
   }
 
-  virarDia() { this.ficha.virarDia(); this.salvar(); this.atualizarHud(); }
+  virarDia() {
+    const c = this.porta.carteira;
+    let atrasou = false;
+    this.ficha.virarDia(c ? (v, oque) => { const ok = c.pagar(v, oque); if (!ok) atrasou = true; return ok; } : undefined);
+    if (atrasou) this.porta.aviso('Parcela do acordo atrasada: sem dinheiro no bolso, a dívida cresceu', 4);
+    this.salvar(); this.atualizarHud();
+  }
 
   private atualizarHud() {
     const n = this.ficha.nivel();
@@ -164,6 +172,13 @@ export class JogoJustica {
     const opcoes = tela.querySelector('.opcoes')!;
     opcoes.innerHTML = '';
     const botao = (rotulo: string, f: () => void) => { const b = document.createElement('button'); b.className = 'principal'; b.textContent = rotulo; b.onclick = f; opcoes.appendChild(b); };
+    const c = this.porta.carteira;
+    if (c && c.saldo > 0) botao(`Pagar com a carteira (${reais(Math.min(c.saldo, this.ficha.total()))})`, () => {
+      const pago = this.ficha.pagar(Math.min(c.saldo, this.ficha.total() + 1));
+      if (pago) c.pagar(pago, 'pagamento de dívida');
+      this.porta.aviso(this.ficha.total() > 0 ? `Pagou ${reais(pago)}. Ainda deve ${reais(this.ficha.total())}` : `Pagou ${reais(pago)}. Dívida quitada!`, 4);
+      this.salvar(); tela.style.display = 'none'; this.atualizarHud();
+    });
     if (this.ficha.dividas.some((d) => !d.parcelas)) botao('Fazer acordo e parcelar', () => { for (const d of donos) this.ficha.parcelar(d); this.salvar(); tela.style.display = 'none'; this.atualizarHud(); });
     botao('Fechar', () => { tela.style.display = 'none'; });
   }

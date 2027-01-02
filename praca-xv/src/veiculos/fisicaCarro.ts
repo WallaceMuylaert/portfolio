@@ -4,6 +4,7 @@
 // As rodas não são corpos: cada uma é um raio lançado para baixo que calcula mola,
 // amortecedor e atrito com o chão. É o mesmo modelo usado em muitos jogos de mundo aberto,
 // porque é estável e barato mesmo com vários carros.
+import { desempenho, engasgo } from './motorDano.ts';
 import type { Rapier } from '../motor/fisica.ts';
 import { GRUPO, grupos } from '../motor/fisica.ts';
 import type { RigidBody, World, DynamicRayCastVehicleController, Collider } from '@dimforge/rapier3d-compat';
@@ -69,6 +70,8 @@ export class FisicaCarro {
   esterco = 0;
   /** 0 a 1: acumula com as batidas */
   dano = 0;
+  /** relógio do motor (para o engasgo) */
+  private relogio = 0;
 
   constructor(R: Rapier, mundo: World, modelo: ModeloCarro, x: number, z: number, angulo: number) {
     this.modelo = modelo;
@@ -129,9 +132,13 @@ export class FisicaCarro {
     // gira o volante rápido e volta ao centro mais rápido ainda (o carro "endireita" sozinho)
     this.esterco += (alvo - this.esterco) * Math.min(1, dt * (Math.abs(alvo) < Math.abs(this.esterco) ? 10 : 7));
     this.freioDeMao = freioDeMao;
-    const quebrado = this.dano > 0.95;
-    const limite = Math.abs(v) < this.modelo.velocidadeMax * (1 - this.dano * 0.5);
-    const forca = quebrado ? 0 : acelerador * this.modelo.forcaMotor * (limite || Math.sign(acelerador) !== Math.sign(v) ? 1 : 0);
+    // motor machucado: perde força e velocidade máxima, e com fumaça preta engasga
+    this.relogio += dt;
+    const d = desempenho(this.dano, this.modelo.velocidadeMax);
+    const limite = Math.abs(v) < d.velMax;
+    const forca = acelerador * this.modelo.forcaMotor * d.forca * engasgo(this.dano, this.relogio) * (limite || Math.sign(acelerador) !== Math.sign(v) ? 1 : 0);
+    // acima do que o motor machucado aguenta, ele segura o carro (freio-motor), até na descida
+    const excesso = Math.abs(v) > d.velMax * 1.05 + 0.5 ? 6 : 0;
     const n = this.nRodas, fr = this.frente, [aF, aT] = this.modelo.aderencia;
     // freio proporcional ao peso (o ônibus precisa de muito mais que a bicicleta)
     const escalaFreio = this.modelo.massa / 1300;
@@ -141,7 +148,7 @@ export class FisicaCarro {
       // carros: tração nas quatro, um pouco mais atrás; duas rodas: só a de trás
       const parte = this.modelo.duasRodas ? (naFrente ? 0 : 1) : naFrente ? 0.4 / fr : 0.6 / (n - fr);
       this.veiculo.setWheelEngineForce(i, forca * parte * (this.modelo.duasRodas ? 1 : 2));
-      const f = (freio * 55 + (freioDeMao && !naFrente ? 90 : 0) + (acelerador === 0 && freio === 0 ? 3 : 0)) * escalaFreio * (4 / n);
+      const f = (freio * 55 + (freioDeMao && !naFrente ? 90 : 0) + (acelerador === 0 && freio === 0 ? 3 : 0) + excesso) * escalaFreio * (4 / n);
       this.veiculo.setWheelBrake(i, f);
       // freio de mão solta a traseira: dá para derrapar
       this.veiculo.setWheelFrictionSlip(i, freioDeMao && !naFrente ? aT * 0.5 : naFrente ? aF : aT);

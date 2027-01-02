@@ -24,7 +24,7 @@ import { ESBOCO } from '../src/mundo/esboco.ts';
 const MAPA = new URL('../gerado/mapa-jogo.json', import.meta.url);
 const SEM_MAPA = !existsSync(MAPA) && 'sem o mapa';
 const R = RAPIER as unknown as Rapier;
-const E = (o: object) => ({ mx: 0, my: 0, correr: false, pular: false, freio: false, usar: false, buzina: false, camera: false, desvirar: false, olharX: 0, olharY: 0, ...o });
+const E = (o: object) => ({ mx: 0, my: 0, correr: false, pular: false, freio: false, usar: false, buzina: false, camera: false, desvirar: false, empurrar: false, olharX: 0, olharY: 0, ...o });
 
 let cache: { mapa: Mapa; nav: ReturnType<typeof montarNavegacao> } | null = null;
 const real = () => {
@@ -130,7 +130,7 @@ test('destinos: a célula onde o campo zera fica dentro do raio de chegada (sen�
 
 // ---------------------------------------------------------------- atravessando
 
-test('quem está caído no chão continua visível para carros e bonde (hash espacial)', { skip: SEM_MAPA, todo: 'separarCorpos refaz o hash sem os caídos; trafego.passo e o bonde (main.ts) usam esse hash e passam por cima de quem está no chão' }, () => {
+test('quem está caído no chão continua visível para carros e bonde (hash espacial)', { skip: SEM_MAPA }, () => {
   const { pop, ctx, passo } = populacaoDoJogo(60);
   for (let i = 0; i < 30; i++) passo();
   const e = pop.vivos[0];

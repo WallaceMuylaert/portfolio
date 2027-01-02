@@ -14,7 +14,7 @@ import { Populacao, Posicao, Mente, type Contexto } from '../src/npc/populacao.t
 import { Acao } from '../src/npc/mente.ts';
 import type { EstadoEntrada } from '../src/motor/entrada.ts';
 
-const E = (o: Partial<EstadoEntrada>): EstadoEntrada => ({ mx: 0, my: 0, correr: false, pular: false, freio: false, usar: false, buzina: false, camera: false, desvirar: false, olharX: 0, olharY: 0, ...o });
+const E = (o: Partial<EstadoEntrada>): EstadoEntrada => ({ mx: 0, my: 0, correr: false, pular: false, freio: false, usar: false, buzina: false, camera: false, desvirar: false, empurrar: false, olharX: 0, olharY: 0, ...o });
 
 test('cadastro: banco e quiosque viram interações com vaga, raio e ocupação', () => {
   const it = new Interacoes([{ id: 'b1', tipo: 'banco', x: 10, z: 0 }, { id: 'q1', tipo: 'comida', x: -10, z: 0 }, { id: 'a1', tipo: 'arvore', x: 0, z: 5 }]);

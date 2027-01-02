@@ -23,7 +23,7 @@ const CENARIO = new URL('../gerado/cenario/', import.meta.url);
 const nada: unknown = new Proxy(() => nada, { get: (_, k) => (k === 'width' || k === 'height' ? 64 : nada), apply: () => nada });
 (globalThis as Record<string, unknown>).document ??= { createElement: () => nada };
 
-const E = (o: Partial<EstadoEntrada>): EstadoEntrada => ({ mx: 0, my: 0, correr: false, pular: false, freio: false, usar: false, buzina: false, camera: false, desvirar: false, olharX: 0, olharY: 0, ...o });
+const E = (o: Partial<EstadoEntrada>): EstadoEntrada => ({ mx: 0, my: 0, correr: false, pular: false, freio: false, usar: false, buzina: false, camera: false, desvirar: false, empurrar: false, olharX: 0, olharY: 0, ...o });
 
 test('mapa real: jogador não atravessa tronco, grade, estátua, banco, prédio nem escada', { skip: !existsSync(MAPA) && 'rode o preparar-mapa antes', timeout: 240000 }, async () => {
   await RAPIER.init();

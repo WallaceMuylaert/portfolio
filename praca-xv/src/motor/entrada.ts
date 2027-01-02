@@ -13,13 +13,15 @@ export interface EstadoEntrada {
   buzina: boolean;
   camera: boolean;
   desvirar: boolean;
+  /** empurrar com as mãos (a pé) */
+  empurrar?: boolean;
   /** quanto girar a câmera neste quadro (radianos) */
   olharX: number;
   olharY: number;
 }
 
 export class Entrada {
-  readonly estado: EstadoEntrada = { mx: 0, my: 0, correr: false, pular: false, freio: false, usar: false, buzina: false, camera: false, desvirar: false, olharX: 0, olharY: 0 };
+  readonly estado: EstadoEntrada = { mx: 0, my: 0, correr: false, pular: false, freio: false, usar: false, buzina: false, camera: false, desvirar: false, empurrar: false, olharX: 0, olharY: 0 };
   readonly toque = matchMedia('(pointer: coarse)').matches;
   private teclas = new Set<string>();
   private apertos = new Set<string>();
@@ -119,6 +121,7 @@ export class Entrada {
     e.buzina = ap('KeyH', 'buzina');
     e.camera = ap('KeyC', 'camera');
     e.desvirar = ap('KeyR', 'desvirar');
+    e.empurrar = ap('KeyQ', 'empurrar');
     e.correr = k.has('ShiftLeft') || k.has('ShiftRight') || !!b.get('correr') || (this.joy.id >= 0 && Math.hypot(mx, my) > 0.95);
     // um toque rápido no Pular (apertou e soltou no mesmo quadro) também pula
     e.pular = k.has('Space') || !!b.get('pular') || this.apertos.has('btn:pular');

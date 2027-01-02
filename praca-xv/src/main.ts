@@ -38,7 +38,9 @@ import { Interpolador, type Pose } from './motor/interpolacao.ts';
 import { Semaforos } from './veiculos/semaforos.ts';
 import { contatoComCarro } from './veiculos/contatoPessoa.ts';
 import { RouboCarro, portaDoMotorista } from './jogador/roubo.ts';
-import { pilotar } from './humanos/piloto.ts';
+import { pilotar, segurar } from './humanos/piloto.ts';
+import { alvoDoEmpurrao, deltaVNoVeiculo, forcaNaPessoa, Gesto, type Alvo } from './jogador/empurrao.ts';
+import { definirVerniz } from './veiculos/pinturaCarro.ts';
 import { Fumaca } from './veiculos/fumaca.ts';
 import { VisualSemaforos } from './veiculos/visualSemaforos.ts';
 import { VisualChuva } from './mundo/visualChuva.ts';
@@ -272,6 +274,7 @@ async function iniciar() {
     const p = PERFIS[n];
     renderer.setPixelRatio(Math.min(devicePixelRatio, p.resolucao));
     populacao.fatorGente = p.gente;
+    definirVerniz(n !== 'baixo'); // verniz do carro custa um pouco a mais: fica de fora no Baixo
     multidao.maxBonecos = p.bonecos;
     distanciaNevoa = p.distancia;
     blocos?.materiais.nitidez(p.nitidez);
@@ -299,6 +302,7 @@ async function iniciar() {
   (globalThis as Record<string, unknown>).desempenho = () => medidor.relatorio(memoriaJsMB());
   const trafegoGrupo = mundo.grupo;
   const trafego = new Trafego(R, fisica, mundo.rede, trafegoGrupo, eventos, MOVEL ? 9 : 14);
+  trafego.pessoas = (x, z, r, visitar) => populacao.hash.vizinhos(x, z, r, (e) => visitar(Posicao.x[e], Posicao.z[e], Movimento.vx[e], Movimento.vz[e]));
   // semáforos nos cruzamentos: os carros param no vermelho, as pessoas atravessam no verde
   const semaforos = new Semaforos(mundo.rede);
   trafego.semaforos = semaforos;
@@ -364,14 +368,22 @@ async function iniciar() {
     const melhor = trafego.vagaLivrePerto(mundo.rede.faixas, alvo.x, alvo.z, base);
     if (!melhor) return null;
     const c = trafego.estacionar(melhor.x, melhor.z, melhor.angulo, { ...base, nome: 'Patrulha', tipo: 'viatura da polícia', trafego: 0 }, '#f2f2f2');
-    // faixa azul e giroflex: desenho próprio, sem brasão de nenhuma polícia de verdade
+    // faixa azul (o giroflex já vem no desenho do carro): desenho próprio, sem brasão de nenhuma polícia de verdade
     const azul = new MeshStandardNodeMaterial({ color: '#1f3f8f', roughness: 0.5 });
-    const luz = new MeshStandardNodeMaterial({ color: '#c02020', emissive: '#ff2a2a', emissiveIntensity: 1.5 });
     const [mx, my, mz] = base.meio;
     const faixa = new Mesh(new BoxGeometry(mx * 2 + 0.02, 0.16, mz * 1.6), azul); faixa.position.set(0, my * 0.1, 0); c.visual.carroceria.add(faixa);
-    const giroflex = new Mesh(new BoxGeometry(1.1, 0.12, 0.25), luz); giroflex.position.set(0, my * 0.6 + my * 0.95 + 0.1, -mz * 0.08); c.visual.carroceria.add(giroflex);
     return c;
   })();
+  // dinheiro do bolso: entra por missões do caderno, sai no lanche e no ambulante
+  const carteira = Carteira.carregar();
+  const mostrarDinheiro = (pisca?: number) => {
+    const el = document.getElementById('dinheiro');
+    if (!el) return;
+    el.textContent = Carteira.formatar(carteira.saldo);
+    if (pisca) { el.dataset.sinal = pisca > 0 ? 'mais' : 'menos'; el.classList.remove('pisca'); void el.offsetWidth; el.classList.add('pisca'); }
+  };
+  carteira.aoMudar = (m) => { mostrarDinheiro(m.valor); carteira.salvar(); };
+  mostrarDinheiro();
   const justica = new JogoJustica({
     populacao, grade: mundo.grade, interacoes, cena,
     jogador: () => ({ x: jogador.x, z: jogador.z, noCarro: !!jogador.carro, velocidade: jogador.carro ? Math.abs(jogador.carro.fisica.velocidade()) : jogador.velocidadeAPe }),
@@ -379,6 +391,7 @@ async function iniciar() {
     praca: (() => { const c = mapa.lugares.find((l) => /chafariz/i.test(l.nome ?? '')); return { x: (c?.x ?? jx) + 25, z: c?.z ?? jz }; })(),
     aviso: (t, seg) => mostrarAviso(t, seg),
     cartao: (t, txt, r) => mostrarTexto(t, txt, r),
+    carteira: { get saldo() { return carteira.saldo; }, pagar: (v, m) => carteira.pagar(v, m) },
     cumprirPrisao: (dias) => {
       if (jogador.carro) jogador.sair();
       for (let d = 0; d < dias; d++) { relogio.andar(24 * 60); justica.virarDia(); }
@@ -454,8 +467,8 @@ async function iniciar() {
   // ---------- interface ----------
   const toque = entrada.toque;
   $('lista-ajuda').innerHTML = toque
-    ? '<li>Arraste do lado esquerdo para andar: de leve anda, até o fim corre</li><li>Arraste do lado direito para olhar</li><li><b>Correr</b> dispara, <b>Pular</b> pula</li><li>Perto de um carro parado aparece <b>Entrar</b></li><li>No carro: o joystick acelera, freia e vira; <b>Freio</b> puxa o freio de mão</li><li>Chegue perto dos lugares históricos para completar o caderno</li><li>Tomar o carro de alguém, atropelar e fugir são crimes: a polícia vem e o caso vai até o juiz</li>'
-    : '<li><kbd>W A S D</kbd> ou setas: andar</li><li>Mouse: olhar (clique na tela para travar o cursor)</li><li><kbd>Shift</kbd> correr, <kbd>Espaço</kbd> pular</li><li><kbd>E</kbd> perto de um carro parado: entrar e sair</li><li>No carro: <kbd>W S</kbd> acelera e freia, <kbd>A D</kbd> vira, <kbd>Espaço</kbd> freio de mão, <kbd>H</kbd> buzina, <kbd>R</kbd> desvira</li><li>Chegue perto dos lugares históricos para completar o caderno</li><li>Tomar o carro de alguém, atropelar e fugir são crimes: a polícia vem e o caso vai até o juiz</li>';
+    ? '<li>Arraste do lado esquerdo para andar: de leve anda, até o fim corre</li><li>Arraste do lado direito para olhar</li><li><b>Correr</b> dispara, <b>Pular</b> pula, <b>✋ Empurrar</b> empurra quem ou o que está na frente</li><li>Perto de um carro parado aparece <b>Entrar</b></li><li>No carro: o joystick acelera, freia e vira; <b>Freio</b> puxa o freio de mão</li><li>Chegue perto dos lugares históricos para completar o caderno</li><li>Tomar o carro de alguém, atropelar e fugir são crimes: a polícia vem e o caso vai até o juiz</li>'
+    : '<li><kbd>W A S D</kbd> ou setas: andar</li><li>Mouse: olhar (clique na tela para travar o cursor)</li><li><kbd>Shift</kbd> correr, <kbd>Espaço</kbd> pular, <kbd>Q</kbd> empurrar</li><li><kbd>E</kbd> perto de um carro parado: entrar e sair</li><li>No carro: <kbd>W S</kbd> acelera e freia, <kbd>A D</kbd> vira, <kbd>Espaço</kbd> freio de mão, <kbd>H</kbd> buzina, <kbd>R</kbd> desvira</li><li>Chegue perto dos lugares históricos para completar o caderno</li><li>Tomar o carro de alguém, atropelar e fugir são crimes: a polícia vem e o caso vai até o juiz</li>';
   const mostrarAjuda = (v: boolean) => ($('ajuda').style.display = v ? 'grid' : 'none');
   $('jogar').onclick = () => { audio.iniciar(); mostrarAjuda(false); };
   $('b-ajuda').onclick = () => mostrarAjuda(true);
@@ -476,16 +489,6 @@ async function iniciar() {
   let salvoMissoes = null;
   try { salvoMissoes = JSON.parse(localStorage.getItem('pracaViva.missoes') ?? 'null'); } catch { /* sem armazenamento */ }
   const missoes = new Missoes(MISSOES, salvoMissoes);
-  // dinheiro do bolso: entra por missões do caderno, sai no lanche e no ambulante
-  const carteira = Carteira.carregar();
-  const mostrarDinheiro = (pisca?: number) => {
-    const el = document.getElementById('dinheiro');
-    if (!el) return;
-    el.textContent = Carteira.formatar(carteira.saldo);
-    if (pisca) { el.dataset.sinal = pisca > 0 ? 'mais' : 'menos'; el.classList.remove('pisca'); void el.offsetWidth; el.classList.add('pisca'); }
-  };
-  carteira.aoMudar = (m) => { mostrarDinheiro(m.valor); carteira.salvar(); };
-  mostrarDinheiro();
   const salvarMissoes = () => { try { localStorage.setItem('pracaViva.missoes', JSON.stringify(missoes.estado)); } catch { /* */ } };
   let perguntando = '';
   const abrirCaderno = () => {
@@ -508,10 +511,12 @@ async function iniciar() {
     // embaralha as opções (a certa não fica sempre em primeiro)
     const ordem = e.opcoes.map((_, i) => i).sort(() => Math.random() - 0.5);
     dialogo(lugar, e.pergunta, ordem.map((i) => ({ rotulo: e.opcoes[i], acao: () => {
+      // a bolsa paga só a primeira vez: refazer a missão é para aprender, não para juntar dinheiro
+      const idAtiva = missoes.estado.ativa?.id, jaFeita = missoes.estado.concluidas.some((c) => c.id === idAtiva);
       const r = missoes.responder(i)!;
       salvarMissoes();
-      if (r.certo) carteira.ganhar(GANHOS.acertoMissao, 'acerto no caderno');
-      if (r.fim) carteira.ganhar(GANHOS.missao, 'bolsa da missão');
+      if (!jaFeita && r.certo) carteira.ganhar(GANHOS.acertoMissao, 'acerto no caderno');
+      if (!jaFeita && r.fim) carteira.ganhar(GANHOS.missao, 'bolsa da missão');
       const prox = missoes.etapa();
       dialogo(r.certo ? 'Isso mesmo!' : 'Quase', `${r.certo ? '' : `A resposta é: ${e.opcoes[e.certa]}. `}${r.explica}${r.fim ? ' Missão concluída!' : ''}`,
         [{ rotulo: r.fim ? 'Fechar' : 'Próxima pista', acao: () => { perguntando = ''; if (prox) mostrarAviso(prox.pista, 5); } }]);
@@ -708,6 +713,41 @@ async function iniciar() {
     const frente = rx * Math.sin(a) + rz * Math.cos(a), lado = rx * Math.cos(a) - rz * Math.sin(a);
     return Math.hypot(Math.max(0, Math.abs(lado) - mx), Math.max(0, Math.abs(frente) - mz));
   };
+  const gesto = new Gesto();
+  let avisouViasDeFato = false;
+  const empurrarAgora = () => {
+    const cand: Alvo[] = [];
+    populacao.hash.vizinhos(jogador.x, jogador.z, 2, (eid) => cand.push({ tipo: 'pessoa', id: eid, x: Posicao.x[eid], z: Posicao.z[eid] }));
+    trafego.carros.forEach((c, i) => {
+      if (c === jogador.carro) return;
+      const d = distanciaAoVeiculo(c);
+      if (d > 1.1) return;
+      // o ponto do veículo mais perto fica na direção do centro, à distância da lataria
+      const p = c.fisica.corpo.translation(), dx = p.x - jogador.x, dz = p.z - jogador.z, l = Math.hypot(dx, dz) || 1;
+      cand.push({ tipo: 'veiculo', id: i, x: jogador.x + (dx / l) * Math.max(0.3, d + 0.3), z: jogador.z + (dz / l) * Math.max(0.3, d + 0.3), massa: c.fisica.modelo.massa });
+    });
+    const a = alvoDoEmpurrao(jogador.x, jogador.z, jogador.rumo, cand);
+    const fx = Math.sin(jogador.rumo), fz = Math.cos(jogador.rumo);
+    if (!a) return;
+    audio.batida(0.05);
+    if (a.tipo === 'veiculo') {
+      const c = trafego.carros[a.id];
+      if (Math.abs(c.fisica.velocidade()) > 3) return;
+      const dv = deltaVNoVeiculo(a.massa ?? 1000), m = c.fisica.corpo.mass();
+      c.fisica.corpo.applyImpulse({ x: fx * dv * m, y: 0, z: fz * dv * m }, true);
+      if ((a.massa ?? 0) > 400) mostrarAviso('Pesado demais para empurrar sozinho', 2);
+      return;
+    }
+    const vel = forcaNaPessoa(jogador.velocidadeAPe);
+    const derruba = vel >= TROMBADA.derruba;
+    populacao.trombar(a.id, fx, fz, vel);
+    if (!derruba) populacao.falar(a.id, ['Ei, sem empurrar!', 'Qual é, cara?', 'Calma aí!'][Math.floor(Math.random() * 3)]);
+    eventos.emitir('esbarrao', Posicao.x[a.id], Posicao.z[a.id], derruba ? 0.6 : 0.3, derruba ? 16 : 8, a.id);
+    // derrubar alguém de propósito é contravenção; só empurrar, o jogo ensina uma vez
+    if (derruba) justica.crime('vias_de_fato', Posicao.x[a.id], Posicao.z[a.id], a.id);
+    else if (!avisouViasDeFato) { avisouViasDeFato = true; mostrarAviso('Empurrar alguém pode ser vias de fato (art. 21 da Lei das Contravenções Penais)', 4); }
+  };
+  const _alvoMao = new Vector3(), _poloMao = new Vector3();
   const velAnterior = new Map<number, [number, number]>();
   // interpolação de quadro: desenha entre o passo de física anterior e o atual (tira o tranco)
   const interp = new Interpolador();
@@ -819,6 +859,10 @@ async function iniciar() {
         else if (d > 6 || jogador.caido > 0) { c.roubando = false; jogador.animForcada = null; c.visual.abrirPorta(0); roubo = null; }
       } else {
         jogador.andar(PASSO, e, camera.frente());
+        // empurrar com as mãos: o gesto estica os braços e, no meio dele, a força passa
+        if (e.empurrar && jogador.caido <= 0) gesto.pedir();
+        gesto.passo(PASSO);
+        if (gesto.contato(PASSO)) empurrarAgora();
         // esbarrou em alguém: andando a pessoa abre caminho, correndo tropeça, em disparada cai
         for (const t of jogador.esbarroes) {
           const eid = corposPessoas.pessoa(t.colisor);
@@ -848,6 +892,17 @@ async function iniciar() {
       jogador.humano.raiz.rotation.y = 2 * Math.atan2(pj.qy, pj.qw);
       // a animação anda no ritmo da tela (e não só nos quadros em que a física deu passo)
       jogador.humano.atualizar(dtReal);
+      // braços esticados no empurrão, por cima da animação
+      const pesoMao = gesto.peso, ossosJ = pesoMao > 0 ? jogador.humano.partesVivas?.().ossos : undefined;
+      if (ossosJ) {
+        const r = jogador.humano.raiz; r.updateMatrixWorld(true);
+        const fx = Math.sin(r.rotation.y), fz = Math.cos(r.rotation.y), ex = fz, ez = -fx;
+        for (const [lado, s] of [['l', 1], ['r', -1]] as const) {
+          _alvoMao.set(jx + fx * 0.62 + ex * s * 0.2, jy + 1.3, jz + fz * 0.62 + ez * s * 0.2);
+          _poloMao.set(jx + ex * s * 0.7 - fx * 0.2, jy + 0.9, jz + ez * s * 0.7 - fz * 0.2);
+          segurar(ossosJ, lado, _alvoMao, _poloMao, pesoMao);
+        }
+      }
       // vida no jogador: pisca, respira (forte depois de correr) e olha para quem está perto;
       // parado, olha para onde a câmera aponta
       if (jogador.humano.partesVivas && jogador.caido <= 0) {
@@ -893,6 +948,9 @@ async function iniciar() {
       populacao.passo(dt, ctx);
       eventos.passo(dt);
       // pausado (diálogo, processo): a física para, então o trânsito também (senão contava "preso" e sumia)
+      // o motorista vê quem está perto (posição e para onde vai) e sabe para onde a câmera olha:
+      // carro enguiçado só some onde ninguém está vendo
+      { const q = camera.camera.quaternion, cp = camera.camera.position; trafego.vista = { x: cp.x, z: cp.z, dx: -2 * (q.x * q.z + q.w * q.y), dz: -(1 - 2 * (q.x * q.x + q.y * q.y)) }; }
       if (!justica.pausado) trafego.passo(dt, pedestreNoCaminho, jogador, jogador.carro);
       populacao.prepararCampos(false);
       populacao.trabalharCampos(MOVEL ? 6000 : 12000);
@@ -1035,10 +1093,10 @@ async function iniciar() {
     const modo = jogador.carro ? (jogador.carro.fisica.capotado() ? 'virado' : 'carro') : pertoDeCarro ? 'perto' : jogador.interacao ? 'interagindo' : interagivelPerto ? `objeto:${interagivelPerto.item.tipo.verbo}` : 'pe';
     if (modo !== modoBotoes) {
       modoBotoes = modo;
-      const mostra: Record<string, string> = modo === 'pe' ? { correr: 'Correr', pular: 'Pular' }
+      const mostra: Record<string, string> = modo === 'pe' ? { correr: 'Correr', pular: 'Pular', empurrar: '✋ Empurrar' }
         : modo === 'interagindo' ? { usar: 'Levantar' }
-        : modo.startsWith('objeto:') ? { usar: modo.slice(7), correr: 'Correr', pular: 'Pular' }
-        : modo === 'perto' ? { usar: 'Entrar', correr: 'Correr', pular: 'Pular' }
+        : modo.startsWith('objeto:') ? { usar: modo.slice(7), correr: 'Correr', pular: 'Pular', empurrar: '✋ Empurrar' }
+        : modo === 'perto' ? { usar: 'Entrar', correr: 'Correr', pular: 'Pular', empurrar: '✋ Empurrar' }
         : modo === 'virado' ? { usar: 'Sair', desvirar: 'Desvirar', buzina: 'Buzina' }
         : { usar: 'Sair', pular: 'Freio', buzina: 'Buzina' };
       document.querySelectorAll<HTMLButtonElement>('#botoes button').forEach((b) => {

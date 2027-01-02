@@ -500,14 +500,15 @@ export class Populacao {
   separarCorpos() {
     const D = Populacao.DIST_MIN;
     this.hash.limpar();
-    for (const eid of this.vivos) if (!hasComponent(this.mundo, eid, Queda)) this.hash.inserir(eid, Posicao.x[eid], Posicao.z[eid]);
+    // quem caiu continua no hash (carro e bonde precisam ver quem está no chão); só não é empurrado
+    for (const eid of this.vivos) this.hash.inserir(eid, Posicao.x[eid], Posicao.z[eid]);
     const fixo = (e: number) => this.controlados.has(e) || this.usando.has(e) || Visual.anim[e] === 'sentado';
     for (let volta = 0; volta < 2; volta++) {
       for (const a of this.vivos) {
         if (hasComponent(this.mundo, a, Queda)) continue;
         const ax = Posicao.x[a], az = Posicao.z[a];
         this.hash.vizinhos(ax, az, D, (b, d2) => {
-          if (b <= a || d2 >= D * D) return;
+          if (b <= a || d2 >= D * D || hasComponent(this.mundo, b, Queda)) return;
           let d = Math.sqrt(d2), nx: number, nz: number;
           if (d < 1e-4) { const ang = (a * 2.39996) % (Math.PI * 2); nx = Math.sin(ang); nz = Math.cos(ang); d = 0; }
           else { nx = (ax - Posicao.x[b]) / d; nz = (az - Posicao.z[b]) / d; }

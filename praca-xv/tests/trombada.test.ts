@@ -9,7 +9,7 @@ import { CorposFisicos, type PessoaFisica } from '../src/npc/corposFisicos.ts';
 import { GRUPO, grupos } from '../src/motor/fisica.ts';
 import type { EstadoEntrada } from '../src/motor/entrada.ts';
 
-const E = (o: Partial<EstadoEntrada>): EstadoEntrada => ({ mx: 0, my: 0, correr: false, pular: false, freio: false, usar: false, buzina: false, camera: false, desvirar: false, olharX: 0, olharY: 0, ...o });
+const E = (o: Partial<EstadoEntrada>): EstadoEntrada => ({ mx: 0, my: 0, correr: false, pular: false, freio: false, usar: false, buzina: false, camera: false, desvirar: false, empurrar: false, olharX: 0, olharY: 0, ...o });
 
 test('correndo em fila: derruba o da frente e o de trás (4 m depois) não é tocado', async () => {
   await RAPIER.init();

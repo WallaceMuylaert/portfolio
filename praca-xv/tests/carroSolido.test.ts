@@ -13,7 +13,7 @@ import { montarRede } from '../src/mundo/rede.ts';
 import { contatoComCarro } from '../src/veiculos/contatoPessoa.ts';
 import type { EstadoEntrada } from '../src/motor/entrada.ts';
 
-const E = (o: Partial<EstadoEntrada>): EstadoEntrada => ({ mx: 0, my: 0, correr: false, pular: false, freio: false, usar: false, buzina: false, camera: false, desvirar: false, olharX: 0, olharY: 0, ...o });
+const E = (o: Partial<EstadoEntrada>): EstadoEntrada => ({ mx: 0, my: 0, correr: false, pular: false, freio: false, usar: false, buzina: false, camera: false, desvirar: false, empurrar: false, olharX: 0, olharY: 0, ...o });
 
 async function cena() {
   await RAPIER.init();

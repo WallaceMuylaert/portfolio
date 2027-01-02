@@ -106,3 +106,23 @@ test('polícia no mapa real: guardas contornam a praça e seguram quem está a p
   assert.ok(t > POLICIA.desiste, 'só desiste depois de um tempo sem ver');
   void Posicao;
 });
+
+test('dívida: paga com a carteira, e parcela sem dinheiro atrasa e cresce', async () => {
+  const { Ficha } = await import('../src/justica/justica.ts');
+  const f = new Ficha();
+  f.danificar('municipio', 'banco', 300);
+  f.danificar('particular', 'carro', 500);
+  assert.equal(f.pagar(350), 350, 'paga o que dá');
+  assert.equal(f.total(), 450);
+  assert.equal(f.dividas.length, 1, 'a mais antiga foi quitada');
+  f.parcelar('particular', 3);
+  let saldo = 160;
+  const bolso = (v: number) => (saldo >= v ? ((saldo -= v), true) : false);
+  f.virarDia(bolso); // paga 150
+  assert.equal(saldo, 10);
+  const antes = f.total();
+  f.virarDia(bolso); // sem dinheiro: atrasa
+  assert.ok(f.total() > antes, 'parcela atrasada faz a dívida crescer');
+  assert.equal(f.pagar(10_000), Math.round(antes * 1.02));
+  assert.equal(f.total(), 0);
+});
