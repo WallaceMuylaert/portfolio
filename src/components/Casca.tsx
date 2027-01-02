@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useScroll, type HTMLMotionProps } from 'framer-motion';
 import { Clock, Menu, MessageCircle, Moon, Sun, X } from 'lucide-react';
+import Apoiar from './Apoiar';
 import CookieBanner from './CookieBanner';
 import Idiomas from './Idiomas';
 import { EMAIL, NOME, PUBLICOS, zap } from '../dados';
@@ -114,6 +115,7 @@ export function Contato({ children }: { children?: ReactNode }) {
             </svg>
             {t.contato.cafe}
           </span>
+          <Apoiar />
           <Idiomas />
           <span>© {new Date().getFullYear()}</span>
         </div>

@@ -298,6 +298,8 @@ const pt = {
     email: 'Prefiro e-mail',
     cafe: 'Feito com muito amor, um pouco de café e zero bugs... até agora.',
     flutuante: 'Falar no WhatsApp',
+    apoiar: 'Apoiar',
+    apoiarRotulo: 'Apoiar meu trabalho com o valor que você quiser (abre o Stripe em outra aba)',
     horario: { titulo: 'Horário de atendimento', faixa: '{abre} às {fecha}', fechado: 'fechado' },
   },
   cookies: {
