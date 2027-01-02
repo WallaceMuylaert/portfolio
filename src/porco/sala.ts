@@ -74,6 +74,13 @@ export function leMensagem(d: unknown): Mensagem | null {
   return null;
 }
 
+// O app instalado na tela de início abre com ?aparelho=ID: no iPhone ele tem memória separada do Safari,
+// então adota o id que veio no endereço para continuar sendo o mesmo jogador.
+export function adotaAparelho(veio: string | null) {
+  if (veio && /^[\w-]{6,40}$/.test(veio)) { try { localStorage.setItem('porco:aparelho', veio); } catch { /* vale só agora */ } return veio; }
+  return meuId();
+}
+
 // Cada aparelho tem um id fixo, guardado nele, para voltar à sala como o mesmo jogador.
 export function meuId(): string {
   const k = 'porco:aparelho';
@@ -240,9 +247,11 @@ function entraNaSalaPeer(codigo: string, id: string, aoReceber: (m: Mensagem) =>
 }
 
 // ---------- servidor próprio (Cloudflare, opcional) ----------
-// Com o endereço em /porco-nuvem.json, a sala passa por um Durable Object (porco/nuvem): não cai quando
+// Com o endereço em /porco-nuvem.json, a sala passa também por um Durable Object (porco/nuvem): não cai quando
 // o celular de quem marca bloqueia a tela por um instante e funciona em redes que barram a ligação direta.
-// Sem endereço, ou se o servidor não responder nas primeiras tentativas, fica a ligação direta (PeerJS) de reserva.
+// A ligação direta (PeerJS) continua aberta ao mesmo tempo, como reserva: todos os aparelhos usam os dois
+// caminhos, então ninguém fica num caminho diferente do de quem marca. As mensagens repetidas não fazem mal:
+// o placar é o mesmo e entrar de novo com o mesmo aparelho não duplica ninguém.
 let nuvem: Promise<string | null> | null = null;
 export function enderecoDaNuvem() {
   nuvem ??= fetch('/porco-nuvem.json', { cache: 'no-cache' })
@@ -252,24 +261,28 @@ export function enderecoDaNuvem() {
   return nuvem;
 }
 
-// Liga por WebSocket e tenta de novo sozinho. "desiste" é chamado se nunca conseguiu ligar.
-function socket(url: string, aoAbrir: (ws: WebSocket) => void, aoReceber: (d: unknown) => void, aoCair: () => void, desiste: () => void) {
+// Código 4000: o servidor trocou esta conexão por outra do mesmo aparelho (outra aba). Não tenta de novo,
+// senão as duas abas ficariam se derrubando. 4003: a sala pertence a outro celular.
+const SUBSTITUIDO = 4000;
+const NAO_E_DONO = 4003;
+
+function socket(url: string, aoAbrir: () => void, aoReceber: (d: unknown) => void, aoCair: (codigo: number) => void) {
   let fechado = false;
   let ws: WebSocket | null = null;
   let falhas = 0;
-  let abriuAlgumaVez = false;
   let relogio = 0;
   const liga = () => {
     if (fechado) return;
     const w = new WebSocket(url);
     ws = w;
-    w.onopen = () => { falhas = 0; abriuAlgumaVez = true; aoAbrir(w); };
+    w.onopen = () => { falhas = 0; aoAbrir(); };
     w.onmessage = (e) => { try { aoReceber(JSON.parse(String(e.data))); } catch { /* ignora */ } };
-    w.onclose = () => {
+    w.onclose = (e) => {
       if (fechado || ws !== w) return;
-      aoCair();
-      if (!abriuAlgumaVez && ++falhas >= 3) { fechado = true; desiste(); return; }
-      relogio = window.setTimeout(liga, Math.min(8000, 1000 * 2 ** Math.min(falhas++, 3)));
+      aoCair(e.code);
+      if (e.code === SUBSTITUIDO || e.code === NAO_E_DONO) { fechado = true; return; }
+      relogio = window.setTimeout(liga, Math.min(8000, 1000 * 2 ** Math.min(falhas, 3)));
+      falhas += 1;
     };
   };
   liga();
@@ -281,11 +294,24 @@ function socket(url: string, aoAbrir: (ws: WebSocket) => void, aoReceber: (d: un
   };
 }
 
-function abreSalaWs(base: string, codigo: string, aoReceber: (m: Mensagem, de: string) => void, aoMudar: (s: Situacao, pessoas: number) => void, reserva: () => Canal): Canal {
+// O segredo de quem abriu a sala: o servidor só aceita outro "dono" com o mesmo segredo.
+function segredoDaSala(codigo: string) {
+  const k = 'porco:segredo:' + codigo;
+  try {
+    const ja = localStorage.getItem(k);
+    if (ja) return ja;
+    const novo = crypto.randomUUID();
+    localStorage.setItem(k, novo);
+    return novo;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+
+function abreSalaWs(base: string, codigo: string, aoReceber: (m: Mensagem, de: string) => void, aoMudar: (s: Situacao, pessoas: number) => void): Canal {
   const ligados = new Set<string>();
-  let trocado: Canal | null = null;
   aoMudar('conectando', 0);
-  const s = socket(`${base}/sala/${codigo}?papel=dono`, () => aoMudar('ok', ligados.size), (d) => {
+  const s = socket(`${base}/sala/${codigo}?papel=dono&segredo=${encodeURIComponent(segredoDaSala(codigo))}`, () => aoMudar('ok', ligados.size), (d) => {
     const x = d as { de?: unknown; m?: unknown; saiu?: boolean };
     if (typeof x?.de !== 'string') return;
     if (x.saiu) { ligados.delete(x.de); aoMudar('ok', ligados.size); return; }
@@ -294,16 +320,15 @@ function abreSalaWs(base: string, codigo: string, aoReceber: (m: Mensagem, de: s
     ligados.add(x.de);
     aoMudar('ok', ligados.size);
     aoReceber(m, x.de);
-  }, () => { ligados.clear(); aoMudar('caiu', 0); }, () => { trocado = reserva(); });
+  }, (codigo) => { ligados.clear(); aoMudar(codigo === SUBSTITUIDO || codigo === NAO_E_DONO ? 'ocupada' : 'caiu', 0); });
   return {
-    enviar(m, para) { if (trocado) trocado.enviar(m, para); else s.envia({ para, m }); },
-    fechar() { s.fecha(); trocado?.fechar(); },
-    conectados() { return trocado?.conectados?.() ?? new Set(ligados); },
+    enviar(m, para) { s.envia({ para, m }); },
+    fechar() { s.fecha(); },
+    conectados() { return new Set(ligados); },
   };
 }
 
-function entraNaSalaWs(base: string, codigo: string, id: string, aoReceber: (m: Mensagem) => void, aoMudar: (s: Situacao) => void, reserva: () => Canal): Canal {
-  let trocado: Canal | null = null;
+function entraNaSalaWs(base: string, codigo: string, id: string, aoReceber: (m: Mensagem) => void, aoMudar: (s: Situacao) => void): Canal {
   aoMudar('conectando');
   const s = socket(`${base}/sala/${codigo}?papel=ver&id=${encodeURIComponent(id)}`, () => {}, (d) => {
     const x = d as { dono?: boolean; m?: unknown };
@@ -314,14 +339,25 @@ function entraNaSalaWs(base: string, codigo: string, id: string, aoReceber: (m: 
     }
     const m = leMensagem(x.m);
     if (m) aoReceber(m);
-  }, () => aoMudar('caiu'), () => { trocado = reserva(); });
+  }, (codigo) => aoMudar(codigo === SUBSTITUIDO ? 'ocupada' : 'caiu'));
+  return { enviar(m) { s.envia(m); }, fechar() { s.fecha(); } };
+}
+
+// A situação que aparece é a do melhor caminho: basta um estar ligado para a sala estar ao vivo.
+const ORDEM: Situacao[] = ['ok', 'conectando', 'sem-dono', 'caiu', 'ocupada', 'sem-suporte'];
+function melhor(estados: Situacao[]) { return ORDEM.find((s) => estados.includes(s)) ?? 'caiu'; }
+
+// Junta dois caminhos num canal só.
+function juntos(cria: (ponte: (qual: number) => (s: Situacao) => void) => Canal[], aoMudar: (s: Situacao) => void): Canal {
+  const estados: Situacao[] = [];
+  const canais = cria((qual) => (s) => { estados[qual] = s; aoMudar(melhor(estados.filter(Boolean))); });
   return {
-    enviar(m) { if (trocado) trocado.enviar(m); else s.envia(m); },
-    fechar() { s.fecha(); trocado?.fechar(); },
+    enviar(m, para) { for (const c of canais) c.enviar(m, para); },
+    fechar() { for (const c of canais) c.fechar(); },
+    conectados() { return new Set(canais.flatMap((c) => [...(c.conectados?.() ?? [])])); },
   };
 }
 
-// Escolhe o transporte: servidor próprio quando configurado, ligação direta como reserva.
 function adiado(cria: Promise<Canal>): Canal {
   let canal: Canal | null = null;
   let fechado = false;
@@ -334,11 +370,22 @@ function adiado(cria: Promise<Canal>): Canal {
 }
 
 export function abreSala(codigo: string, aoReceber: (m: Mensagem, de: string) => void, aoMudar: (s: Situacao, pessoas: number) => void): Canal {
-  const reserva = () => abreSalaPeer(codigo, aoReceber, aoMudar);
-  return adiado(enderecoDaNuvem().then((ws) => (ws ? abreSalaWs(ws, codigo, aoReceber, aoMudar, reserva) : reserva())));
+  return adiado(enderecoDaNuvem().then((ws) => {
+    if (!ws) return abreSalaPeer(codigo, aoReceber, aoMudar);
+    const pessoas: number[] = [];
+    let canal: Canal | null = null;
+    // A contagem de celulares é a união dos dois caminhos (o mesmo aparelho pode estar nos dois).
+    const conta = () => canal?.conectados?.().size ?? Math.max(0, ...pessoas);
+    canal = juntos((ponte) => [
+      abreSalaWs(ws, codigo, aoReceber, (s, n) => { pessoas[0] = n; ponte(0)(s); }),
+      abreSalaPeer(codigo, aoReceber, (s, n) => { pessoas[1] = n; ponte(1)(s); }),
+    ], (s) => aoMudar(s, conta()));
+    return canal;
+  }));
 }
 
 export function entraNaSala(codigo: string, id: string, aoReceber: (m: Mensagem) => void, aoMudar: (s: Situacao) => void): Canal {
-  const reserva = () => entraNaSalaPeer(codigo, id, aoReceber, aoMudar);
-  return adiado(enderecoDaNuvem().then((ws) => (ws ? entraNaSalaWs(ws, codigo, id, aoReceber, aoMudar, reserva) : reserva())));
+  return adiado(enderecoDaNuvem().then((ws) => (ws
+    ? juntos((ponte) => [entraNaSalaWs(ws, codigo, id, aoReceber, ponte(0)), entraNaSalaPeer(codigo, id, aoReceber, ponte(1))], aoMudar)
+    : entraNaSalaPeer(codigo, id, aoReceber, aoMudar))));
 }

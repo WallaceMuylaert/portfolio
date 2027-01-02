@@ -63,8 +63,8 @@ export function PainelSala({ codigo, situacao, pessoas, aoFechar, aoTrocar }: { 
 }
 
 // Tela de quem entrou pelo link: põe o nome, vira jogador e acompanha o placar.
-export function Espectador({ codigo }: { codigo: string }) {
-  const id = useRef(meuId()).current;
+export function Espectador({ codigo, aparelho }: { codigo: string; aparelho?: string }) {
+  const id = useRef(aparelho || meuId()).current;
   const [placar, setPlacar] = useState<Placar | null>(null);
   const [situacao, setSituacao] = useState<Situacao>('conectando');
   const [nome, setNome] = useState(() => ler('porco:nome') ?? '');

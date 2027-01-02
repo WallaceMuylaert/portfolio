@@ -2,7 +2,9 @@
 
 Sem este servidor, a sala ao vivo do `/porco` liga os celulares direto entre si (WebRTC com PeerJS). Funciona bem no mesmo Wi-Fi, mas pode falhar em algumas redes de dados móveis e cai quando o celular de quem marca bloqueia a tela.
 
-Com este servidor, a sala passa por um Durable Object do Cloudflare com WebSocket: um objeto por sala, que só repassa as mensagens entre o celular que marca e quem assiste. Ele não guarda placar nem nomes. Se o servidor não responder, o site volta sozinho para a ligação direta.
+Com este servidor, a sala passa também por um Durable Object do Cloudflare com WebSocket: um objeto por sala, que só repassa as mensagens entre o celular que marca e quem assiste. Ele não guarda placar nem nomes. A ligação direta continua aberta ao mesmo tempo, como reserva: se o servidor cair, a sala segue pela ligação direta sem ninguém fazer nada.
+
+Só o celular que abriu a sala pode voltar a ser o dono dela (ele guarda um segredo e o servidor confere). Quem só sabe o código entra para assistir. Um código parado por 12 horas fica livre de novo.
 
 ## Publicar (uma vez)
 

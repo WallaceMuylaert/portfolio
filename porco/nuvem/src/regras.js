@@ -11,7 +11,8 @@ export function entrada(url, origem, permitidas) {
   if (!m || !CODIGO.test(m[1])) return { erro: 404 };
   if (!origemOk(origem, permitidas)) return { erro: 403 };
   const papel = u.searchParams.get('papel');
-  if (papel === 'dono') return { codigo: m[1], papel };
+  const segredo = u.searchParams.get('segredo') || '';
+  if (papel === 'dono' && ID.test(segredo)) return { codigo: m[1], papel, segredo };
   const id = u.searchParams.get('id') || '';
   if (papel === 'ver' && ID.test(id)) return { codigo: m[1], papel, id };
   return { erro: 400 };
@@ -36,3 +37,11 @@ export function roteia(papel, id, texto) {
   return { para: 'dono', corpo: { de: id, m: d } };
 }
 
+
+// Quem pode ser o dono da sala: o primeiro que abriu (pelo segredo) ou, depois de 12 horas
+// sem ninguém marcando, quem chegar. Assim um código esquecido pode ser usado de novo.
+export const DONO_EXPIRA = 12 * 3600 * 1000;
+export function donoAceito(guardado, segredo, agora) {
+  if (!guardado || agora - guardado.quando > DONO_EXPIRA) return true;
+  return guardado.segredo === segredo;
+}

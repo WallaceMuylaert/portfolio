@@ -6,7 +6,7 @@
 // Com hibernação, a sala parada não gasta: o Cloudflare só cobra quando chega mensagem.
 import { DurableObject } from 'cloudflare:workers';
 
-import { MAX_PESSOAS, entrada, roteia } from './regras.js';
+import { MAX_PESSOAS, donoAceito, entrada, roteia } from './regras.js';
 
 export default {
   async fetch(req, env) {
@@ -25,6 +25,18 @@ export class Sala extends DurableObject {
     const todos = this.ctx.getWebSockets();
     if (papel === 'ver' && todos.length >= MAX_PESSOAS) return new Response(null, { status: 429 });
     const [cliente, servidor] = Object.values(new WebSocketPair());
+    if (papel === 'dono') {
+      // Só o celular que abriu a sala volta a ser o dono: quem só sabe o código não toma o placar
+      // nem recebe as inscrições de aviso de quem está assistindo.
+      const segredo = u.searchParams.get('segredo');
+      const guardado = await this.ctx.storage.get('dono');
+      if (!donoAceito(guardado, segredo, Date.now())) {
+        servidor.accept();
+        servidor.close(4003, 'a sala é de outro celular');
+        return new Response(null, { status: 101, webSocket: cliente });
+      }
+      await this.ctx.storage.put('dono', { segredo, quando: Date.now() });
+    }
     // Um dono só: quem recarrega a página substitui a conexão antiga. Um id de aparelho também só uma vez.
     for (const w of this.ctx.getWebSockets(id)) { try { w.close(4000, 'substituído'); } catch { /* já fechado */ } }
     this.ctx.acceptWebSocket(servidor, [papel, id]);
@@ -33,8 +45,12 @@ export class Sala extends DurableObject {
     return new Response(null, { status: 101, webSocket: cliente });
   }
 
-  webSocketMessage(ws, texto) {
+  async webSocketMessage(ws, texto) {
     const [papel, id] = this.ctx.getTags(ws);
+    if (papel === 'dono') {
+      const g = await this.ctx.storage.get('dono');
+      if (g && Date.now() - g.quando > 600_000) await this.ctx.storage.put('dono', { ...g, quando: Date.now() });
+    }
     const r = roteia(papel, id, texto);
     if (!r) return;
     const corpo = JSON.stringify(r.corpo);
@@ -42,7 +58,9 @@ export class Sala extends DurableObject {
     for (const w of alvos) { try { w.send(corpo); } catch { /* caiu */ } }
   }
 
-  webSocketClose(ws) {
+  webSocketClose(ws, codigo) {
+    // Responde o fechamento de quem saiu, para a conexão não ficar pendurada do outro lado.
+    try { ws.close(codigo === 1005 ? 1000 : codigo, 'até mais'); } catch { /* já fechada */ }
     const [papel, id] = this.ctx.getTags(ws);
     // Se a conexão foi substituída (página recarregada), o novo já está aqui: ninguém saiu.
     if (this.ctx.getWebSockets(id).some((w) => w !== ws && w.readyState === WebSocket.OPEN)) return;
@@ -50,7 +68,8 @@ export class Sala extends DurableObject {
     else for (const w of this.ctx.getWebSockets('dono')) { try { w.send(JSON.stringify({ de: id, saiu: true })); } catch { /* caiu */ } }
   }
 
-  webSocketError(ws) { this.webSocketClose(ws); }
+  // Erro fecha a conexão; o aviso de saída fica por conta do webSocketClose, uma vez só.
+  webSocketError(ws) { try { ws.close(1011, 'erro'); } catch { /* já fechada */ } }
 
   paraQuemAssiste(d) {
     const t = JSON.stringify(d);

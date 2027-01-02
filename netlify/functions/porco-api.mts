@@ -23,12 +23,38 @@ export function podeAvisar(antes: { t: number; dia: string; n: number } | null, 
   return n > POR_DIA ? null : { t: agora, dia, n };
 }
 
+// Manifesto do app para quem está numa sala: o ícone na tela de início abre direto nela, como o mesmo aparelho.
+const APARELHO = /^[\w-]{6,40}$/;
+export function manifesto(q: URLSearchParams) {
+  const sala = q.get("sala") ?? "", aparelho = q.get("aparelho") ?? "";
+  if (!SALA.test(sala) || !APARELHO.test(aparelho)) return json({ erro: "Pedido inválido." }, 400);
+  const inicio = `/porco?sala=${sala}&aparelho=${encodeURIComponent(aparelho)}`;
+  return new Response(JSON.stringify({
+    id: `/porco?sala=${sala}`,
+    name: `Pig Head · sala ${sala}`,
+    short_name: "Pig Head",
+    lang: "pt-BR",
+    start_url: inicio,
+    scope: "/porco",
+    display: "standalone",
+    orientation: "portrait",
+    background_color: "#0a0d12",
+    theme_color: "#0a0d12",
+    icons: [
+      { src: "/porco-icone-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/porco-icone-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/porco-icone-mascara-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
+  }), { headers: { "content-type": "application/manifest+json; charset=utf-8", "cache-control": "public, max-age=3600" } });
+}
+
 export default async (req: Request, context?: Context) => {
   const rota = new URL(req.url).pathname.replace(/^\/porco\/api\/?/, "").replace(/\/$/, "");
   if (rota === "chave" && req.method === "GET") {
     const v = vapid();
     return v ? json({ chave: v.pub }) : json({ erro: "O aviso por notificação ainda não foi ligado neste site." }, 503);
   }
+  if (rota === "manifesto" && req.method === "GET") return manifesto(new URL(req.url).searchParams);
   if (rota !== "vez" || req.method !== "POST") return json({ erro: "Não encontrado." }, 404);
   if (!mesmaOrigem(req)) return json({ erro: "Origem não permitida." }, 403);
   if (!vapid()) return json({ erro: "O aviso por notificação ainda não foi ligado neste site." }, 503);
@@ -41,9 +67,16 @@ export default async (req: Request, context?: Context) => {
   if (!novo) return json({ erro: "Calma: este celular acabou de ser avisado." }, 429);
   await st.setJSON(chave, novo);
 
-  const r = await enviar(d.sub, { titulo: "Sua vez no Pig Head!", texto: `Sala ${d.sala}: é a sua vez de jogar os porquinhos.`, url: `/porco?sala=${d.sala}` }, { TTL: 90, urgency: "high", topic: "porco-vez" });
-  if (r === "sumiu") { await st.delete(chave); return json({ erro: "Esta inscrição não existe mais." }, 410); }
-  return json({ ok: true });
+  try {
+    const r = await enviar(d.sub, { titulo: "Sua vez no Pig Head!", texto: `Sala ${d.sala}: é a sua vez de jogar os porquinhos.`, url: `/porco?sala=${d.sala}` }, { TTL: 90, urgency: "high", topic: "porco-vez" });
+    if (r === "sumiu") { await st.delete(chave); return json({ erro: "Esta inscrição não existe mais." }, 410); }
+    return json({ ok: true });
+  } catch (e) {
+    // 400 ou 403 do serviço de push: a inscrição foi feita com outra chave ou está estragada. Quem assiste precisa ligar de novo.
+    const s = (e as { statusCode?: number }).statusCode;
+    if (s === 400 || s === 403) { await st.delete(chave); return json({ erro: "Esta inscrição precisa ser feita de novo." }, 410); }
+    return json({ erro: "O serviço de notificação não respondeu." }, 502);
+  }
 };
 
 export const config: Config = { path: "/porco/api/*" };

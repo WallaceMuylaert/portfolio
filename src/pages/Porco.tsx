@@ -12,7 +12,7 @@ import { Janela, gravar, ler, useTelaAcesa, vibra } from '../porco/comum';
 import { Espectador, PainelSala } from '../porco/AoVivo';
 import Tour, { jaViu, type QualTour } from '../porco/Tour';
 import { avisaVez, preparaOffline, usaManifesto } from '../porco/aparelho';
-import { abreSala, codigoValido, novoCodigo, placarPara, type Canal, type Inscricao, type Situacao } from '../porco/sala';
+import { abreSala, adotaAparelho, codigoValido, novoCodigo, placarPara, type Canal, type Inscricao, type Situacao } from '../porco/sala';
 import '../porco/porco.css';
 
 const CHAVE = 'porco:partida';
@@ -269,13 +269,16 @@ export default function Porco() {
   const [busca] = useSearchParams();
   const sala = (busca.get('sala') ?? '').toUpperCase();
   useEffect(() => { document.title = 'Pig Head | Wallace Barbosa'; }, []);
+  // O app instalado de uma sala abre com o id do aparelho no endereço: continua sendo o mesmo jogador.
+  const aparelho = codigoValido(sala) ? adotaAparelho(busca.get('aparelho')) : '';
   // Offline e "adicionar à tela de início" valem para quem marca e para quem assiste.
-  useEffect(() => { preparaOffline(); return usaManifesto(); }, []);
+  useEffect(() => { preparaOffline(); }, []);
+  useEffect(() => (aparelho ? usaManifesto(sala, aparelho) : usaManifesto()), [sala, aparelho]);
   if (codigoValido(sala)) {
     return (
       <div className="porco">
         <Topo />
-        <Espectador codigo={sala} />
+        <Espectador codigo={sala} aparelho={aparelho} />
       </div>
     );
   }
@@ -322,6 +325,8 @@ function Marcador() {
   const [pessoas, setPessoas] = useState(0);
   const canal = useRef<Canal | null>(null);
   const ids = useRef(new Set<string>());
+  const avisos = useRef(new Map<string, Inscricao>());
+  const visiveis = useRef(new Map<string, boolean>());
   const atual = useRef(e);
   atual.current = e;
   useEffect(() => {
@@ -338,13 +343,12 @@ function Marcador() {
       c.enviar({ t: 'placar', placar: placarPara(atual.current, de) }, de);
     }, (s, n) => { setSituacao(s); setPessoas(n); });
     canal.current = c;
-    return () => { c.fechar(); canal.current = null; };
+    // Sala fechada ou código trocado: as inscrições de aviso eram daquela sala e não valem para a próxima.
+    return () => { c.fechar(); canal.current = null; avisos.current.clear(); visiveis.current.clear(); };
   }, [sala]);
   // A cada mudança, cada aparelho recebe o placar já dizendo qual jogador é ele.
   useEffect(() => { for (const id of ids.current) canal.current?.enviar({ t: 'placar', placar: placarPara(e, id) }, id); }, [e]);
   // Chegou a vez de alguém que pediu o aviso e está com a página escondida ou desligada: vai por notificação.
-  const avisos = useRef(new Map<string, Inscricao>());
-  const visiveis = useRef(new Map<string, boolean>());
   const vezAvisada = useRef('');
   useEffect(() => {
     const id = e.jogadores[e.vez]?.id;
@@ -354,7 +358,7 @@ function Marcador() {
     const sub = id && avisos.current.get(id);
     if (!sala || !sub) return;
     const ligado = canal.current?.conectados?.().has(id) ?? false;
-    if (!ligado || visiveis.current.get(id) === false) avisaVez(sub, sala);
+    if (!ligado || visiveis.current.get(id) === false) avisaVez(sub, sala).then((serve) => { if (!serve) avisos.current.delete(id); });
   }, [e, sala]);
   const abreAoVivo = () => {
     if (!sala) { const c = novoCodigo(); gravar(CHAVE_SALA, c); setSala(c); }

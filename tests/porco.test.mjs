@@ -181,3 +181,13 @@ test('o aviso de vez tem limite: um a cada 8 segundos e 150 por dia', async () =
   assert.equal(podeAvisar({ t: t0, dia: '2027-01-02', n: 150 }, t0 + 60000), null);
   assert.equal(podeAvisar({ t: t0, dia: '2027-01-01', n: 150 }, t0 + 60000).n, 1, 'no dia seguinte a conta recomeça');
 });
+
+test('o manifesto da sala abre o app direto nela e recusa endereço estranho', async () => {
+  const { manifesto } = await import('../netlify/functions/porco-api.mts');
+  const r = manifesto(new URLSearchParams({ sala: 'ABCD', aparelho: 'aparelho-123' }));
+  const m = await r.json();
+  assert.equal(m.start_url, '/porco?sala=ABCD&aparelho=aparelho-123');
+  assert.equal(m.scope, '/porco');
+  assert.equal(manifesto(new URLSearchParams({ sala: 'AB0O', aparelho: 'aparelho-123' })).status, 400);
+  assert.equal(manifesto(new URLSearchParams({ sala: 'ABCD', aparelho: '<script>' })).status, 400);
+});
