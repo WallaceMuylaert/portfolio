@@ -191,3 +191,9 @@ test('o manifesto da sala abre o app direto nela e recusa endereço estranho', a
   assert.equal(manifesto(new URLSearchParams({ sala: 'AB0O', aparelho: 'aparelho-123' })).status, 400);
   assert.equal(manifesto(new URLSearchParams({ sala: 'ABCD', aparelho: '<script>' })).status, 400);
 });
+
+test('pontos digitados: só números inteiros e positivos entram', () => {
+  const e = partida('Ana', 'Bia');
+  assert.equal(joga(e, { tipo: 'somar', pontos: 25 }).rodada, 25);
+  for (const ruim of [0, -5, 2.5, NaN, Infinity]) assert.equal(joga(e, { tipo: 'somar', pontos: ruim }), e);
+});

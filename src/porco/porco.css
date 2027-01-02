@@ -95,9 +95,20 @@
 .porco-acoes .porco-principal { flex: 1; min-height: 60px; font-size: 1.1rem; }
 
 /* Abas */
-.porco-abas { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; margin-bottom: 16px; background: var(--painel); border: 1px solid var(--linha); border-radius: 14px; }
-.porco-abas button { min-height: 44px; border: 0; border-radius: 10px; background: none; color: var(--tinta-2); font-weight: 600; transition: background-color .2s, color .2s; }
-.porco-abas [aria-checked=true] { background: var(--sup2); color: var(--tinta); box-shadow: inset 0 0 0 1px var(--linha); }
+.porco-abas-titulo { margin: 0 0 8px; font-size: .9rem; font-weight: 600; color: var(--tinta-2); }
+.porco-abas { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 18px; background: var(--painel); border: 1px solid var(--linha); border-radius: 14px; }
+.porco-abas button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 0; border-radius: 10px; background: none; color: var(--tinta-2); font-weight: 700; font-size: 1rem; cursor: pointer; transition: background-color .2s, color .2s; }
+.porco-abas button:hover:not([aria-checked=true]) { color: var(--tinta); background: color-mix(in srgb, var(--luz) 8%, transparent); }
+/* A escolhida fica em rosa cheio, para ninguém ficar em dúvida de qual está ligada. */
+.porco-abas [aria-checked=true] { background: var(--luz); color: #1d0912; box-shadow: 0 4px 18px -8px var(--luz); }
+.porco-direto { display: grid; gap: 14px; }
+.porco-digitar label { display: block; margin-bottom: 8px; font-weight: 600; }
+.porco-digitar > div { display: flex; gap: 8px; }
+.porco-digitar input { flex: 1; min-width: 0; min-height: 52px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--linha); background: var(--painel); color: var(--tinta); font: 700 1.5rem/1 var(--titulo); font-variant-numeric: tabular-nums; }
+.porco-digitar input:focus-visible { outline: 2px solid var(--luz-texto); outline-offset: 1px; border-color: transparent; }
+.porco-digitar input::placeholder { color: var(--tinta-2); opacity: .6; font-weight: 600; }
+.porco-digitar .porco-btn { min-height: 52px; }
+.porco-dica { margin: 10px 0 0; font-size: .85rem; color: var(--tinta-2); }
 
 /* Como caíram */
 .porco-quedas { display: grid; gap: 16px; }
